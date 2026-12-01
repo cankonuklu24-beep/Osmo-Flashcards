@@ -1,0 +1,40 @@
+{
+  "source": {
+    "name": "Example Open Lexicon",
+    "license": "CC-BY-SA-4.0",
+    "source_url": "https://example.org/open-lexicon",
+    "attribution": "Community Open Vocabulary Contributors"
+  },
+  "entries": [
+    {
+      "language": "es",
+      "canonical_word": "biblioteca",
+      "part_of_speech": "noun",
+      "gender": "f",
+      "article": "la",
+      "cefr_level": "A1",
+      "semantic_domain": "places",
+      "sense_index": 1,
+      "definition_note": "building with books",
+      "example_sentence": "Estudio en la biblioteca cada tarde.",
+      "target_language": "en",
+      "translation_text": "library",
+      "example_translation": "I study at the library every afternoon."
+    },
+    {
+      "language": "en",
+      "canonical_word": "bridge",
+      "part_of_speech": "noun",
+      "gender": null,
+      "article": null,
+      "cefr_level": "A2",
+      "semantic_domain": "travel",
+      "sense_index": 1,
+      "definition_note": "structure spanning an obstacle",
+      "example_sentence": "We walked across the old stone bridge.",
+      "target_language": "tr",
+      "translation_text": "köprü",
+      "example_translation": "Eski taş köprünün üzerinden yürüdük."
+    }
+  ]
+}

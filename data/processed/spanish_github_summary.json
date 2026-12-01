@@ -1,0 +1,174 @@
+{
+  "generatedAt": "2026-12-01T15:08:47.102Z",
+  "preservedFiles": [
+    {
+      "id": "doozan-readme",
+      "dataset": "doozan-spanish-data",
+      "repo": "https://github.com/doozan/spanish_data",
+      "license": "CC-BY-SA-3.0 / CC-BY-SA-4.0 (Wiktionary + HermitDave FrequencyWords)",
+      "rawUrl": "https://raw.githubusercontent.com/doozan/spanish_data/master/README.md",
+      "localPath": "data/github/doozan-spanish-data/README.md",
+      "bytes": 2341,
+      "sha256": "22a82e8ff4397605b211e5539bdbd6165552539c404c76f2e69c236143211dd4",
+      "downloadedAt": "2026-12-01T15:08:45.606Z"
+    },
+    {
+      "id": "doozan-license",
+      "dataset": "doozan-spanish-data",
+      "repo": "https://github.com/doozan/spanish_data",
+      "license": "CC-BY-SA-3.0 / CC-BY-SA-4.0",
+      "rawUrl": "https://raw.githubusercontent.com/doozan/spanish_data/master/LICENSE",
+      "localPath": "data/github/doozan-spanish-data/LICENSE",
+      "bytes": 18650,
+      "sha256": "7e7170e3cebf88a9f60c7b8421418323c09304da1af4d5e90f4da1dc1c8a2661",
+      "downloadedAt": "2026-12-01T15:08:45.615Z"
+    },
+    {
+      "id": "doozan-frequency",
+      "dataset": "doozan-spanish-data",
+      "repo": "https://github.com/doozan/spanish_data",
+      "license": "CC-BY-SA-3.0 (github.com/hermitdave/FrequencyWords)",
+      "rawUrl": "https://raw.githubusercontent.com/doozan/spanish_data/master/frequency.csv",
+      "localPath": "data/github/doozan-spanish-data/frequency.csv",
+      "bytes": 2676359,
+      "sha256": "4c1d3aef749bc4889fd0cbcc6a2c5031f40789ab3ebcd2a56eff840d63622a5a",
+      "downloadedAt": "2026-12-01T15:08:45.706Z"
+    },
+    {
+      "id": "doozan-merged-50k",
+      "dataset": "doozan-spanish-data",
+      "repo": "https://github.com/doozan/spanish_data",
+      "license": "CC-BY-SA-3.0",
+      "rawUrl": "https://raw.githubusercontent.com/doozan/spanish_data/master/es_merged_50k.txt",
+      "localPath": "data/github/doozan-spanish-data/es_merged_50k.txt",
+      "bytes": 677939,
+      "sha256": "b86f7916be60ccf9194e2f7a8780cac9ba8d359048883211f66df40dede33dca",
+      "downloadedAt": "2026-12-01T15:08:45.740Z"
+    },
+    {
+      "id": "doozan-es-en",
+      "dataset": "doozan-spanish-data",
+      "repo": "https://github.com/doozan/spanish_data",
+      "license": "CC-BY-SA (en.wiktionary.org)",
+      "rawUrl": "https://raw.githubusercontent.com/doozan/spanish_data/master/es-en.data",
+      "localPath": "data/github/doozan-spanish-data/es-en.data",
+      "bytes": 18272784,
+      "sha256": "a228f069c5983ee2a598515b55dc3818eddfe24d2d08d68cd44c33517353e350",
+      "downloadedAt": "2026-12-01T15:08:46.141Z"
+    },
+    {
+      "id": "greenants-readme",
+      "dataset": "greenants-spanish-vocabulary",
+      "repo": "https://github.com/GreenAnts/Spanish-Vocabulary",
+      "license": "Open Source GitHub Repository",
+      "rawUrl": "https://raw.githubusercontent.com/GreenAnts/Spanish-Vocabulary/main/README.md",
+      "localPath": "data/github/greenants-spanish-vocabulary/README.md",
+      "bytes": 8266,
+      "sha256": "c3c57382973ea97453625f9043556b979d40358323bbb41f0765da6b4f5567e9",
+      "downloadedAt": "2026-12-01T15:08:46.219Z"
+    },
+    {
+      "id": "greenants-primer",
+      "dataset": "greenants-spanish-vocabulary",
+      "repo": "https://github.com/GreenAnts/Spanish-Vocabulary",
+      "license": "Open Source GitHub Repository",
+      "rawUrl": "https://raw.githubusercontent.com/GreenAnts/Spanish-Vocabulary/main/Word_Lists/_primer.JSON",
+      "localPath": "data/github/greenants-spanish-vocabulary/Word_Lists/_primer.JSON",
+      "bytes": 18116,
+      "sha256": "5ac3200849038e8cdff4e95ce9cffe89cd434188125bea20a2e929fed43b0a4e",
+      "downloadedAt": "2026-12-01T15:08:46.227Z"
+    },
+    {
+      "id": "greenants-adjectives",
+      "dataset": "greenants-spanish-vocabulary",
+      "repo": "https://github.com/GreenAnts/Spanish-Vocabulary",
+      "license": "Open Source GitHub Repository",
+      "rawUrl": "https://raw.githubusercontent.com/GreenAnts/Spanish-Vocabulary/main/Word_Lists/adjectives.JSON",
+      "localPath": "data/github/greenants-spanish-vocabulary/Word_Lists/adjectives.JSON",
+      "bytes": 38196,
+      "sha256": "128c8cfedbef01bd2c686b2bbd28cdf34ca2c76e9b3596602b2d606048a3d6b4",
+      "downloadedAt": "2026-12-01T15:08:46.233Z"
+    },
+    {
+      "id": "greenants-adverbs",
+      "dataset": "greenants-spanish-vocabulary",
+      "repo": "https://github.com/GreenAnts/Spanish-Vocabulary",
+      "license": "Open Source GitHub Repository",
+      "rawUrl": "https://raw.githubusercontent.com/GreenAnts/Spanish-Vocabulary/main/Word_Lists/adverbs.JSON",
+      "localPath": "data/github/greenants-spanish-vocabulary/Word_Lists/adverbs.JSON",
+      "bytes": 18177,
+      "sha256": "dda1eb4a4546b0af171e8a26b2848cfd542b09638f5d652d8b7cc6a93d8ae3b0",
+      "downloadedAt": "2026-12-01T15:08:46.239Z"
+    },
+    {
+      "id": "greenants-conjunctions",
+      "dataset": "greenants-spanish-vocabulary",
+      "repo": "https://github.com/GreenAnts/Spanish-Vocabulary",
+      "license": "Open Source GitHub Repository",
+      "rawUrl": "https://raw.githubusercontent.com/GreenAnts/Spanish-Vocabulary/main/Word_Lists/conjunctions.JSON",
+      "localPath": "data/github/greenants-spanish-vocabulary/Word_Lists/conjunctions.JSON",
+      "bytes": 9731,
+      "sha256": "fb4533d79cbf55f6d6831c839676e86ba74d1d7a01ab41f2cc753ec907defffe",
+      "downloadedAt": "2026-12-01T15:08:46.245Z"
+    },
+    {
+      "id": "greenants-interjections",
+      "dataset": "greenants-spanish-vocabulary",
+      "repo": "https://github.com/GreenAnts/Spanish-Vocabulary",
+      "license": "Open Source GitHub Repository",
+      "rawUrl": "https://raw.githubusercontent.com/GreenAnts/Spanish-Vocabulary/main/Word_Lists/interjections.JSON",
+      "localPath": "data/github/greenants-spanish-vocabulary/Word_Lists/interjections.JSON",
+      "bytes": 5768,
+      "sha256": "24d9112670eeba254eec6e24f9086f6027fb7430ddbc16cdd8b1ab4f0a1f92d2",
+      "downloadedAt": "2026-12-01T15:08:46.250Z"
+    },
+    {
+      "id": "greenants-prepositions",
+      "dataset": "greenants-spanish-vocabulary",
+      "repo": "https://github.com/GreenAnts/Spanish-Vocabulary",
+      "license": "Open Source GitHub Repository",
+      "rawUrl": "https://raw.githubusercontent.com/GreenAnts/Spanish-Vocabulary/main/Word_Lists/prepositions.JSON",
+      "localPath": "data/github/greenants-spanish-vocabulary/Word_Lists/prepositions.JSON",
+      "bytes": 15069,
+      "sha256": "07ccf7886d7dc7b2095c339ef41ea538ea9a62b9885ce189fbdfa51dcea7f6ca",
+      "downloadedAt": "2026-12-01T15:08:46.255Z"
+    },
+    {
+      "id": "greenants-pronouns",
+      "dataset": "greenants-spanish-vocabulary",
+      "repo": "https://github.com/GreenAnts/Spanish-Vocabulary",
+      "license": "Open Source GitHub Repository",
+      "rawUrl": "https://raw.githubusercontent.com/GreenAnts/Spanish-Vocabulary/main/Word_Lists/pronouns.JSON",
+      "localPath": "data/github/greenants-spanish-vocabulary/Word_Lists/pronouns.JSON",
+      "bytes": 9774,
+      "sha256": "0cf8b6f39a759f640092a4fe59f2ac86cbb734d4676fd8b646a0c36822685321",
+      "downloadedAt": "2026-12-01T15:08:46.260Z"
+    },
+    {
+      "id": "greenants-verbs",
+      "dataset": "greenants-spanish-vocabulary",
+      "repo": "https://github.com/GreenAnts/Spanish-Vocabulary",
+      "license": "Open Source GitHub Repository",
+      "rawUrl": "https://raw.githubusercontent.com/GreenAnts/Spanish-Vocabulary/main/Word_Lists/verbs.JSON",
+      "localPath": "data/github/greenants-spanish-vocabulary/Word_Lists/verbs.JSON",
+      "bytes": 57406,
+      "sha256": "0dccb714ce138cf7b1d7e23438e7f0e44bd3e0ea33f8fd0d52390007719f6869",
+      "downloadedAt": "2026-12-01T15:08:46.266Z"
+    }
+  ],
+  "datasets": {
+    "doozanCount": 15000,
+    "greenantsCount": 1928,
+    "totalPrepared": 16928
+  },
+  "levelCounts": {
+    "A0": 179,
+    "A1": 715,
+    "A2": 1444,
+    "B1": 1900,
+    "B2": 2611,
+    "C1": 2966,
+    "C2": 2323,
+    "C3": 2862
+  }
+}

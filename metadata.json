@@ -1,0 +1,6 @@
+{
+  "name": "VocabArena",
+  "description": "Spaced-repetition vocabulary learning arena with multiple-choice flashcards, FSRS scheduling, and social deck challenges across Spanish, English, and Turkish.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

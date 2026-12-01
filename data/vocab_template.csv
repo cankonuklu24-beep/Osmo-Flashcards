@@ -1,0 +1,6 @@
+language,canonical_word,part_of_speech,gender,article,cefr_level,semantic_domain,sense_index,definition_note,example_sentence,target_language,translation_text,example_translation
+es,perro,noun,m,el,A0,animals,1,domestic canine,El perro duerme en la alfombra.,en,dog,The dog sleeps on the rug.
+es,gato,noun,m,el,A0,animals,1,domestic feline,El gato mira por la ventana.,en,cat,The cat looks out the window.
+es,mesa,noun,f,la,A0,home,1,piece of furniture,La mesa está cerca de la puerta.,en,table,The table is near the door.
+en,water,noun,,,A0,nature,1,clear liquid,Drink plenty of water every day.,tr,su,Her gün bol su iç.
+tr,kitap,noun,,,A0,education,1,printed work,Bu kitap çok ilginç bir hikâye anlatıyor.,en,book,This book tells a very interesting story.
