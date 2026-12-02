@@ -778,6 +778,13 @@ export default function App() {
     setShowOnboarding(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Signed-in people already have an account: never show the first-visit setup again
+  useEffect(() => {
+    if (!session) return;
+    markOnboarded();
+    setShowOnboarding(false);
+  }, [session]);
   const { navIcons } = usePrefs();
   // Lessons and games take the whole phone screen (no top bar / tab bar), like Duolingo
   const immersive = activeTab === 'study' || game !== null;
@@ -1448,6 +1455,7 @@ export default function App() {
             setShowOnboarding(false);
           }}
           onFinish={({ direction, level, dailyGoal }) => {
+            markOnboarded();
             setShowOnboarding(false);
             pin(pinKey('course', courseIdForDirection(direction)));
             void handleChangeDirection(direction);
