@@ -1,5 +1,9 @@
 import starterData from '../../data/vocab_starter.json';
-import { isSpanishDeckCsvHeader, splitSpanishCsvToA0C3 } from './spanishCorpus';
+import {
+  isSpanishDeckCsvHeader,
+  normalizeSpanishEntry,
+  splitSpanishCsvToA0C3,
+} from './spanishCorpus';
 import type {
   CefrLevel,
   DatasetSource,
@@ -38,11 +42,13 @@ export function getStarterSource(): DatasetSource {
 }
 
 export function getStarterRawEntries(): RawVocabEntry[] {
-  return (starterData.entries as RawVocabEntry[]).map((entry, idx) => ({
-    ...entry,
-    id: entry.id ?? `starter-${idx + 1}`,
-    source_id: 'starter-cc0',
-  }));
+  return (starterData.entries as RawVocabEntry[]).map((entry, idx) =>
+    normalizeSpanishEntry({
+      ...entry,
+      id: entry.id ?? `starter-${idx + 1}`,
+      source_id: 'starter-cc0',
+    }),
+  );
 }
 
 export function directionLanguages(direction: StudyDirection): {
@@ -351,22 +357,24 @@ export function parseImportPayload(
     }
     payloadKeys.add(dedupeKey);
 
-    valid.push({
-      id: `imp-${Date.now()}-${idx}`,
-      language,
-      canonical_word: word,
-      part_of_speech: pos,
-      gender: genderRaw === 'm' || genderRaw === 'f' ? genderRaw : null,
-      article: articleRaw === 'el' || articleRaw === 'la' ? articleRaw : null,
-      cefr_level: level,
-      semantic_domain: String(row.semantic_domain || 'general').trim() || 'general',
-      sense_index: Number(row.sense_index || 1),
-      definition_note: row.definition_note ? String(row.definition_note).trim() : undefined,
-      example_sentence: example,
-      target_language: targetLang,
-      translation_text: translation,
-      example_translation: exampleTrans,
-    });
+    valid.push(
+      normalizeSpanishEntry({
+        id: `imp-${Date.now()}-${idx}`,
+        language,
+        canonical_word: word,
+        part_of_speech: pos,
+        gender: genderRaw === 'm' || genderRaw === 'f' ? genderRaw : null,
+        article: articleRaw === 'el' || articleRaw === 'la' ? articleRaw : null,
+        cefr_level: level,
+        semantic_domain: String(row.semantic_domain || 'general').trim() || 'general',
+        sense_index: Number(row.sense_index || 1),
+        definition_note: row.definition_note ? String(row.definition_note).trim() : undefined,
+        example_sentence: example,
+        target_language: targetLang,
+        translation_text: translation,
+        example_translation: exampleTrans,
+      }),
+    );
   });
 
   return { valid, errors, duplicatesInPayload, sourceMeta };

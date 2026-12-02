@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Moon, Settings, Sun } from 'lucide-react';
+import { Flame, Moon, Settings, Sun } from 'lucide-react';
 import type {
   CefrLevel,
   ChallengeDef,
@@ -16,6 +16,7 @@ import type {
   VocabularyDeck,
 } from './types/vocab';
 import { t } from './lib/i18n';
+import { getStreakRequirement } from './lib/xp';
 import {
   BUILTIN_ACHIEVEMENTS,
   BUILTIN_CHALLENGES,
@@ -24,9 +25,10 @@ import {
   buildStudyCardsForDirection,
   currentWeekKey,
   defaultPrivacy,
+  getCourseDirectionPair,
   loadLocalWorkspace,
   saveLocalWorkspace,
-  selectSessionCards,
+  selectMixedDirectionSessionCards,
   submitLocalAnswer,
   todayDateKey,
   type AnswerSubmissionResult,
@@ -49,9 +51,14 @@ import {
   fetchStaticSpanishLevel,
   fetchStaticSpanishManifest,
   loadSpanishCorpusFromIdb,
+  normalizeSpanishEntry,
   saveSpanishCorpusToIdb,
   type SpanishSplitResult,
 } from './lib/spanishCorpus';
+import {
+  loadSavedActiveSpanishNodeId,
+  saveActiveSpanishNodeId,
+} from './lib/spanishNodes';
 import {
   buildFrenchLevelDecks,
   buildJapaneseLevelDecks,
@@ -77,9 +84,9 @@ const VALID_TABS = new Set<AppTab>([
 ]);
 
 function readTabFromHash(): AppTab {
-  if (typeof window === 'undefined') return 'home';
+  if (typeof window === 'undefined') return 'study';
   const raw = window.location.hash.replace(/^#\/?/, '').toLowerCase() as AppTab;
-  return VALID_TABS.has(raw) ? raw : 'home';
+  return VALID_TABS.has(raw) ? raw : 'study';
 }
 
 export default function App() {
@@ -100,6 +107,14 @@ export default function App() {
   const [japaneseDataset, setJapaneseDataset] = useState<StoredLanguageDataset | null>(null);
   const [loadingCourses, setLoadingCourses] = useState<CourseId[]>(['fr', 'ja']);
   const [browseTrack, setBrowseTrack] = useState<CourseId | null>(null);
+  const [activeSpanishNodeId, setActiveSpanishNodeId] = useState<string | null>(() =>
+    loadSavedActiveSpanishNodeId(),
+  );
+
+  const handleSelectSpanishNode = useCallback((nodeId: string) => {
+    setActiveSpanishNodeId(nodeId);
+    saveActiveSpanishNodeId(nodeId);
+  }, []);
 
   const activeProfile: UserProfile = workspace.profiles[workspace.activeUserId];
   const uiLang: UiLanguage = activeProfile.ui_language;
@@ -128,13 +143,13 @@ export default function App() {
     saveLocalWorkspace(workspace);
   }, [workspace]);
 
-  // Load persisted A0-C3 Spanish corpus from IndexedDB or static JSON shards
+  // Load persisted Spanish corpus from IndexedDB or static JSON shards (merging A0->A1 and C3->C2 with zero word loss)
   useEffect(() => {
     let cancelled = false;
     (async () => {
       const idb = await loadSpanishCorpusFromIdb();
       if (!cancelled && idb && idb.entries.length > 0) {
-        setSpanishCorpusEntries(idb.entries);
+        setSpanishCorpusEntries(idb.entries.map(normalizeSpanishEntry));
         setSpanishCorpusSourceName(idb.manifest.sourceName);
         return;
       }
@@ -143,7 +158,7 @@ export default function App() {
         const levels: CefrLevel[] = ['A0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'C3'];
         const shards = await Promise.all(levels.map((lvl) => fetchStaticSpanishLevel(lvl)));
         if (!cancelled) {
-          setSpanishCorpusEntries(shards.flat());
+          setSpanishCorpusEntries(shards.flat().map(normalizeSpanishEntry));
           setSpanishCorpusSourceName(staticManifest.sourceName);
         }
       }
@@ -261,19 +276,21 @@ export default function App() {
   const japaneseEntries = useMemo(() => japaneseDataset?.entries ?? [], [japaneseDataset]);
 
   const mergedEntries = useMemo(() => {
+    const normalizedActive = activeEntries.map(normalizeSpanishEntry);
     const seen = new Set(
-      activeEntries.map(
+      normalizedActive.map(
         (e) => `${e.language}:${e.canonical_word.trim().toLowerCase()}:${e.part_of_speech}`,
       ),
     );
     const extras: RawVocabEntry[] = [];
-    for (const e of spanishCorpusEntries) {
+    for (const raw of spanishCorpusEntries) {
+      const e = normalizeSpanishEntry(raw);
       const key = `${e.language}:${e.canonical_word.trim().toLowerCase()}:${e.part_of_speech}`;
       if (seen.has(key)) continue;
       seen.add(key);
       extras.push(e);
     }
-    return [...activeEntries, ...extras, ...frenchEntries, ...japaneseEntries];
+    return [...normalizedActive, ...extras, ...frenchEntries, ...japaneseEntries];
   }, [activeEntries, spanishCorpusEntries, frenchEntries, japaneseEntries]);
 
   const spanishEntries = useMemo(
@@ -321,15 +338,20 @@ export default function App() {
   const activeDeckChallenges = workspace.deckChallenges;
 
   const activeDirection = activeDeck ? activeDeck.direction : activeProfile.preferred_direction;
-
-  const allCardsForDirection = useMemo(
-    () => buildStudyCardsForDirection(mergedEntries, activeDirection),
-    [mergedEntries, activeDirection],
+  const activeCoursePair = useMemo(
+    () => getCourseDirectionPair(activeDirection),
+    [activeDirection],
   );
+
+  const allCardsForDirection = useMemo(() => {
+    const forwardCards = buildStudyCardsForDirection(mergedEntries, activeCoursePair.forward);
+    const reverseCards = buildStudyCardsForDirection(mergedEntries, activeCoursePair.reverse);
+    return [...forwardCards, ...reverseCards];
+  }, [mergedEntries, activeCoursePair.forward, activeCoursePair.reverse]);
 
   const sessionQueueInitial = useMemo(
     () =>
-      selectSessionCards(
+      selectMixedDirectionSessionCards(
         allCardsForDirection,
         activeSrsMap,
         activeDirection,
@@ -337,7 +359,7 @@ export default function App() {
         activeProfile.daily_goal,
         activeDeck?.sense_ids,
       ),
-    // Rebuild queue only when explicitly starting a new session, changing direction, level, or deck
+    // Rebuild queue only when explicitly starting a new session, changing course, level, or deck
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [allCardsForDirection, activeDirection, levelFilter, activeDeck?.id, sessionSeed],
   );
@@ -351,7 +373,11 @@ export default function App() {
     setActiveDeck(null);
     setActiveChallengeId(null);
     // Japanese uses JLPT levels, not CEFR, so a CEFR filter would hide every card
-    if (dir.includes('ja')) setLevelFilter('ALL');
+    if (dir.includes('ja')) {
+      setLevelFilter('ALL');
+    } else if (dir === 'es-en' || dir === 'en-es') {
+      setLevelFilter((prev) => (prev === 'A0' ? 'A1' : prev === 'C3' ? 'C2' : prev));
+    }
     setWorkspace((prev) => ({
       ...prev,
       profiles: {
@@ -366,6 +392,7 @@ export default function App() {
     selectedSenseId: string,
     responseMs: number,
     isRetry: boolean,
+    comboCount = 0,
   ): Promise<AnswerSubmissionResult> => {
     const { workspace: nextWs, result } = submitLocalAnswer(
       workspace,
@@ -373,6 +400,7 @@ export default function App() {
       selectedSenseId,
       responseMs,
       isRetry,
+      comboCount,
     );
     setWorkspace(nextWs);
     return result;
@@ -520,11 +548,22 @@ export default function App() {
   const navItems: Array<{ id: AppTab; label: string }> = [
     { id: 'home', label: t(uiLang, 'Home', 'Ana Sayfa') },
     { id: 'study', label: t(uiLang, 'Study', 'Çalış') },
-    { id: 'languages', label: t(uiLang, 'Languages', 'Diller') },
+    { id: 'languages', label: t(uiLang, 'Learn', 'Öğren') },
     { id: 'decks', label: t(uiLang, 'Decks', 'Desteler') },
     { id: 'social', label: t(uiLang, 'Social', 'Sosyal') },
     { id: 'progress', label: t(uiLang, 'Progress', 'İlerleme') },
   ];
+
+  const todayStat = activeDailyStats[todayDateKey()];
+  const dailyThreshold = getStreakRequirement(activeProfile.daily_goal);
+  const uniqueToday = todayStat?.unique_words_studied ?? 0;
+  const dailyPct = Math.min(100, Math.round((uniqueToday / dailyThreshold) * 100));
+  const dailyGoalTitle = `${t(uiLang, 'Daily goal', 'Günlük hedef')}: ${uniqueToday}/${dailyThreshold}${
+    activeProfile.daily_goal === 0
+      ? ` (${t(uiLang, 'Unlimited · 10 for streak', 'Sınırsız · seri için 10')})`
+      : ''
+  }`;
+  const streakTitle = `${activeProfile.streak_count} ${t(uiLang, 'day streak', 'gün seri')}`;
 
   return (
     <div className="relative min-h-screen text-slate-900 dark:text-slate-100">
@@ -532,7 +571,7 @@ export default function App() {
 
       {/* Main Navigation Bar */}
       <header className="va-header sticky top-0 z-30">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3 sm:px-6 md:flex-nowrap">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 sm:px-6 md:flex-nowrap">
           <a
             href="#home"
             onClick={(e) => {
@@ -569,27 +608,89 @@ export default function App() {
             })}
           </nav>
 
-          <div className="order-2 flex items-center gap-2 shrink-0 md:order-3">
+          <div className="order-2 flex flex-wrap items-center justify-end gap-2 shrink-0 md:order-3 md:flex-nowrap">
+            {/* Daily Streak & Daily Goal (Theme-Harmonized Grouped HUD) */}
+            <div className="va-hud-tray flex h-[34px] items-center gap-2.5 px-2.5 text-xs text-slate-600 dark:text-slate-300 tabular-nums">
+              <div
+                className="va-streak-badge flex items-center gap-1 font-bold whitespace-nowrap"
+                title={streakTitle}
+                aria-label={streakTitle}
+              >
+                <Flame className="h-3.5 w-3.5 shrink-0 fill-current" aria-hidden="true" />
+                <span>{activeProfile.streak_count}</span>
+              </div>
+              <span className="va-hud-divider" aria-hidden="true" />
+              <div
+                className="flex items-center gap-2 whitespace-nowrap"
+                title={dailyGoalTitle}
+                aria-label={dailyGoalTitle}
+              >
+                <span className="hidden xl:inline text-[11px] font-medium">
+                  {t(uiLang, 'Goal', 'Hedef')}
+                </span>
+                <strong className="font-semibold text-slate-900 dark:text-slate-100">
+                  {uniqueToday}/{dailyThreshold}
+                </strong>
+                <div
+                  className="va-progress-track w-14 sm:w-20"
+                  role="progressbar"
+                  aria-valuenow={uniqueToday}
+                  aria-valuemin={0}
+                  aria-valuemax={dailyThreshold}
+                  aria-label={t(uiLang, 'Daily goal progress', 'Günlük hedef ilerlemesi')}
+                >
+                  <div
+                    className="va-progress-fill"
+                    style={{ width: `${dailyPct}%` }}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Theme-Harmonized Horizontal Dark/Light Mode Slider Toggle */}
             <button
               type="button"
+              role="switch"
+              aria-checked={theme === 'dark'}
               onClick={handleToggleColorMode}
               aria-label={
                 theme === 'dark'
-                  ? t(uiLang, 'Switch to light mode', 'Açık moda geç')
-                  : t(uiLang, 'Switch to dark mode', 'Koyu moda geç')
+                  ? t(uiLang, 'Dark mode enabled. Switch to light mode', 'Koyu mod etkin. Açık moda geç')
+                  : t(uiLang, 'Light mode enabled. Switch to dark mode', 'Açık mod etkin. Koyu moda geç')
               }
               title={
                 theme === 'dark'
                   ? t(uiLang, 'Dark mode active — switch to Light', 'Koyu mod etkin — Açık moda geç')
                   : t(uiLang, 'Light mode active — switch to Dark', 'Açık mod etkin — Koyu moda geç')
               }
-              className="va-btn-secondary inline-flex h-9 w-9 items-center justify-center p-0 transition-all duration-200 active:scale-95 shrink-0 cursor-pointer va-radius-sm"
+              className="va-mode-slider"
             >
-              {theme === 'light' ? (
-                <Sun className="h-4 w-4 transition-transform duration-200" aria-hidden="true" />
-              ) : (
-                <Moon className="h-4 w-4 transition-transform duration-200" aria-hidden="true" />
-              )}
+              <span
+                aria-hidden="true"
+                className={`va-mode-slider-thumb ${
+                  theme === 'dark' ? 'translate-x-[26px]' : 'translate-x-0'
+                }`}
+              />
+              <span className="relative z-10 flex h-[26px] w-[26px] items-center justify-center">
+                <Sun
+                  className={`h-3.5 w-3.5 transition-colors duration-200 ${
+                    theme === 'light'
+                      ? 'text-[var(--va-accent-contrast)]'
+                      : 'va-mode-slider-icon-inactive'
+                  }`}
+                  aria-hidden="true"
+                />
+              </span>
+              <span className="relative z-10 flex h-[26px] w-[26px] items-center justify-center">
+                <Moon
+                  className={`h-3.5 w-3.5 transition-colors duration-200 ${
+                    theme === 'dark'
+                      ? 'text-[var(--va-accent-contrast)]'
+                      : 'va-mode-slider-icon-inactive'
+                  }`}
+                  aria-hidden="true"
+                />
+              </span>
             </button>
 
             <button
@@ -703,27 +804,39 @@ export default function App() {
             hasUploadedCorpus={spanishCorpusEntries.length > 0}
             uploadedSourceName={spanishCorpusSourceName}
             srsMap={activeSrsMap}
-            onStudyLanguageLevel={async (level, dir, batchSenseIds, batchLabel) => {
-              const isMainHudDir =
-                dir === 'es-en' || dir === 'en-es' || dir === 'en-tr' || dir === 'tr-en';
-              if (isMainHudDir) {
-                await handleChangeDirection(dir);
-                if (
-                  level === 'A0' ||
-                  level === 'A1' ||
-                  level === 'A2' ||
-                  level === 'B1' ||
-                  level === 'B2' ||
-                  level === 'C1' ||
-                  level === 'C2' ||
-                  level === 'C3'
-                ) {
-                  setLevelFilter(level);
-                }
+            activeSpanishNodeId={activeSpanishNodeId}
+            onSelectSpanishNode={handleSelectSpanishNode}
+            onStudyLanguageLevel={async (level, dir, batchSenseIds, batchLabel, spanishNodeId) => {
+              if (spanishNodeId) {
+                handleSelectSpanishNode(spanishNodeId);
+              }
+              await handleChangeDirection(dir);
+              if (
+                level === 'A0' ||
+                level === 'A1' ||
+                level === 'A2' ||
+                level === 'B1' ||
+                level === 'B2' ||
+                level === 'C1' ||
+                level === 'C2' ||
+                level === 'C3'
+              ) {
+                const isSpanishDir = dir === 'es-en' || dir === 'en-es';
+                setLevelFilter(
+                  isSpanishDir
+                    ? level === 'A0'
+                      ? 'A1'
+                      : level === 'C3'
+                        ? 'C2'
+                        : level
+                    : level,
+                );
+              } else {
+                setLevelFilter('ALL');
               }
               if (batchSenseIds && batchSenseIds.length > 0) {
                 setActiveDeck({
-                  id: `lang-batch-${dir}-${level}-${Date.now()}`,
+                  id: spanishNodeId ?? `lang-batch-${dir}-${level}-${Date.now()}`,
                   owner_id: activeProfile.id,
                   title: batchLabel ?? `${dir.toUpperCase()} ${level} Practice`,
                   description: `${level} focused study batch`,
@@ -744,8 +857,9 @@ export default function App() {
             }}
             onCreateDeck={handleCreateDeck}
             onLoadSplitSpanishCorpus={async (result: SpanishSplitResult) => {
-              await saveSpanishCorpusToIdb(result.entries, result.manifest);
-              setSpanishCorpusEntries(result.entries);
+              const normalizedEntries = result.entries.map(normalizeSpanishEntry);
+              await saveSpanishCorpusToIdb(normalizedEntries, result.manifest);
+              setSpanishCorpusEntries(normalizedEntries);
               setSpanishCorpusSourceName(result.manifest.sourceName);
             }}
             onResetUploadedCorpus={async () => {

@@ -1,6 +1,17 @@
 import type { DailyGoalOption, LeagueTier } from '../types/vocab';
 
 export const UNLIMITED_STREAK_THRESHOLD = 10;
+export const COMBO_BLUE_THRESHOLD = 10; // More than 10 combos (11+) turns the combo bar blue
+
+export function getComboMultiplier(comboCount: number): number {
+  if (comboCount >= 10) return 2;
+  if (comboCount >= 5) return 1.5;
+  return 1;
+}
+
+export function isComboBlueOverdrive(comboCount: number): boolean {
+  return comboCount > COMBO_BLUE_THRESHOLD;
+}
 
 export function calculateLevelFromXp(xp: number): number {
   const safeXp = Math.max(0, Math.floor(xp));
@@ -33,9 +44,12 @@ export interface XpAwardInput {
   uniqueWordsTodayAfter: number;
   dailyGoal: DailyGoalOption;
   dailyGoalBonusAlreadyAwarded: boolean;
+  comboCount?: number;
 }
 
 export interface XpAwardResult {
+  baseAnswerXp: number;
+  comboMultiplier: number;
   answerXp: number;
   dailyGoalBonusXp: number;
   totalXpAwarded: number;
@@ -43,19 +57,23 @@ export interface XpAwardResult {
 }
 
 /**
- * Deterministic XP computation enforcing anti-farming guardrails:
+ * Deterministic XP computation enforcing anti-farming guardrails + Combo Multiplier:
  * - Retries after an incorrect answer in the same session earn 0 XP.
  * - Repeating the same word on the same calendar day earns 0 XP.
- * - First-time mastery of a sense in a direction earns 15 XP.
- * - Spaced review on a later day earns 5 XP.
+ * - First-time mastery of a sense in a direction earns 15 base XP.
+ * - Spaced review on a later day earns 5 base XP.
+ * - Combo Multiplier scales eligible answer XP: 1.5x at 5+ combos, 2x at 10+ combos.
  * - Completing daily target (or 10 unique words in Unlimited mode) earns +25 XP once per day.
  */
 export function evaluateAnswerXp(input: XpAwardInput): XpAwardResult {
-  let answerXp = 0;
+  let baseAnswerXp = 0;
 
   if (input.isCorrect && !input.isRetryInSession && !input.alreadyAwardedTodayForSense) {
-    answerXp = input.wasPreviouslyCorrect ? 5 : 15;
+    baseAnswerXp = input.wasPreviouslyCorrect ? 5 : 15;
   }
+
+  const comboMultiplier = input.isCorrect ? getComboMultiplier(input.comboCount ?? 0) : 1;
+  const answerXp = Math.round(baseAnswerXp * comboMultiplier);
 
   const threshold = getStreakRequirement(input.dailyGoal);
   const goalCompleted = input.uniqueWordsTodayAfter >= threshold;
@@ -63,6 +81,8 @@ export function evaluateAnswerXp(input: XpAwardInput): XpAwardResult {
     goalCompleted && !input.dailyGoalBonusAlreadyAwarded ? 25 : 0;
 
   return {
+    baseAnswerXp,
+    comboMultiplier,
     answerXp,
     dailyGoalBonusXp,
     totalXpAwarded: answerXp + dailyGoalBonusXp,

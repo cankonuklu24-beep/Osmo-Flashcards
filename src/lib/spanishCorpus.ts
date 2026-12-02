@@ -7,7 +7,42 @@ import type {
   VocabularyDeck,
 } from '../types/vocab';
 
+export type SpanishCefrLevel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
+export const SPANISH_LEVELS: SpanishCefrLevel[] = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 const LEVELS: CefrLevel[] = ['A0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'C3'];
+
+/**
+ * Consolidates Spanish CEFR tiers into standard A1–C2 with zero word loss:
+ * - A0 merges into A1
+ * - C3 merges into C2
+ */
+export function normalizeSpanishCefrLevel(level?: CefrLevel | string | null): SpanishCefrLevel {
+  const upper = String(level ?? '').trim().toUpperCase();
+  if (upper === 'A0' || upper === 'A1') return 'A1';
+  if (upper === 'A2') return 'A2';
+  if (upper === 'B1') return 'B1';
+  if (upper === 'B2') return 'B2';
+  if (upper === 'C1') return 'C1';
+  if (upper === 'C2' || upper === 'C3') return 'C2';
+  return 'A1';
+}
+
+export function normalizeSpanishEntry(entry: RawVocabEntry): RawVocabEntry {
+  if (entry.language !== 'es') return entry;
+  const normalized = normalizeSpanishCefrLevel(entry.cefr_level);
+  if (entry.cefr_level === normalized && (!entry.level_label || entry.level_label === normalized)) {
+    return entry;
+  }
+  return {
+    ...entry,
+    cefr_level: normalized,
+    level_label: normalized,
+  };
+}
+
+export function isSpanishCoreAnchor(word: string): boolean {
+  return A0_CORE_WORDS.has(word.trim().toLowerCase());
+}
 
 // Feminine nouns in Spanish that take singular article "el" before a stressed a-/ha-
 const FEMININE_EL_NOUNS = new Set([
@@ -414,28 +449,7 @@ export function splitSpanishCsvToA0C3(
     });
   }
 
-  // Partition A1 -> A0 + A1, and C2 -> C2 + C3 when raw CSV uses A1..C2
-  const hasExplicitA0 = candidates.some((c) => c.rawLevel === 'A0');
-  const hasExplicitC3 = candidates.some((c) => c.rawLevel === 'C3');
-
-  const c2Ranked = candidates
-    .filter((c) => c.rawLevel === 'C2' && c.frequencyRank !== null)
-    .sort((a, b) => (a.frequencyRank ?? 0) - (b.frequencyRank ?? 0));
-
-  let c3RankCutoff = 10500;
-  if (c2Ranked.length >= 10) {
-    // Top ~25% rarest frequency items in C2 become scholarly C3
-    const idx = Math.floor(c2Ranked.length * 0.75);
-    c3RankCutoff = Math.max(8500, c2Ranked[idx]?.frequencyRank ?? 10500);
-  }
-
-  const a1Count = candidates.filter((c) => c.rawLevel === 'A1').length;
-  const a0Budget =
-    a1Count > 40
-      ? Math.min(180, Math.round(a1Count * 0.12))
-      : Math.floor(a1Count * 0.67);
-  let a0Assigned = 0;
-
+  // Consolidate all Spanish entries cleanly into standard A1–C2 (A0 -> A1, C3 -> C2) with zero word loss
   const entries: RawVocabEntry[] = [];
   const byLevel: Record<CefrLevel, RawVocabEntry[]> = {
     A0: [],
@@ -449,29 +463,7 @@ export function splitSpanishCsvToA0C3(
   };
 
   candidates.forEach((c, idx) => {
-    let targetLevel = c.rawLevel as CefrLevel;
-
-    if (!hasExplicitA0 && targetLevel === 'A1' && a0Assigned < a0Budget) {
-      const lower = c.canonicalWord.toLowerCase();
-      const isCoreAnchor = A0_CORE_WORDS.has(lower);
-      const isUltraFrequent = c.frequencyRank !== null && c.frequencyRank <= 160;
-      if (isCoreAnchor || isUltraFrequent) {
-        targetLevel = 'A0';
-        a0Assigned++;
-      }
-    }
-
-    if (!hasExplicitC3 && targetLevel === 'C2') {
-      const isRareRank = c.frequencyRank !== null && c.frequencyRank >= c3RankCutoff;
-      const isRareCurated =
-        c2Ranked.length < 10 &&
-        c.frequencyRank === null &&
-        candidates.filter((x) => x.rawLevel === 'C2').indexOf(c) >=
-          Math.floor(candidates.filter((x) => x.rawLevel === 'C2').length * 0.78);
-      if (isRareRank || isRareCurated) {
-        targetLevel = 'C3';
-      }
-    }
+    const targetLevel: SpanishCefrLevel = normalizeSpanishCefrLevel(c.rawLevel);
 
     const slug = c.canonicalWord
       .toLowerCase()
@@ -481,13 +473,14 @@ export function splitSpanishCsvToA0C3(
 
     const entry: RawVocabEntry = {
       id: `es15k-${targetLevel.toLowerCase()}-${idx + 1}-${slug}`,
-      source_id: 'spanish-a0-c3-corpus',
+      source_id: 'spanish-a1-c2-corpus',
       language: 'es',
       canonical_word: c.canonicalWord,
       part_of_speech: c.pos,
       gender: c.gender,
       article: c.article,
       cefr_level: targetLevel,
+      level_label: targetLevel,
       semantic_domain: c.pos === 'noun' ? 'lexicon' : c.pos,
       sense_index: 1,
       definition_note:
@@ -506,9 +499,14 @@ export function splitSpanishCsvToA0C3(
     byLevel[targetLevel].push(entry);
   });
 
-  // Sort each level cleanly: curated first, then ascending frequency rank
-  for (const lvl of LEVELS) {
+  // Sort each level cleanly: core anchors first in A1, then ascending frequency rank
+  for (const lvl of SPANISH_LEVELS) {
     byLevel[lvl].sort((a, b) => {
+      if (lvl === 'A1') {
+        const aa = A0_CORE_WORDS.has(a.canonical_word.toLowerCase()) ? 0 : 1;
+        const ba = A0_CORE_WORDS.has(b.canonical_word.toLowerCase()) ? 0 : 1;
+        if (aa !== ba) return aa - ba;
+      }
       const ra = a.frequency_rank ?? Number.MAX_SAFE_INTEGER;
       const rb = b.frequency_rank ?? Number.MAX_SAFE_INTEGER;
       if (ra !== rb) return ra - rb;
@@ -525,14 +523,17 @@ export function splitSpanishCsvToA0C3(
   };
 }
 
+export const splitSpanishCsvToA1C2 = splitSpanishCsvToA0C3;
+
 export function buildSpanishManifest(
   entries: RawVocabEntry[],
-  sourceName = 'VocabArena Spanish A0–C3 Corpus',
+  sourceName = 'VocabArena Spanish A1–C2 Corpus',
 ): SpanishCorpusManifest {
+  const normalized = entries.map(normalizeSpanishEntry);
   const levels = {} as Record<CefrLevel, SpanishLevelSummary>;
 
   for (const lvl of LEVELS) {
-    const list = entries.filter((e) => e.cefr_level === lvl);
+    const list = normalized.filter((e) => e.cefr_level === lvl);
     let minRank: number | null = null;
     let maxRank: number | null = null;
     let curatedCount = 0;
@@ -562,10 +563,10 @@ export function buildSpanishManifest(
   }
 
   return {
-    version: 1,
+    version: 2,
     createdAt: new Date().toISOString(),
     sourceName,
-    totalEntries: entries.length,
+    totalEntries: normalized.length,
     levels,
   };
 }
@@ -574,19 +575,19 @@ export function buildSpanishLevelDecks(
   entries: RawVocabEntry[],
   ownerId: string | null = 'local-owner',
 ): VocabularyDeck[] {
-  const spanishOnly = entries.filter((e) => e.language === 'es' && e.target_language === 'en');
-  const levelTitles: Record<CefrLevel, string> = {
-    A0: 'Spanish A0 · Starter Essentials',
+  const spanishOnly = entries
+    .filter((e) => e.language === 'es' && e.target_language === 'en')
+    .map(normalizeSpanishEntry);
+  const levelTitles: Record<SpanishCefrLevel, string> = {
     A1: 'Spanish A1 · Breakthrough Core',
     A2: 'Spanish A2 · Elementary Builder',
     B1: 'Spanish B1 · Intermediate Fluency',
     B2: 'Spanish B2 · Upper Intermediate',
     C1: 'Spanish C1 · Advanced Nuance',
     C2: 'Spanish C2 · Mastery Lexicon',
-    C3: 'Spanish C3 · Scholarly & Rare',
   };
 
-  return LEVELS.map((lvl) => {
+  return SPANISH_LEVELS.map((lvl) => {
     const lvlEntries = spanishOnly.filter((e) => e.cefr_level === lvl && e.id);
     return {
       id: `deck-official-es-${lvl.toLowerCase()}`,
