@@ -92,7 +92,7 @@ export function FeaturedLibrary({ uiLang, decks, onImportCommunityDeck, onStartD
           return (
             <article key={f.id} className="va-card flex flex-col overflow-hidden p-0">
               {f.cover && (
-                <div className="flex h-36 items-center justify-center overflow-hidden bg-white/40 dark:bg-black/20">
+                <div className="flex h-36 items-center justify-center overflow-hidden">
                   <img src={BASE + f.cover} alt="" loading="lazy" className="h-full w-full object-cover object-top" />
                 </div>
               )}

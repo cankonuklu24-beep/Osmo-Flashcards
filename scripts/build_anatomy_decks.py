@@ -293,7 +293,7 @@ def wrap(body, box, bg):
         '<defs><filter id="glow" x="-30%" y="-30%" width="160%" height="160%">'
         '<feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>'
         '</filter></defs>'
-        f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="{bg}"/>{body}</svg>'
+        f'{body}</svg>'
     )
 
 
