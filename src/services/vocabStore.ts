@@ -267,6 +267,8 @@ export function loadLocalWorkspace(): LocalWorkspaceState {
     const parsed = JSON.parse(raw) as LocalWorkspaceState;
     if (!parsed.entries || parsed.entries.length === 0) {
       parsed.entries = getStarterRawEntries();
+    } else {
+      parsed.entries = parsed.entries.map(normalizeSpanishEntry);
     }
     // Fold legacy A0 / C3 / "Beginner" levels into real ones and drop their old decks
     parsed.entries = parsed.entries.map(normalizeEntryLevels);
@@ -285,9 +287,7 @@ export function loadLocalWorkspace(): LocalWorkspaceState {
     const missingSpanishDecks = buildSpanishLevelDecks(parsed.entries, 'local-owner').filter(
       (d) => !existingIds.has(d.id),
     );
-    if (missingSpanishDecks.length > 0) {
-      parsed.decks = [...(parsed.decks ?? []), ...missingSpanishDecks];
-    }
+    parsed.decks = [...nonLegacyDecks, ...missingSpanishDecks];
     return parsed;
   } catch {
     return createInitialLocalState();
@@ -305,6 +305,7 @@ export function saveLocalWorkspace(state: LocalWorkspaceState): void {
 export interface AnswerSubmissionResult {
   isCorrect: boolean;
   xpAwarded: number;
+  comboMultiplier: number;
   xpTotal: number;
   currentLevel: number;
   streakCount: number;
@@ -321,6 +322,7 @@ export function submitLocalAnswer(
   selectedSenseId: string,
   responseMs: number,
   isRetryInSession: boolean,
+  comboCount = 0,
 ): { workspace: LocalWorkspaceState; result: AnswerSubmissionResult } {
   const uid = workspace.activeUserId;
   const profile = workspace.profiles[uid];
@@ -376,6 +378,7 @@ export function submitLocalAnswer(
     uniqueWordsTodayAfter: uniqueToday,
     dailyGoal: profile.daily_goal,
     dailyGoalBonusAlreadyAwarded: bonusAlreadyAwarded,
+    comboCount,
   });
 
   if (xpEval.answerXp > 0) {
@@ -464,6 +467,7 @@ export function submitLocalAnswer(
     result: {
       isCorrect,
       xpAwarded: xpEval.totalXpAwarded + achievementBonusXp,
+      comboMultiplier: xpEval.comboMultiplier,
       xpTotal: nextXpTotal,
       currentLevel: nextLevel,
       streakCount: newStreak,
@@ -476,10 +480,10 @@ export function submitLocalAnswer(
   };
 }
 
-function shuffleCards<T>(items: T[]): T[] {
+function shuffleCards<T>(items: T[], rng: () => number = Math.random): T[] {
   const arr = [...items];
   for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(rng() * (i + 1));
     [arr[i], arr[j]] = [arr[j], arr[i]];
   }
   return arr;

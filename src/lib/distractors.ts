@@ -1,15 +1,26 @@
-import type { MultipleChoiceOption, StudyCard } from '../types/vocab';
+import type { MultipleChoiceOption, SrsStateRecord, StudyCard } from '../types/vocab';
 
 const CEFR_ORDER = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 const JLPT_ORDER = ['JLPT N5', 'JLPT N4', 'JLPT N3', 'JLPT N2', 'JLPT N1'];
 const OPTION_LABELS = ['A', 'B', 'C', 'D'];
 
-// Remember recently shown wrong answers so the same decoys don't keep reappearing.
+// Remember recently shown wrong answers so the same decoys don't keep reappearing back-to-back.
 const RECENT_DISTRACTOR_MEMORY = 36;
 const recentDistractors: string[] = [];
 
 function normalize(text: string): string {
   return text.trim().toLowerCase().replace(/^to\s+/, '');
+}
+
+function isExactSameLevel(a: StudyCard, b: StudyCard): boolean {
+  if (a.jlptLevel || b.jlptLevel) {
+    if (a.jlptLevel && b.jlptLevel) return a.jlptLevel === b.jlptLevel;
+    return a.levelLabel === b.levelLabel;
+  }
+  if (a.cefrLevel && b.cefrLevel) {
+    return a.cefrLevel === b.cefrLevel;
+  }
+  return a.levelLabel === b.levelLabel;
 }
 
 function levelDistance(a: StudyCard, b: StudyCard): number {
@@ -60,15 +71,38 @@ function deckOfCard(senseId: string): string | null {
 }
 
 /**
- * Generates 4 multiple-choice options with intelligent mixed distractors:
- * - Combines 1-2 semantically or grammatically related distractors (same POS / domain)
- *   with 1-2 distinct distractors from nearby proficiency levels.
- * - Strictly excludes duplicate spellings, identical translations, and multiple valid answers.
+ * Extracts a recency map (senseId -> most recent review timestamp in ms) from SRS history.
+ * Includes words with reps > 0 or a recorded last_review so recently learned words
+ * across either study direction can be prioritized as high-retention distractors.
+ */
+function buildRecentlyLearnedMap(srsMap?: Record<string, SrsStateRecord>): Map<string, number> {
+  const recency = new Map<string, number>();
+  if (!srsMap) return recency;
+
+  for (const record of Object.values(srsMap)) {
+    if (!record || (record.reps <= 0 && !record.last_review)) continue;
+    const ts = record.last_review ? Date.parse(record.last_review) : 1;
+    const safeTs = Number.isNaN(ts) ? 1 : ts;
+    const prev = recency.get(record.senseId) ?? -1;
+    if (safeTs > prev) {
+      recency.set(record.senseId, safeTs);
+    }
+  }
+  return recency;
+}
+
+/**
+ * Generates 4 multiple-choice options with strict same-POS and same-CEFR-level distractors:
+ * 1. Primary: Recently learned words with the EXACT same part of speech and EXACT same CEFR/JLPT level.
+ * 2. Secondary: Lexicon words with the EXACT same part of speech and EXACT same CEFR/JLPT level.
+ * 3. Graceful sparse fallback: Same POS (±1 level -> any level) -> Same level -> any remaining eligible card.
+ * Strictly excludes duplicate spellings, identical translations, and multiple valid answers.
  */
 export function buildMultipleChoiceOptions(
   target: StudyCard,
   pool: StudyCard[],
   rng: () => number = Math.random,
+  srsMap?: Record<string, SrsStateRecord>,
 ): MultipleChoiceOption[] {
   const targetTransNorm = normalize(target.correctTranslation);
   const targetPromptNorm = normalize(target.promptWord);
@@ -99,69 +133,65 @@ export function buildMultipleChoiceOptions(
     eligible.filter(
       (c) =>
         c.partOfSpeech === target.partOfSpeech &&
-        c.semanticDomain === target.semanticDomain &&
+        !isExactSameLevel(c, target) &&
         levelDistance(c, target) <= 1,
     ),
     24,
     rng,
   );
 
-  // Bucket 2: Same POS within ±1 level (grammatically aligned distractors)
-  const posRelated = sampleArray(
+  const samePosAnyLevel = sampleArray(
     eligible.filter(
-      (c) =>
-        c.partOfSpeech === target.partOfSpeech &&
-        c.semanticDomain !== target.semanticDomain &&
-        levelDistance(c, target) <= 1,
+      (c) => c.partOfSpeech === target.partOfSpeech && levelDistance(c, target) > 1,
     ),
     24,
     rng,
   );
 
-  // Bucket 3: Unrelated domain at same or adjacent level (mixed contrast distractors)
-  const unrelatedMixed = sampleArray(
+  const sameLevelAnyPos = sampleArray(
     eligible.filter(
-      (c) =>
-        c.semanticDomain !== target.semanticDomain &&
-        levelDistance(c, target) <= 2,
+      (c) => c.partOfSpeech !== target.partOfSpeech && isExactSameLevel(c, target),
     ),
-    32,
+    24,
     rng,
   );
 
-  // Bucket 4: Any remaining valid card in direction
   const fallbackPool = sampleArray(eligible, 32, rng);
 
   const chosen: StudyCard[] = [];
-  const tryPick = (list: StudyCard[], maxCount: number, allowRecent: boolean) => {
-    let picked = 0;
+  const chosenIds = new Set<string>();
+
+  const tryPick = (list: StudyCard[], allowRecentlyShown: boolean) => {
     for (const item of list) {
-      if (chosen.length >= 3 || picked >= maxCount) break;
-      if (!allowRecent && recentDistractors.includes(item.senseId)) continue;
+      if (chosen.length >= 3) break;
+      if (chosenIds.has(item.senseId)) continue;
+      if (!allowRecentlyShown && recentDistractors.includes(item.senseId)) continue;
       const tNorm = normalize(item.correctTranslation);
       const pNorm = normalize(item.promptWord);
       if (seenTranslations.has(tNorm) || seenPrompts.has(pNorm)) continue;
       seenTranslations.add(tNorm);
       seenPrompts.add(pNorm);
+      chosenIds.add(item.senseId);
       chosen.push(item);
-      picked++;
     }
   };
 
-  // Vary the mix of distractor types every question so there is no fixed
-  // "one similar, one same-type, one random" pattern a learner can exploit.
-  const buckets = shuffleArray(
-    [
-      { list: semanticRelated, max: rng() < 0.5 ? 1 : 2 },
-      { list: posRelated, max: rng() < 0.5 ? 1 : 2 },
-      { list: unrelatedMixed, max: rng() < 0.5 ? 1 : 2 },
-    ],
-    rng,
-  );
-  for (const b of buckets) tryPick(b.list, b.max, false);
-  tryPick(fallbackPool, 3, false);
-  // Small pools: allow recently used distractors rather than showing fewer than 4 options
-  tryPick(fallbackPool, 3, true);
+  // Strict priority cascade:
+  // 1) Recently learned same POS + same level (prefer not shown on immediately prior turn, then allow)
+  tryPick(recentFreshWindow, false);
+  tryPick(recentFreshWindow, true);
+  // 2) Same POS + same level from course lexicon
+  tryPick(exactPoolNonRecent, false);
+  tryPick(exactPoolNonRecent, true);
+  // 3) Graceful fallbacks if a tiny deck or sparse POS/level slice has <3 matches
+  tryPick(samePosNearLevel, false);
+  tryPick(samePosNearLevel, true);
+  tryPick(samePosAnyLevel, false);
+  tryPick(samePosAnyLevel, true);
+  tryPick(sameLevelAnyPos, false);
+  tryPick(sameLevelAnyPos, true);
+  tryPick(fallbackPool, false);
+  tryPick(fallbackPool, true);
 
   for (const c of chosen) {
     recentDistractors.push(c.senseId);
