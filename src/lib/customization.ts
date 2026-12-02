@@ -599,8 +599,7 @@ export function applyCustomizationToDom(
       'dark',
       colorMode === 'dark' ||
         settings.visualTheme === 'chalkboard' ||
-        settings.visualTheme === 'neon' ||
-        settings.visualTheme === 'frutiger-aero',
+        settings.visualTheme === 'neon',
     );
   }
 

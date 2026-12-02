@@ -8,34 +8,6 @@ function resolveCanvasClass(theme: VisualThemeId, preset: BackgroundPresetId): s
   return `va-bg-default-${theme}`;
 }
 
-// Frutiger Aero bubbles. Fixed numbers (no Math.random) so the page never "jumps" between renders.
-// Everything in the background stays still: motion is kept for things you tap or drag.
-// 1) Small bubbles sprinkled everywhere
-const SPRINKLE = Array.from({ length: 34 }, (_, i) => ({
-  left: (i * 41 + 7) % 100,
-  top: (i * 29 + 13) % 100,
-  size: 8 + ((i * 53) % 46),
-}));
-// 2) Big glass bubbles, some half off the edge (size in vmin)
-const ORBS: { top?: string; bottom?: string; left?: string; right?: string; size: number; dur?: number; delay?: number }[] = [
-  { top: '22%', right: '-9vmin', size: 46, dur: 9, delay: 0 },
-  { top: '14%', right: '30vmin', size: 9, dur: 7, delay: -2 },
-  { top: '8%', right: '22vmin', size: 5, dur: 6, delay: -4 },
-  { bottom: '6%', left: '-8vmin', size: 36, dur: 10, delay: -3 },
-  { bottom: '38%', left: '20vmin', size: 7, dur: 6.5, delay: -1 },
-  { bottom: '30%', left: '28vmin', size: 4, dur: 5.5, delay: -3 },
-  { top: '-7vmin', left: '44%', size: 22, dur: 8, delay: -5 },
-  { top: '15vmin', left: '41%', size: 6, dur: 6, delay: -2 },
-  { bottom: '-10vmin', right: '18%', size: 30, dur: 11, delay: -6 },
-  { bottom: '22vmin', right: '30%', size: 8, dur: 7, delay: -4 },
-  { top: '48%', left: '46%', size: 14, dur: 9, delay: -7 },
-  { top: '34%', left: '30%', size: 10, dur: 8, delay: -1 },
-  { top: '60%', right: '6%', size: 12, dur: 7.5, delay: -3 },
-  { top: '4%', left: '24%', size: 8, dur: 6.8, delay: -5 },
-  { bottom: '12%', left: '52%', size: 11, dur: 8.6, delay: -2 },
-  { top: '70%', left: '36%', size: 5, dur: 5.8, delay: -4 },
-];
-
 export function ThemeBackdrop() {
   const { settings, customBackgroundUrl } = useThemeCustomization();
   const isCustomActive = settings.backgroundPreset === 'custom-upload' && Boolean(customBackgroundUrl);
@@ -68,32 +40,39 @@ export function ThemeBackdrop() {
         </div>
       )}
 
-      {/* Frutiger Aero: deep glassy blue with big 3D see-through bubbles */}
+      {/* Frutiger Aero: the original look — flowing horizon waves + glossy bubbles */}
       {theme === 'frutiger-aero' && showArt && (
         <div className="absolute inset-0">
-          <div className="osmo-aero-deep" />
-          {ORBS.map((o, i) => (
-            <span
-              key={`o${i}`}
-              className="osmo-orb"
-              style={{
-                top: o.top,
-                bottom: o.bottom,
-                left: o.left,
-                right: o.right,
-                width: `${o.size}vmin`,
-                height: `${o.size}vmin`,
-                fontSize: '2vmin',
-              }}
+          <svg
+            viewBox="0 0 1440 900"
+            preserveAspectRatio="none"
+            className="absolute inset-0 h-full w-full opacity-55 dark:opacity-35"
+          >
+            <defs>
+              <linearGradient id="aeroWave1" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#ffffff" stopOpacity="0.65" />
+                <stop offset="55%" stopColor="#38bdf8" stopOpacity="0.22" />
+                <stop offset="100%" stopColor="#34d399" stopOpacity="0.28" />
+              </linearGradient>
+              <linearGradient id="aeroWave2" x1="100%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stopColor="#67e8f9" stopOpacity="0.4" />
+                <stop offset="100%" stopColor="#86efac" stopOpacity="0.25" />
+              </linearGradient>
+            </defs>
+            <path
+              d="M0,210 C320,90 620,330 980,220 C1190,155 1330,180 1440,250 L1440,0 L0,0 Z"
+              fill="url(#aeroWave1)"
             />
-          ))}
-          {SPRINKLE.map((b, i) => (
-            <span
-              key={`s${i}`}
-              className="osmo-orb"
-              style={{ left: `${b.left}%`, top: `${b.top}%`, width: b.size, height: b.size, fontSize: b.size > 30 ? 6 : 3 }}
+            <path
+              d="M0,740 C360,610 680,830 1080,690 C1260,625 1360,650 1440,700 L1440,900 L0,900 Z"
+              fill="url(#aeroWave2)"
             />
-          ))}
+          </svg>
+
+          <div className="va-aero-bubble va-aero-bubble-1" />
+          <div className="va-aero-bubble va-aero-bubble-2" />
+          <div className="va-aero-bubble va-aero-bubble-3" />
+          <div className="va-aero-bubble va-aero-bubble-4" />
         </div>
       )}
 
