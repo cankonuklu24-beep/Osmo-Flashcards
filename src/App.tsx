@@ -800,7 +800,11 @@ export default function App() {
 
         <div className="min-w-0 flex-1">
           {/* Phone top bar */}
-          <header className="va-header sticky top-0 z-30 flex items-center justify-between gap-3 px-4 py-2 md:hidden">
+          <header
+            className={`va-header sticky top-0 z-30 items-center justify-between gap-3 px-4 py-2 md:hidden ${
+              activeTab === 'study' ? 'hidden' : 'flex'
+            }`}
+          >
             <a
               href="#home"
               onClick={(e) => {
@@ -842,7 +846,7 @@ export default function App() {
             </div>
           </header>
 
-      <main className="mx-auto max-w-5xl px-4 pb-24 pt-6 sm:px-6 md:pb-12 md:pt-8">
+      <main className={`mx-auto max-w-5xl px-4 sm:px-6 md:pb-12 md:pt-8 ${activeTab === 'study' ? 'pb-6 pt-3' : 'pb-24 pt-4'}`}>
         {bannerInfo && (
           <div className="va-card mb-6 flex items-center justify-between px-4 py-3 text-sm">
             <span>{bannerInfo}</span>
@@ -899,6 +903,7 @@ export default function App() {
             onSubmitAnswer={handleSubmitAnswer}
             onCompleteSession={(summary) => void handleCompleteSession(summary)}
             onRestartSession={() => setSessionSeed((s) => s + 1)}
+            onExit={() => navigateTab('home')}
           />
         ) : activeTab === 'languages' ? (
           <LanguagesView
@@ -1176,7 +1181,7 @@ export default function App() {
       {/* Phone bottom tab bar */}
       <nav
         aria-label={t(uiLang, 'Primary Navigation', 'Ana Gezinme')}
-        className="osmo-tabbar fixed inset-x-0 bottom-0 z-30 flex md:hidden"
+        className={`osmo-tabbar fixed inset-x-0 bottom-0 z-30 md:hidden ${activeTab === 'study' ? 'hidden' : 'flex'}`}
       >
         {navItems.map((item) => {
           const Icon = item.icon;

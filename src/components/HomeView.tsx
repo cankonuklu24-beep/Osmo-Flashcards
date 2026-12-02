@@ -5,6 +5,7 @@ import {
   BicepsFlexed,
   Bone,
   Check,
+  ChevronRight,
   Eye,
   EyeOff,
   Flame,
@@ -338,13 +339,40 @@ export function HomeView({
     </div>
   );
 
+  // Phone: one small card instead of the two big ones (the streak is already in the top bar)
+  const phoneGoal = (
+    <div className="va-card p-3 sm:hidden">
+      <div className="flex items-center gap-3">
+        <Target className="h-5 w-5 shrink-0 text-sky-500" aria-hidden="true" />
+        <div className="h-3 flex-1 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
+          <div
+            className="h-full rounded-full bg-sky-500 transition-[width] duration-500"
+            style={{ width: `${Math.max(dailyPct, 4)}%` }}
+          />
+        </div>
+        <span className="shrink-0 text-sm font-extrabold text-slate-500 tabular-nums">
+          {Math.min(uniqueToday, dailyThreshold)}/{dailyThreshold}
+        </span>
+      </div>
+      <button
+        type="button"
+        onClick={onContinue}
+        className="va-btn-primary mt-3 inline-flex w-full items-center justify-center gap-2 px-4 py-3 text-sm uppercase tracking-wide cursor-pointer"
+      >
+        <Play className="h-4 w-4" fill="currentColor" aria-hidden="true" />
+        {uniqueToday > 0 ? t(uiLang, 'Keep going', 'Devam et') : t(uiLang, 'Start learning', 'Öğrenmeye başla')}
+      </button>
+    </div>
+  );
+
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
-      <div className="space-y-6">
-        <div className="lg:hidden">{sidePanel}</div>
+      <div className="space-y-4 sm:space-y-6">
+        {phoneGoal}
+        <div className="hidden sm:block lg:hidden">{sidePanel}</div>
 
         <div className="flex items-end justify-between gap-3">
-          <h1 className="text-2xl text-slate-900 dark:text-slate-100">{t(uiLang, 'Your courses', 'Kursların')}</h1>
+          <h1 className="text-lg text-slate-900 sm:text-2xl dark:text-slate-100">{t(uiLang, 'Your courses', 'Kursların')}</h1>
           <button
             type="button"
             onClick={() => setEditing((v) => !v)}
@@ -364,7 +392,58 @@ export function HomeView({
           </div>
         )}
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        {/* Phone: compact rows, like Anki's deck list */}
+        {!editing && orderedCourses.length > 0 && (
+          <ul className="va-card divide-y divide-slate-200/70 overflow-hidden p-0 sm:hidden dark:divide-slate-700/70">
+            {orderedCourses.map((course) => {
+              const count = wordCounts[course.id];
+              const learned = learnedCounts[course.id];
+              const loading = loadingCourses.includes(course.id);
+              return (
+                <li key={course.id} className="flex items-center">
+                  <button
+                    type="button"
+                    disabled={loading}
+                    onClick={() => onStartCourse(course.direction)}
+                    className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-left cursor-pointer"
+                  >
+                    <span
+                      className="osmo-course flex h-11 w-11 shrink-0 items-center justify-center text-xl"
+                      style={{ ...courseVars(course.bg, course.ink, course.shape), fontFamily: COURSE_GLYPH_FONT, fontWeight: 900 }}
+                      aria-hidden="true"
+                    >
+                      {course.glyph}
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block truncate font-extrabold text-slate-900 dark:text-slate-100">
+                        {course.title[uiLang]}
+                      </span>
+                      <span className="block truncate text-xs font-semibold text-slate-500">
+                        {loading
+                          ? t(uiLang, 'Loading words…', 'Kelimeler yükleniyor…')
+                          : count > 0
+                            ? `${count.toLocaleString(uiLang === 'tr' ? 'tr-TR' : 'en-US')} ${t(uiLang, 'words', 'kelime')}${
+                                learned > 0 ? ` · ${learned.toLocaleString()} ${t(uiLang, 'seen', 'görüldü')}` : ''
+                              }`
+                            : course.tagline[uiLang]}
+                      </span>
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onBrowseCourse(course.id)}
+                    aria-label={t(uiLang, `${course.title.en} levels & decks`, `${course.title.tr} seviyeler ve desteler`)}
+                    className="flex h-full items-center px-3 py-4 text-slate-400 cursor-pointer"
+                  >
+                    <ChevronRight className="h-5 w-5" strokeWidth={2.5} aria-hidden="true" />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+
+        <div className={`${editing ? 'grid' : 'hidden sm:grid'} gap-4 sm:grid-cols-2`}>
           {orderedCourses.map((course, idx) => {
             const hidden = layout.hidden.includes(course.id);
             const loading = loadingCourses.includes(course.id);
@@ -470,15 +549,15 @@ export function HomeView({
 
         {!editing && (
           <section>
-            <h2 className="mb-3 text-lg text-slate-900 dark:text-slate-100">{t(uiLang, 'Coming soon', 'Yakında')}</h2>
-            <div className="grid gap-4 sm:grid-cols-3">
+            <h2 className="mb-2 text-base text-slate-900 sm:mb-3 sm:text-lg dark:text-slate-100">{t(uiLang, 'Coming soon', 'Yakında')}</h2>
+            <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-4 sm:overflow-visible sm:px-0">
               <ComingSoonCard
                 bg="#C9B6FF"
                 ink="#3B1F7A"
                 shape="#B39DF5"
                 title={t(uiLang, 'Skeletal anatomy', 'İskelet anatomisi')}
                 subtitle={t(uiLang, 'Human · bones by picture', 'İnsan · resimlerle kemikler')}
-                icon={<Bone className="h-14 w-14" strokeWidth={2.25} />}
+                icon={<Bone className="h-9 w-9 sm:h-14 sm:w-14" strokeWidth={2.25} />}
               />
               <ComingSoonCard
                 bg="#FFB3D1"
@@ -486,7 +565,7 @@ export function HomeView({
                 shape="#F59AC0"
                 title={t(uiLang, 'Muscular anatomy', 'Kas anatomisi')}
                 subtitle={t(uiLang, 'Human · muscles by picture', 'İnsan · resimlerle kaslar')}
-                icon={<BicepsFlexed className="h-14 w-14" strokeWidth={2.25} />}
+                icon={<BicepsFlexed className="h-9 w-9 sm:h-14 sm:w-14" strokeWidth={2.25} />}
               />
               <ComingSoonCard
                 bg="#E3D3B8"
@@ -495,7 +574,7 @@ export function HomeView({
                 title={t(uiLang, 'More languages', 'Daha fazla dil')}
                 subtitle={t(uiLang, 'Korean, Chinese, Arabic, Russian, Ancient Egyptian', 'Korece, Çince, Arapça, Rusça, Eski Mısırca')}
                 icon={
-                  <span style={{ fontFamily: COURSE_GLYPH_FONT, fontWeight: 900 }} className="text-6xl leading-none">
+                  <span style={{ fontFamily: COURSE_GLYPH_FONT, fontWeight: 900 }} className="text-4xl leading-none sm:text-6xl">
                     한
                   </span>
                 }
@@ -528,15 +607,18 @@ function ComingSoonCard({
   icon: ReactNode;
 }) {
   return (
-    <div className="osmo-course relative overflow-hidden p-4 opacity-90" style={courseVars(bg, ink, shape)}>
+    <div
+      className="osmo-course relative w-44 shrink-0 snap-start overflow-hidden p-3 opacity-90 sm:w-auto sm:p-4"
+      style={courseVars(bg, ink, shape)}
+    >
       <span className="absolute right-3 top-3 rounded-full bg-white/60 px-2 py-0.5 text-[11px] font-black uppercase tracking-wide dark:bg-black/30">
         Soon
       </span>
       <span className="block" aria-hidden="true">
         {icon}
       </span>
-      <span className="mt-3 block text-lg font-black leading-tight">{title}</span>
-      <span className="mt-0.5 block text-xs font-bold opacity-80">{subtitle}</span>
+      <span className="mt-2 block text-base font-black leading-tight sm:mt-3 sm:text-lg">{title}</span>
+      <span className="mt-0.5 line-clamp-2 block text-xs font-bold opacity-80">{subtitle}</span>
     </div>
   );
 }

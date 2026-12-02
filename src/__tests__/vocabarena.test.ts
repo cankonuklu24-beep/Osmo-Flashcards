@@ -417,8 +417,8 @@ describe('Osmo Customization System (7 Themes, Font Pairings, Validation & Persi
     });
 
     const defaults = getDefaultCustomization();
-    expect(defaults.visualTheme).toBe('neon');
-    expect(defaults.fontFamily).toBe('space-grotesk');
+    expect(defaults.visualTheme).toBe('frutiger-aero');
+    expect(defaults.fontFamily).toBe('nunito-sans');
     expect(defaults.fontOverride).toBe(false);
     expect(loadCustomizationSettings()).toEqual(defaults);
 
@@ -482,8 +482,8 @@ describe('Osmo Customization System (7 Themes, Font Pairings, Validation & Persi
       }),
     );
     const sanitized = loadCustomizationSettings();
-    expect(sanitized.visualTheme).toBe('neon');
-    expect(sanitized.fontFamily).toBe('space-grotesk');
+    expect(sanitized.visualTheme).toBe('frutiger-aero');
+    expect(sanitized.fontFamily).toBe('nunito-sans');
     expect(sanitized.fontOverride).toBe(false);
     expect(sanitized.accentColor).toBe(defaults.accentColor);
     expect(sanitized.glassOpacity).toBe(95);

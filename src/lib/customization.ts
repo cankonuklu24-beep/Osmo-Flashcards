@@ -391,8 +391,8 @@ export function detectSystemReducedMotion(): boolean {
 }
 
 export function getDefaultCustomization(): CustomizationSettings {
-  // Default look: Neon (paired with dark mode, see ThemeContext)
-  const defaultTheme = VISUAL_THEMES.find((theme) => theme.id === 'neon') ?? VISUAL_THEMES[0];
+  // Default look: Frutiger Aero in light mode (see ThemeContext)
+  const defaultTheme = VISUAL_THEMES.find((theme) => theme.id === 'frutiger-aero') ?? VISUAL_THEMES[0];
   return {
     visualTheme: defaultTheme.id,
     fontFamily: defaultTheme.defaultFont,

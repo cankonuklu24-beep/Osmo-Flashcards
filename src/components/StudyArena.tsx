@@ -6,9 +6,11 @@ import {
   Flame,
   Info,
   RotateCcw,
+  SlidersHorizontal,
   Trophy,
   Volume2,
   VolumeX,
+  X,
   XCircle,
 } from 'lucide-react';
 import type {
@@ -102,6 +104,8 @@ interface StudyArenaProps {
     challengeId?: string | null;
   }) => void;
   onRestartSession: () => void;
+  /** Leaves the lesson (phone close button). */
+  onExit?: () => void;
 }
 
 export function StudyArena({
@@ -120,6 +124,7 @@ export function StudyArena({
   onSubmitAnswer,
   onCompleteSession,
   onRestartSession,
+  onExit,
 }: StudyArenaProps) {
   const [queue, setQueue] = useState<StudyCard[]>(sessionQueueInitial);
   const [retrySet, setRetrySet] = useState<Set<string>>(new Set());
@@ -128,6 +133,8 @@ export function StudyArena({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [infoHeld, setInfoHeld] = useState(false);
   const [infoToggled, setInfoToggled] = useState(false);
+  // Phone: lesson settings (direction, audio, level) stay tucked away until asked for
+  const [showSettings, setShowSettings] = useState(false);
   const [sessionXp, setSessionXp] = useState(0);
   const [firstAttemptCorrect, setFirstAttemptCorrect] = useState(0);
   const [uniqueAttempted, setUniqueAttempted] = useState<Set<string>>(new Set());
@@ -344,10 +351,44 @@ export function StudyArena({
   const totalUniqueSession = Math.max(sessionQueueInitial.length, uniqueAttempted.size);
   const completedCount = Math.max(0, totalUniqueSession - queue.length);
 
+  const sessionPct = Math.min(100, Math.round((completedCount / Math.max(1, totalUniqueSession)) * 100));
+
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className={`mx-auto max-w-5xl space-y-4 lg:space-y-6 ${selectedOption ? 'pb-28 lg:pb-0' : ''}`}>
+      {/* Phone lesson bar: close · progress · settings, like a Duolingo lesson */}
+      <div className="flex items-center gap-3 lg:hidden">
+        <button
+          type="button"
+          onClick={onExit}
+          aria-label={t(uiLang, 'Close lesson', 'Dersi kapat')}
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-500 hover:bg-slate-200/60 dark:hover:bg-slate-800 cursor-pointer"
+        >
+          <X className="h-6 w-6" strokeWidth={2.75} aria-hidden="true" />
+        </button>
+        <div className="h-4 flex-1 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
+          <div
+            className="va-accent-bg h-full rounded-full shadow-[inset_0_-4px_0_rgba(0,0,0,0.12)] transition-[width] duration-300"
+            style={{ width: `${Math.max(sessionPct, 3)}%` }}
+          />
+        </div>
+        <span className="shrink-0 text-sm font-extrabold text-slate-500 tabular-nums">
+          {Math.min(completedCount + 1, Math.max(1, totalUniqueSession))}/{totalUniqueSession}
+        </span>
+        <button
+          type="button"
+          onClick={() => setShowSettings((v) => !v)}
+          aria-expanded={showSettings}
+          aria-label={t(uiLang, 'Lesson settings', 'Ders ayarları')}
+          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full cursor-pointer ${
+            showSettings ? 'va-accent-text bg-slate-200/70 dark:bg-slate-800' : 'text-slate-500'
+          }`}
+        >
+          <SlidersHorizontal className="h-5 w-5" strokeWidth={2.5} aria-hidden="true" />
+        </button>
+      </div>
+
       {/* Study Configuration & Daily Goal Bar */}
-      <section className="va-card p-4">
+      <section className={`va-card p-4 ${showSettings ? '' : 'hidden'} lg:block`}>
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap items-center gap-2">
             <HudDropdown<StudyDirection>
@@ -539,9 +580,9 @@ export function StudyArena({
       ) : (
         <div className="grid gap-6 lg:grid-cols-12">
           {/* Primary Flashcard Stage */}
-          <section className="va-card lg:col-span-8 p-6 sm:p-8">
+          <section className="va-card lg:col-span-8 p-4 sm:p-8">
             {/* Progress & Metadata Kicker */}
-            <div className="flex items-center justify-between gap-4">
+            <div className="hidden items-center justify-between gap-4 lg:flex">
               <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
                 <span>{DIRECTION_LABELS[currentCard.direction][uiLang]}</span>
                 <span aria-hidden="true">·</span>
@@ -572,7 +613,7 @@ export function StudyArena({
               </div>
             </div>
 
-            <div className="mt-3 h-4 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
+            <div className="mt-3 hidden h-4 w-full overflow-hidden rounded-full bg-slate-200 lg:block dark:bg-slate-700">
               <div
                 className="va-accent-bg h-full rounded-full shadow-[inset_0_-4px_0_rgba(0,0,0,0.12)] transition-[width] duration-300"
                 style={{
@@ -582,7 +623,7 @@ export function StudyArena({
             </div>
 
             {/* Prompt Word + Hold-to-Reveal Trigger */}
-            <div className="my-8 flex flex-col items-center text-center">
+            <div className="my-3 flex flex-col items-center text-center sm:my-8">
               <button
                 type="button"
                 onPointerDown={() => setInfoHeld(true)}
@@ -607,13 +648,16 @@ export function StudyArena({
                       )
                     : currentCard.promptWord}
                 </span>
-                <span className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 group-hover:text-slate-700 dark:text-slate-400 dark:group-hover:text-slate-200">
+                <span className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 group-hover:text-slate-700 sm:mt-3 dark:text-slate-400 dark:group-hover:text-slate-200">
                   <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                  {t(
-                    uiLang,
-                    'Hold word or press I for grammar & example',
-                    'Dilbilgisi ve örnek için kelimeye basılı tutun veya I tuşuna basın',
-                  )}
+                  <span className="sm:hidden">{t(uiLang, 'Tap the word for details', 'Ayrıntılar için kelimeye dokun')}</span>
+                  <span className="hidden sm:inline">
+                    {t(
+                      uiLang,
+                      'Hold word or press I for grammar & example',
+                      'Dilbilgisi ve örnek için kelimeye basılı tutun veya I tuşuna basın',
+                    )}
+                  </span>
                 </span>
               </button>
               {speechOk && (
@@ -631,7 +675,7 @@ export function StudyArena({
             </div>
 
             {/* 4 Multiple-Choice Answers */}
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
               {options.map((opt) => {
                 const isSelected = selectedOption?.senseId === opt.senseId;
                 const isRevealed = Boolean(selectedOption);
@@ -658,13 +702,13 @@ export function StudyArena({
                     type="button"
                     disabled={Boolean(selectedOption) || isSubmitting}
                     onClick={() => void handleSelectOption(opt)}
-                    className={`flex min-h-[64px] items-center justify-between gap-3 border-2 border-b-4 px-4 py-3 text-left transition-all duration-100 active:translate-y-0.5 active:border-b-2 focus-visible:outline-2 focus-visible:outline-[var(--va-accent)] cursor-pointer disabled:cursor-default va-radius-sm ${buttonStyle}`}
+                    className={`flex min-h-[72px] items-center justify-between gap-2 border-2 border-b-4 px-3 py-2.5 sm:min-h-[64px] sm:gap-3 sm:px-4 sm:py-3 text-left transition-all duration-100 active:translate-y-0.5 active:border-b-2 focus-visible:outline-2 focus-visible:outline-[var(--va-accent)] cursor-pointer disabled:cursor-default va-radius-sm ${buttonStyle}`}
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border-2 border-slate-200 text-sm font-extrabold text-slate-400 dark:border-slate-600">
+                      <span className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-lg border-2 border-slate-200 text-sm font-extrabold text-slate-400 sm:flex dark:border-slate-600">
                         {opt.label}
                       </span>
-                      <span className="truncate text-lg font-bold">
+                      <span className="line-clamp-2 break-words text-base font-bold leading-snug sm:text-lg">
                         {opt.spanishSide === 'target' && isRevealed
                           ? formatSpanishWithArticle(opt.translationText, opt.spanishArticle, true)
                           : opt.translationText}
@@ -690,8 +734,14 @@ export function StudyArena({
 
             {/* Post-Answer Feedback + All 4 Opposite-Language Translations */}
             {selectedOption && answerResult && (
-              <div className="va-inset mt-6 p-5">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="mt-4 sm:mt-6">
+                <div
+                  className={`fixed inset-x-0 bottom-0 z-40 flex items-center justify-between gap-3 border-t-2 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:static lg:z-auto lg:border-0 lg:bg-transparent lg:p-0 lg:dark:bg-transparent ${
+                    answerResult.isCorrect
+                      ? 'border-emerald-300 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950'
+                      : 'border-rose-300 bg-rose-50 dark:border-rose-800 dark:bg-rose-950'
+                  }`}
+                >
                   <div className="flex items-center gap-2.5">
                     {answerResult.isCorrect ? (
                       <CheckCircle2 className="h-5 w-5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
@@ -722,7 +772,7 @@ export function StudyArena({
                   <button
                     type="button"
                     onClick={handleContinue}
-                    className="va-btn-primary inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+                    className="va-btn-primary inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-extrabold uppercase tracking-wide whitespace-nowrap shrink-0 cursor-pointer lg:px-5 lg:py-2.5 lg:normal-case lg:tracking-normal"
                   >
                     {t(uiLang, 'Continue', 'Devam Et')}
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -730,7 +780,7 @@ export function StudyArena({
                 </div>
 
                 {/* Translation of ALL 4 Options in Opposite Language */}
-                <div className="mt-4 border-t border-slate-200 pt-4 dark:border-slate-800">
+                <div className="va-inset p-4 lg:mt-4">
                   <div className="mb-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
                     {t(uiLang, 'All four choices translated', 'Dört şıkkın karşılıkları')}
                   </div>
@@ -784,7 +834,7 @@ export function StudyArena({
           </section>
 
           {/* Word Information & SRS Inspector Side Panel */}
-          <aside className="lg:col-span-4 space-y-4">
+          <aside className={`lg:col-span-4 space-y-4 ${showInfoPanel ? '' : 'hidden'} lg:block`}>
             <div className="va-card p-6">
               <div className="flex items-center justify-between">
                 <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-slate-100">
