@@ -2,153 +2,123 @@
  "cards": [
   {
    "front": "Frontal bone",
-   "back": "Forehead bone; forms the front of the skull",
-   "image": "anatomy/skeletal-frontal-bone.svg"
+   "back": "Forehead bone; forms the front of the skull"
   },
   {
    "front": "Parietal bone",
-   "back": "Pair of bones forming the top and sides of the skull",
-   "image": "anatomy/skeletal-parietal-bone.svg"
+   "back": "Pair of bones forming the top and sides of the skull"
   },
   {
    "front": "Temporal bone",
-   "back": "Side of the skull around the ear",
-   "image": "anatomy/skeletal-temporal-bone.svg"
+   "back": "Side of the skull around the ear"
   },
   {
    "front": "Zygomatic bone",
-   "back": "Cheekbone",
-   "image": "anatomy/skeletal-zygomatic-bone.svg"
+   "back": "Cheekbone"
   },
   {
    "front": "Maxilla",
-   "back": "Upper jaw bone; holds the upper teeth",
-   "image": "anatomy/skeletal-maxilla.svg"
+   "back": "Upper jaw bone; holds the upper teeth"
   },
   {
    "front": "Mandible",
-   "back": "Lower jaw bone; the only skull bone that moves",
-   "image": "anatomy/skeletal-mandible.svg"
+   "back": "Lower jaw bone; the only skull bone that moves"
   },
   {
    "front": "Nasal bone",
-   "back": "Small bones forming the bridge of the nose",
-   "image": "anatomy/skeletal-nasal-bone.svg"
+   "back": "Small bones forming the bridge of the nose"
   },
   {
    "front": "Cervical vertebrae",
-   "back": "The 7 neck vertebrae (C1–C7)",
-   "image": "anatomy/skeletal-cervical-vertebrae.svg"
+   "back": "The 7 neck vertebrae (C1–C7)"
   },
   {
    "front": "Thoracic vertebrae",
-   "back": "The 12 upper-back vertebrae that the ribs attach to (T1–T12)",
-   "image": "anatomy/skeletal-thoracic-vertebrae.svg"
+   "back": "The 12 upper-back vertebrae that the ribs attach to (T1–T12)"
   },
   {
    "front": "Lumbar vertebrae",
-   "back": "The 5 large lower-back vertebrae (L1–L5)",
-   "image": "anatomy/skeletal-lumbar-vertebrae.svg"
+   "back": "The 5 large lower-back vertebrae (L1–L5)"
   },
   {
    "front": "Sacrum",
-   "back": "Triangle of 5 fused vertebrae at the back of the pelvis",
-   "image": "anatomy/skeletal-sacrum.svg"
+   "back": "Triangle of 5 fused vertebrae at the back of the pelvis"
   },
   {
    "front": "Coccyx",
-   "back": "Tailbone; small fused bones at the very bottom of the spine",
-   "image": "anatomy/skeletal-coccyx.svg"
+   "back": "Tailbone; small fused bones at the very bottom of the spine"
   },
   {
    "front": "Clavicle",
-   "back": "Collarbone; joins the breastbone to the shoulder",
-   "image": "anatomy/skeletal-clavicle.svg"
+   "back": "Collarbone; joins the breastbone to the shoulder"
   },
   {
    "front": "Scapula",
-   "back": "Shoulder blade; flat triangular bone of the upper back",
-   "image": "anatomy/skeletal-scapula.svg"
+   "back": "Shoulder blade; flat triangular bone of the upper back"
   },
   {
    "front": "Sternum",
-   "back": "Breastbone; flat bone in the middle of the chest",
-   "image": "anatomy/skeletal-sternum.svg"
+   "back": "Breastbone; flat bone in the middle of the chest"
   },
   {
    "front": "Ribs",
-   "back": "12 pairs of curved bones that protect the heart and lungs",
-   "image": "anatomy/skeletal-ribs.svg"
+   "back": "12 pairs of curved bones that protect the heart and lungs"
   },
   {
    "front": "Humerus",
-   "back": "Upper arm bone, from the shoulder to the elbow",
-   "image": "anatomy/skeletal-humerus.svg"
+   "back": "Upper arm bone, from the shoulder to the elbow"
   },
   {
    "front": "Radius",
-   "back": "Forearm bone on the thumb side",
-   "image": "anatomy/skeletal-radius.svg"
+   "back": "Forearm bone on the thumb side"
   },
   {
    "front": "Ulna",
-   "back": "Forearm bone on the little-finger side",
-   "image": "anatomy/skeletal-ulna.svg"
+   "back": "Forearm bone on the little-finger side"
   },
   {
    "front": "Carpals",
-   "back": "The 8 small wrist bones",
-   "image": "anatomy/skeletal-carpals.svg"
+   "back": "The 8 small wrist bones"
   },
   {
    "front": "Metacarpals",
-   "back": "The 5 bones of the palm",
-   "image": "anatomy/skeletal-metacarpals.svg"
+   "back": "The 5 bones of the palm"
   },
   {
    "front": "Phalanges (hand)",
-   "back": "The 14 finger bones",
-   "image": "anatomy/skeletal-phalanges-hand.svg"
+   "back": "The 14 finger bones"
   },
   {
    "front": "Hip bone (os coxae)",
-   "back": "Pelvic bone made of the fused ilium, ischium and pubis",
-   "image": "anatomy/skeletal-hip-bone-os-coxae.svg"
+   "back": "Pelvic bone made of the fused ilium, ischium and pubis"
   },
   {
    "front": "Femur",
-   "back": "Thigh bone; the longest and strongest bone in the body",
-   "image": "anatomy/skeletal-femur.svg"
+   "back": "Thigh bone; the longest and strongest bone in the body"
   },
   {
    "front": "Patella",
-   "back": "Kneecap",
-   "image": "anatomy/skeletal-patella.svg"
+   "back": "Kneecap"
   },
   {
    "front": "Tibia",
-   "back": "Shinbone; the larger, inner bone of the lower leg",
-   "image": "anatomy/skeletal-tibia.svg"
+   "back": "Shinbone; the larger, inner bone of the lower leg"
   },
   {
    "front": "Fibula",
-   "back": "Thin outer bone of the lower leg",
-   "image": "anatomy/skeletal-fibula.svg"
+   "back": "Thin outer bone of the lower leg"
   },
   {
    "front": "Tarsals",
-   "back": "The 7 ankle bones, including the heel bone (calcaneus)",
-   "image": "anatomy/skeletal-tarsals.svg"
+   "back": "The 7 ankle bones, including the heel bone (calcaneus)"
   },
   {
    "front": "Metatarsals",
-   "back": "The 5 long bones of the foot",
-   "image": "anatomy/skeletal-metatarsals.svg"
+   "back": "The 5 long bones of the foot"
   },
   {
    "front": "Phalanges (foot)",
-   "back": "The 14 toe bones",
-   "image": "anatomy/skeletal-phalanges-foot.svg"
+   "back": "The 14 toe bones"
   }
  ]
 }

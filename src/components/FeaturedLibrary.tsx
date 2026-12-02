@@ -3,6 +3,7 @@ import { Check, Layers, Plus, Play } from 'lucide-react';
 import type { StudyDirection, UiLanguage, VocabularyDeck } from '../types/vocab';
 import { t } from '../lib/i18n';
 import type { CommunityDeck } from '../lib/cloud';
+import { iconUrl } from '../lib/pins';
 
 /** Hand-picked decks shipped with the site (public/data/community): exam words, anatomy … */
 export interface FeaturedDeckMeta {
@@ -15,6 +16,7 @@ export interface FeaturedDeckMeta {
   author: string;
   count: number;
   cover?: string;
+  icon?: string;
   category?: string;
 }
 
@@ -91,11 +93,9 @@ export function FeaturedLibrary({ uiLang, decks, onImportCommunityDeck, onStartD
           const added = decks.find((d) => d.id === `community-${f.id}`);
           return (
             <article key={f.id} className="va-card flex flex-col overflow-hidden p-0">
-              {f.cover && (
-                <div className="flex h-36 items-center justify-center overflow-hidden">
-                  <img src={BASE + f.cover} alt="" loading="lazy" className="h-full w-full object-cover object-top" />
-                </div>
-              )}
+              <div className="flex h-28 items-center justify-center">
+                <img src={iconUrl(f.icon ?? '1f4da')} alt="" loading="lazy" className="h-16 w-16" />
+              </div>
               <div className="flex flex-1 items-center gap-3 p-4">
                 <div className="min-w-0 flex-1">
                   <h3 className="truncate text-base font-bold text-slate-900 dark:text-slate-100" title={f.description}>

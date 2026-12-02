@@ -681,6 +681,9 @@ export function StudyArena({
                 <img
                   src={cardImage}
                   alt=""
+                  onError={(e) => {
+                    e.currentTarget.style.display = 'none';
+                  }}
                   className="mb-3 max-h-40 w-auto max-w-full rounded-xl object-contain sm:max-h-56"
                 />
               )}

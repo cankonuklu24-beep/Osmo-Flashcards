@@ -8,7 +8,8 @@
       "direction": "en-en",
       "level": "SAT",
       "author": "Osmo",
-      "count": 20
+      "count": 20,
+      "icon": "1f393"
     },
     {
       "id": "featured-skeletal-anatomy",
@@ -19,8 +20,8 @@
       "level": "Anatomy",
       "author": "Osmo",
       "count": 30,
-      "cover": "anatomy/skeletal-cover.svg",
-      "category": "anatomy"
+      "category": "anatomy",
+      "icon": "1f9b4"
     },
     {
       "id": "featured-muscular-anatomy",
@@ -31,8 +32,20 @@
       "level": "Anatomy",
       "author": "Osmo",
       "count": 26,
-      "cover": "anatomy/muscular-cover.svg",
-      "category": "anatomy"
+      "category": "anatomy",
+      "icon": "1f4aa"
+    },
+    {
+      "id": "featured-cell-biology",
+      "file": "cell-biology.json",
+      "title": "Cell biology",
+      "description": "The parts of a cell and what each one does.",
+      "direction": "en-en",
+      "level": "Biology",
+      "author": "Osmo",
+      "count": 20,
+      "icon": "1f52c",
+      "category": "biology"
     }
   ]
 }

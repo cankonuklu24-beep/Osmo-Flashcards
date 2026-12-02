@@ -42,6 +42,7 @@ import { COURSES, COURSE_GLYPH_FONT, courseIdForDirection, HomeView, type Course
 import { ThemeBackdrop } from './components/ThemeBackdrop';
 import { OsmoWordmark } from './components/OsmoLogo';
 import { Splash } from './components/Splash';
+import { pin, pinKey } from './lib/pins';
 import { DonateModal } from './components/DonateModal';
 import type { GameKind } from './components/GamesView';
 import { AddMenu } from './components/AddMenu';
@@ -948,6 +949,13 @@ export default function App() {
             onOpenSocial={() => navigateTab('social')}
             onOpenProgress={() => navigateTab('progress')}
             onOpenAdd={() => setAddOpen(true)}
+            decks={activeDecks.filter((d) => !d.is_official)}
+            onStartDeck={(deck) => {
+              setActiveDeck(deck);
+              setActiveChallengeId(null);
+              navigateTab('study');
+              setSessionSeed((s) => s + 1);
+            }}
           />
         ) : activeTab === 'study' ? (
           <StudyArena
@@ -1110,6 +1118,7 @@ export default function App() {
             }}
             onCreateDeck={handleCreateDeck}
             onChallengeFriend={handleChallengeFriend}
+            onStartCourse={startCourse}
           />
         ) : activeTab === 'social' ? (
           <SocialView
@@ -1123,6 +1132,8 @@ export default function App() {
               navigateTab('study');
               setSessionSeed((s) => s + 1);
             }}
+            signedIn={Boolean(session)}
+            onRequestSignIn={() => setAuthModalOpen(true)}
             friendships={activeFriendships}
             deckChallenges={activeDeckChallenges}
             leaderboardPeriod={leaderboardPeriod}
@@ -1387,6 +1398,7 @@ export default function App() {
           }}
           onFinish={({ direction, level, dailyGoal }) => {
             setShowOnboarding(false);
+            pin(pinKey('course', courseIdForDirection(direction)));
             void handleChangeDirection(direction);
             void handleChangeDailyGoal(dailyGoal);
             setLevelFilter(level);

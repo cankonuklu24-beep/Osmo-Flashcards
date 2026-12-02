@@ -10,6 +10,8 @@ import {
   ImagePlus,
   LayoutGrid,
   Link2,
+  Pin,
+  PinOff,
   Play,
   Plus,
   Rocket,
@@ -36,7 +38,8 @@ import { resizeImageToDataUrl } from '../lib/images';
 import type { GameKind } from './GamesView';
 import { cloudEnabled, fetchCommunityDecks, reportDeck, type CommunityDeck } from '../lib/cloud';
 import { parseCustomCards, type CustomCardInput } from '../lib/customCards';
-import { FeaturedLibrary } from './FeaturedLibrary';
+import { COURSES } from './HomeView';
+import { COURSE_ICON, iconUrl, pinKey, togglePin, usePins } from '../lib/pins';
 
 export type { CustomCardInput };
 
@@ -59,6 +62,7 @@ interface DecksViewProps {
   builderRequest?: { n: number; mode: 'write' | 'paste' } | null;
   onRequestSignIn: () => void;
   onChallengeFriend: (deck: VocabularyDeck, friendId: string) => Promise<void>;
+  onStartCourse: (direction: StudyDirection, deckId?: string) => void;
 }
 
 const DIRECTIONS: StudyDirection[] = ['es-en', 'en-es', 'fr-en', 'en-fr', 'ja-en', 'en-ja', 'en-tr', 'tr-en', 'tr-tr', 'en-en'];
@@ -96,7 +100,9 @@ export function DecksView({
   builderRequest,
   onRequestSignIn,
   onChallengeFriend,
+  onStartCourse,
 }: DecksViewProps) {
+  const pins = usePins();
   const [filterDir, setFilterDir] = useState<StudyDirection | 'ALL'>('ALL');
   const [showBuilder, setShowBuilder] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -119,21 +125,6 @@ export function DecksView({
   const [coverImage, setCoverImage] = useState<string | null>(null);
   const [selectedSenseIds, setSelectedSenseIds] = useState<string[]>([]);
   const coverInputRef = useRef<HTMLInputElement>(null);
-
-  // Community decks (only when online features are set up)
-  const [communityDecks, setCommunityDecks] = useState<CommunityDeck[]>([]);
-  const [communityState, setCommunityState] = useState<'idle' | 'loading' | 'error'>('idle');
-
-  useEffect(() => {
-    if (!cloudEnabled) return;
-    setCommunityState('loading');
-    fetchCommunityDecks()
-      .then((list) => {
-        setCommunityDecks(list);
-        setCommunityState('idle');
-      })
-      .catch(() => setCommunityState('error'));
-  }, []);
 
   useEffect(() => {
     if (!levelSystem.levels.includes(level)) setLevel(levelSystem.levels[0]);
@@ -694,6 +685,31 @@ export function DecksView({
         ))}
       </div>
 
+      {/* Courses that come with Osmo: pin any of them to Home */}
+      {filterDir === 'ALL' && (
+        <DeckSection title={t(uiLang, 'Courses', 'Kurslar')}>
+          {COURSES.map((c) => {
+            const key = pinKey('course', c.id);
+            const pinned = pins.includes(key);
+            return (
+              <article key={c.id} className="va-card flex items-center gap-3 p-4">
+                <img src={iconUrl(COURSE_ICON[c.id])} alt="" className="h-10 w-10 shrink-0" />
+                <span className="min-w-0 flex-1 truncate text-base font-extrabold text-slate-900 dark:text-slate-100">{c.title[uiLang]}</span>
+                <PinButton uiLang={uiLang} pinned={pinned} onClick={() => togglePin(key)} />
+                <button
+                  type="button"
+                  onClick={() => onStartCourse(c.direction, c.deckId)}
+                  aria-label={t(uiLang, `Study ${c.title.en}`, `${c.title.tr} çalış`)}
+                  className="va-btn-primary inline-flex h-9 w-9 items-center justify-center rounded-full cursor-pointer"
+                >
+                  <Play className="h-4 w-4" fill="currentColor" aria-hidden="true" />
+                </button>
+              </article>
+            );
+          })}
+        </DeckSection>
+      )}
+
       {ownDecks.length > 0 && (
         <DeckSection title={t(uiLang, 'Your decks', 'Destelerin')}>
           {ownDecks.map((deck) => renderDeck(deck))}
@@ -708,98 +724,6 @@ export function DecksView({
         )}
       </DeckSection>
 
-      {/* Featured decks shipped with the site (exam words, anatomy …) */}
-      <section>
-        <h2 className="mb-3 text-xl text-slate-900 dark:text-slate-100">
-          {t(uiLang, 'Featured decks', 'Öne çıkan desteler')}
-        </h2>
-        <FeaturedLibrary
-          uiLang={uiLang}
-          decks={decks}
-          filterDir={filterDir}
-          onImportCommunityDeck={onImportCommunityDeck}
-          onStartDeck={onStartDeck}
-        />
-      </section>
-
-      {/* Community decks */}
-      <section>
-        <h2 className="font-display mb-3 flex items-center gap-2 text-xl text-slate-900 dark:text-slate-100">
-          <Globe className="h-5 w-5 va-accent-text" aria-hidden="true" />
-          {t(uiLang, 'Community decks', 'Topluluk desteleri')}
-        </h2>
-        {!cloudEnabled ? (
-          <div className="va-card p-5 text-sm text-slate-600 dark:text-slate-300">
-            {t(
-              uiLang,
-              'Soon you’ll be able to browse decks other learners made and share yours. Every published deck is reviewed first.',
-              'Yakında diğer öğrencilerin yaptığı destelere göz atıp kendininkini paylaşabileceksin. Yayınlanan her deste önce incelenir.',
-            )}
-          </div>
-        ) : communityState === 'loading' ? (
-          <p className="text-sm text-slate-500">{t(uiLang, 'Loading…', 'Yükleniyor…')}</p>
-        ) : communityState === 'error' ? (
-          <p className="text-sm text-slate-500">{t(uiLang, 'Couldn’t load community decks.', 'Topluluk desteleri yüklenemedi.')}</p>
-        ) : communityDecks.length === 0 ? (
-          <p className="text-sm text-slate-500">
-            {t(uiLang, 'No community decks yet — be the first to publish one.', 'Henüz topluluk destesi yok — ilk yayınlayan sen ol.')}
-          </p>
-        ) : (
-          <div className="grid gap-4 md:grid-cols-2">
-            {communityDecks
-              .filter((cd) => filterDir === 'ALL' || cd.direction === filterDir)
-              .map((cd) => (
-                <article key={cd.id} className="va-card flex flex-col overflow-hidden">
-                  {cd.cover_url && <img src={cd.cover_url} alt="" className="h-36 w-full object-cover" loading="lazy" />}
-                  <div className="flex flex-1 flex-col p-5">
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
-                      {DIRECTION_LABELS[cd.direction as StudyDirection]?.[uiLang] ?? cd.direction} · {cd.level} ·{' '}
-                      {cd.cards.length} {t(uiLang, 'cards', 'kart')} · {t(uiLang, 'by', '')} {cd.owner_name}
-                    </p>
-                    <h3 className="font-display mt-1 text-lg text-slate-900 dark:text-slate-100">{cd.title}</h3>
-                    {cd.description && <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{cd.description}</p>}
-                    <div className="mt-auto flex items-center gap-2 pt-4">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          onImportCommunityDeck(cd);
-                          setStatusMsg(t(uiLang, `“${cd.title}” added to your decks.`, `“${cd.title}” destelerine eklendi.`));
-                        }}
-                        className="va-btn-primary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold cursor-pointer"
-                      >
-                        <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                        {t(uiLang, 'Add to my decks', 'Destelerime ekle')}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          if (!signedIn) {
-                            onRequestSignIn();
-                            return;
-                          }
-                          const reason = window.prompt(
-                            t(uiLang, 'What’s wrong with this deck?', 'Bu destede sorun ne?'),
-                          );
-                          if (!reason?.trim()) return;
-                          try {
-                            await reportDeck(cd.id, reason.trim());
-                            setStatusMsg(t(uiLang, 'Thanks — a moderator will take a look.', 'Teşekkürler — bir moderatör bakacak.'));
-                          } catch (err) {
-                            setErrorMsg((err as Error).message);
-                          }
-                        }}
-                        className="ml-auto inline-flex items-center gap-1 text-xs text-slate-500 hover:text-rose-600 cursor-pointer"
-                      >
-                        <Flag className="h-3.5 w-3.5" aria-hidden="true" />
-                        {t(uiLang, 'Report', 'Bildir')}
-                      </button>
-                    </div>
-                  </div>
-                </article>
-              ))}
-          </div>
-        )}
-      </section>
     </div>
   );
 
@@ -844,6 +768,14 @@ export function DecksView({
               <Play className="h-3.5 w-3.5" aria-hidden="true" />
               {t(uiLang, 'Study', 'Çalış')}
             </button>
+
+            {!deck.is_official && (
+              <PinButton
+                uiLang={uiLang}
+                pinned={pins.includes(pinKey('deck', deck.id))}
+                onClick={() => togglePin(pinKey('deck', deck.id))}
+              />
+            )}
 
             <button
               type="button"
@@ -967,5 +899,22 @@ function DeckSection({ title, children }: { title: string; children: React.React
       <h2 className="font-display mb-3 text-xl text-slate-900 dark:text-slate-100">{title}</h2>
       <div className="grid gap-4 md:grid-cols-2">{children}</div>
     </section>
+  );
+}
+
+/** Put a course or deck on Home (or take it off). */
+function PinButton({ uiLang, pinned, onClick }: { uiLang: UiLanguage; pinned: boolean; onClick: () => void }) {
+  const label = pinned ? t(uiLang, 'On Home: tap to remove', 'Ana sayfada: kaldırmak için dokun') : t(uiLang, 'Add to Home', 'Ana sayfaya ekle');
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={pinned}
+      aria-label={label}
+      title={label}
+      className={`inline-flex h-9 w-9 items-center justify-center rounded-full cursor-pointer ${pinned ? 'va-accent-bg' : 'va-btn-secondary'}`}
+    >
+      {pinned ? <PinOff className="h-4 w-4" aria-hidden="true" /> : <Pin className="h-4 w-4" aria-hidden="true" />}
+    </button>
   );
 }

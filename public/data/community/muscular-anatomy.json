@@ -2,133 +2,107 @@
  "cards": [
   {
    "front": "Sternocleidomastoid",
-   "back": "Neck strap from behind the ear to the breastbone; turns and bends the head",
-   "image": "anatomy/muscular-sternocleidomastoid.svg"
+   "back": "Neck strap from behind the ear to the breastbone; turns and bends the head"
   },
   {
    "front": "Trapezius",
-   "back": "Diamond-shaped upper-back muscle; lifts and pulls back the shoulders",
-   "image": "anatomy/muscular-trapezius.svg"
+   "back": "Diamond-shaped upper-back muscle; lifts and pulls back the shoulders"
   },
   {
    "front": "Deltoid",
-   "back": "Rounded shoulder cap; lifts the arm out to the side",
-   "image": "anatomy/muscular-deltoid.svg"
+   "back": "Rounded shoulder cap; lifts the arm out to the side"
   },
   {
    "front": "Pectoralis major",
-   "back": "Large chest muscle; pulls the arm across the body",
-   "image": "anatomy/muscular-pectoralis-major.svg"
+   "back": "Large chest muscle; pulls the arm across the body"
   },
   {
    "front": "Biceps brachii",
-   "back": "Front of the upper arm; bends the elbow",
-   "image": "anatomy/muscular-biceps-brachii.svg"
+   "back": "Front of the upper arm; bends the elbow"
   },
   {
    "front": "Triceps brachii",
-   "back": "Back of the upper arm; straightens the elbow",
-   "image": "anatomy/muscular-triceps-brachii.svg"
+   "back": "Back of the upper arm; straightens the elbow"
   },
   {
    "front": "Brachioradialis",
-   "back": "Forearm muscle on the thumb side; helps bend the elbow",
-   "image": "anatomy/muscular-brachioradialis.svg"
+   "back": "Forearm muscle on the thumb side; helps bend the elbow"
   },
   {
    "front": "Serratus anterior",
-   "back": "Saw-toothed muscle on the side of the ribs; moves the shoulder blade forward",
-   "image": "anatomy/muscular-serratus-anterior.svg"
+   "back": "Saw-toothed muscle on the side of the ribs; moves the shoulder blade forward"
   },
   {
    "front": "Rectus abdominis",
-   "back": "The “six-pack”; bends the trunk forward",
-   "image": "anatomy/muscular-rectus-abdominis.svg"
+   "back": "The “six-pack”; bends the trunk forward"
   },
   {
    "front": "External oblique",
-   "back": "Side of the belly; twists and bends the trunk",
-   "image": "anatomy/muscular-external-oblique.svg"
+   "back": "Side of the belly; twists and bends the trunk"
   },
   {
    "front": "Latissimus dorsi",
-   "back": "Broad muscle of the mid and lower back; pulls the arm down and back",
-   "image": "anatomy/muscular-latissimus-dorsi.svg"
+   "back": "Broad muscle of the mid and lower back; pulls the arm down and back"
   },
   {
    "front": "Infraspinatus",
-   "back": "Rotator-cuff muscle on the shoulder blade; turns the arm outward",
-   "image": "anatomy/muscular-infraspinatus.svg"
+   "back": "Rotator-cuff muscle on the shoulder blade; turns the arm outward"
   },
   {
    "front": "Teres major",
-   "back": "Below the shoulder blade; pulls the arm down and in",
-   "image": "anatomy/muscular-teres-major.svg"
+   "back": "Below the shoulder blade; pulls the arm down and in"
   },
   {
    "front": "Erector spinae",
-   "back": "Muscle columns along the spine; straighten and hold up the back",
-   "image": "anatomy/muscular-erector-spinae.svg"
+   "back": "Muscle columns along the spine; straighten and hold up the back"
   },
   {
    "front": "Gluteus maximus",
-   "back": "Largest buttock muscle; extends the hip (standing up, climbing)",
-   "image": "anatomy/muscular-gluteus-maximus.svg"
+   "back": "Largest buttock muscle; extends the hip (standing up, climbing)"
   },
   {
    "front": "Gluteus medius",
-   "back": "Upper outer buttock; lifts the leg out to the side",
-   "image": "anatomy/muscular-gluteus-medius.svg"
+   "back": "Upper outer buttock; lifts the leg out to the side"
   },
   {
    "front": "Sartorius",
-   "back": "Longest muscle in the body; runs diagonally across the front of the thigh",
-   "image": "anatomy/muscular-sartorius.svg"
+   "back": "Longest muscle in the body; runs diagonally across the front of the thigh"
   },
   {
    "front": "Rectus femoris",
-   "back": "Middle quadriceps muscle; straightens the knee and lifts the thigh",
-   "image": "anatomy/muscular-rectus-femoris.svg"
+   "back": "Middle quadriceps muscle; straightens the knee and lifts the thigh"
   },
   {
    "front": "Vastus lateralis",
-   "back": "Outer quadriceps muscle; straightens the knee",
-   "image": "anatomy/muscular-vastus-lateralis.svg"
+   "back": "Outer quadriceps muscle; straightens the knee"
   },
   {
    "front": "Vastus medialis",
-   "back": "Inner quadriceps muscle just above the knee; straightens the knee",
-   "image": "anatomy/muscular-vastus-medialis.svg"
+   "back": "Inner quadriceps muscle just above the knee; straightens the knee"
   },
   {
    "front": "Adductor longus",
-   "back": "Inner thigh; pulls the leg toward the middle",
-   "image": "anatomy/muscular-adductor-longus.svg"
+   "back": "Inner thigh; pulls the leg toward the middle"
   },
   {
    "front": "Biceps femoris",
-   "back": "Outer hamstring; bends the knee",
-   "image": "anatomy/muscular-biceps-femoris.svg"
+   "back": "Outer hamstring; bends the knee"
   },
   {
    "front": "Semitendinosus",
-   "back": "Inner hamstring; bends the knee",
-   "image": "anatomy/muscular-semitendinosus.svg"
+   "back": "Inner hamstring; bends the knee"
   },
   {
    "front": "Tibialis anterior",
-   "back": "Front of the shin; pulls the foot up",
-   "image": "anatomy/muscular-tibialis-anterior.svg"
+   "back": "Front of the shin; pulls the foot up"
   },
   {
    "front": "Gastrocnemius",
-   "back": "Two-headed calf muscle; points the foot down",
-   "image": "anatomy/muscular-gastrocnemius.svg"
+   "back": "Two-headed calf muscle; points the foot down"
   },
   {
    "front": "Soleus",
-   "back": "Flat calf muscle under the gastrocnemius; points the foot down",
-   "image": "anatomy/muscular-soleus.svg"
+   "back": "Flat calf muscle under the gastrocnemius; points the foot down"
   }
  ]
 }
