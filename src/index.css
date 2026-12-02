@@ -1633,3 +1633,15 @@ html.dark .va-retro-dither {
     transform: translate3d(14px, -16px, 0) scale(1.04);
   }
 }
+
+/* Phone tab bar for the newer themes */
+[data-va-theme="chalkboard"] .osmo-tabbar,
+html.dark[data-va-theme="chalkboard"] .osmo-tabbar {
+  background-color: #223a2d;
+  border-top: 3px solid #6b4a2b;
+}
+[data-va-theme="risograph"] .osmo-tabbar,
+html.dark[data-va-theme="risograph"] .osmo-tabbar {
+  background-color: var(--riso-paper);
+  border-top: 2px solid var(--riso-blue);
+}
