@@ -567,14 +567,14 @@ export function StudyArena({
                   </>
                 )}
               </div>
-              <div className="font-mono text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+              <div className="text-sm font-extrabold text-slate-500 dark:text-slate-400 tabular-nums">
                 {Math.min(completedCount + 1, totalUniqueSession)} / {totalUniqueSession}
               </div>
             </div>
 
-            <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-200/75 dark:bg-slate-800">
+            <div className="mt-3 h-4 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
               <div
-                className="va-accent-bg h-full transition-transform duration-200"
+                className="va-accent-bg h-full rounded-full shadow-[inset_0_-4px_0_rgba(0,0,0,0.12)] transition-[width] duration-300"
                 style={{
                   width: `${Math.min(100, Math.round((completedCount / Math.max(1, totalUniqueSession)) * 100))}%`,
                 }}
@@ -598,7 +598,7 @@ export function StudyArena({
                 )}
                 className="group select-none rounded-xl px-6 py-4 transition-colors hover:bg-slate-50/70 focus-visible:outline-2 focus-visible:outline-[var(--va-accent)] dark:hover:bg-slate-800/60 cursor-pointer"
               >
-                <span className="block font-display text-4xl font-bold tracking-tight text-slate-900 sm:text-5xl dark:text-slate-50">
+                <span className="block font-display text-4xl font-black tracking-tight text-slate-900 sm:text-5xl dark:text-slate-50">
                   {currentCard.spanishSide === 'prompt'
                     ? formatSpanishWithArticle(
                         currentCard.promptWord,
@@ -658,13 +658,13 @@ export function StudyArena({
                     type="button"
                     disabled={Boolean(selectedOption) || isSubmitting}
                     onClick={() => void handleSelectOption(opt)}
-                    className={`flex min-h-[56px] items-center justify-between gap-3 border px-4 py-3 text-left transition-all duration-150 focus-visible:outline-2 focus-visible:outline-[var(--va-accent)] cursor-pointer disabled:cursor-default va-radius-sm ${buttonStyle}`}
+                    className={`flex min-h-[64px] items-center justify-between gap-3 border-2 border-b-4 px-4 py-3 text-left transition-all duration-100 active:translate-y-0.5 active:border-b-2 focus-visible:outline-2 focus-visible:outline-[var(--va-accent)] cursor-pointer disabled:cursor-default va-radius-sm ${buttonStyle}`}
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <span className="va-inset flex h-7 w-7 shrink-0 items-center justify-center font-mono text-xs font-semibold text-slate-700 dark:text-slate-200">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border-2 border-slate-200 text-sm font-extrabold text-slate-400 dark:border-slate-600">
                         {opt.label}
                       </span>
-                      <span className="truncate text-base font-medium">
+                      <span className="truncate text-lg font-bold">
                         {opt.spanishSide === 'target' && isRevealed
                           ? formatSpanishWithArticle(opt.translationText, opt.spanishArticle, true)
                           : opt.translationText}
@@ -1002,58 +1002,6 @@ export function StudyArena({
               )}
             </div>
 
-            {/* SRS Card Memory Status */}
-            <div className="va-card p-6">
-              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                {t(uiLang, 'Spaced Repetition', 'Aralıklı Tekrar (FSRS)')}
-              </h3>
-              {(() => {
-                const srs = srsMap[`${currentCard.direction}:${currentCard.senseId}`];
-                if (!srs) {
-                  return (
-                    <p className="mt-2 text-xs text-slate-600 dark:text-slate-400">
-                      {t(uiLang, 'New card · Not yet reviewed in this direction.', 'Yeni kart · Bu yönde henüz çalışılmadı.')}
-                    </p>
-                  );
-                }
-                return (
-                  <div className="mt-3 grid grid-cols-2 gap-3 text-xs tabular-nums">
-                    <div>
-                      <span className="text-slate-500 dark:text-slate-400">
-                        {t(uiLang, 'Repetitions', 'Tekrar')}
-                      </span>
-                      <div className="font-semibold text-slate-900 dark:text-slate-100">
-                        {srs.reps}
-                      </div>
-                    </div>
-                    <div>
-                      <span className="text-slate-500 dark:text-slate-400">
-                        {t(uiLang, 'Lapses', 'Hata')}
-                      </span>
-                      <div className="font-semibold text-slate-900 dark:text-slate-100">
-                        {srs.lapses}
-                      </div>
-                    </div>
-                    <div>
-                      <span className="text-slate-500 dark:text-slate-400">
-                        {t(uiLang, 'Stability', 'Kararlılık')}
-                      </span>
-                      <div className="font-semibold text-slate-900 dark:text-slate-100">
-                        {srs.stability.toFixed(1)}d
-                      </div>
-                    </div>
-                    <div>
-                      <span className="text-slate-500 dark:text-slate-400">
-                        {t(uiLang, 'Next Due', 'Sonraki')}
-                      </span>
-                      <div className="font-semibold text-slate-900 dark:text-slate-100">
-                        {formatIntervalLabel(srs.due, uiLang)}
-                      </div>
-                    </div>
-                  </div>
-                );
-              })()}
-            </div>
           </aside>
         </div>
       )}

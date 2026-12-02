@@ -206,7 +206,7 @@ function createInitialLocalState(): LocalWorkspaceState {
   const ownerProfile: UserProfile = {
     id: ownerId,
     username: 'owner',
-    display_name: 'Arena Owner',
+    display_name: 'Learner',
     role: 'owner',
     ui_language: 'en',
     preferred_direction: 'es-en',
@@ -275,6 +275,7 @@ export function loadLocalWorkspace(): LocalWorkspaceState {
       .map((d) => normalizeEntryLevels({ ...d, cefr_level: d.cefr_level as string }) as typeof d);
     for (const p of Object.values(parsed.profiles ?? {})) {
       p.preferred_level = normalizeCefrLevel(p.preferred_level) ?? 'A1';
+      if (p.display_name === 'Arena Owner') p.display_name = 'Learner'; // old VocabArena default
     }
     if (!parsed.sources || parsed.sources.length === 0) {
       parsed.sources = [getStarterSource()];
@@ -484,6 +485,15 @@ function shuffleCards<T>(items: T[]): T[] {
   return arr;
 }
 
+const LEVEL_ORDER = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'JLPT N5', 'JLPT N4', 'JLPT N3', 'JLPT N2', 'JLPT N1'];
+
+function levelRank(card: StudyCard): number {
+  const label = card.cefrLevel ?? card.jlptLevel ?? card.levelLabel;
+  const idx = LEVEL_ORDER.indexOf(String(label));
+  // JLPT N5 sits with A1, N4 with A2, and so on
+  return idx < 0 ? 99 : idx % 6;
+}
+
 export function selectSessionCards(
   allCards: StudyCard[],
   srsMap: Record<string, SrsStateRecord>,
@@ -527,6 +537,9 @@ export function selectSessionCards(
   });
 
   const sessionLimit = dailyGoal === 0 ? 15 : Math.min(dailyGoal, 20);
+
+  // Easiest words first: lower level, then more frequent words
+  newCards.sort((a, b) => levelRank(a) - levelRank(b) || (a.frequencyRank ?? 1e9) - (b.frequencyRank ?? 1e9));
 
   // New cards: keep the easy-first (dataset/frequency) order as a rough guide, but pick
   // randomly from a sliding window so sessions never repeat the same word sequence.

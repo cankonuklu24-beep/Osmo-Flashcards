@@ -386,15 +386,17 @@ export function HomeView({
                   disabled={editing || loading}
                   onClick={() => onStartCourse(course.direction)}
                   className="relative block aspect-[16/10] w-full text-left cursor-pointer disabled:cursor-default"
+                  style={{ containerType: 'inline-size' }}
                   aria-label={t(uiLang, `Study ${course.title.en}`, `${course.title.tr} çalış`)}
                 >
                   {course.art('var(--c-shape-eff)')}
                   <span
-                    className="absolute left-[8%] top-[4%] select-none leading-none"
+                    className="absolute left-[7%] top-[5%] select-none leading-none"
                     style={{
                       fontFamily: COURSE_GLYPH_FONT,
                       fontWeight: 900,
-                      fontSize: course.glyph.length > 1 ? 'clamp(3.5rem, 11vw, 7.5rem)' : 'clamp(4.5rem, 14vw, 9.5rem)',
+                      // sized to the card itself so the glyph never runs into the course name
+                      fontSize: course.glyph.length > 1 ? '21cqw' : '27cqw',
                     }}
                     aria-hidden="true"
                   >
