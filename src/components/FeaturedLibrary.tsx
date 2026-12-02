@@ -76,11 +76,14 @@ export function FeaturedLibrary({ uiLang, decks, onImportCommunityDeck, onStartD
   };
 
   if (featured === null) return null;
-  const list = featured.filter((f) => filterDir === 'ALL' || f.direction === filterDir);
+  // Once you add a deck it lives in your Decks, so the Library only shows what you haven't added
+  const list = featured.filter(
+    (f) => (filterDir === 'ALL' || f.direction === filterDir) && !decks.some((d) => d.id === `community-${f.id}`),
+  );
   if (list.length === 0) {
     return (
       <p className="text-sm text-slate-500">
-        {t(uiLang, 'Exam decks (TYT, AYT, SAT…) are on the way.', 'Sınav desteleri (TYT, AYT, SAT…) yolda.')}
+        {t(uiLang, 'You have added everything here. More is on the way.', 'Buradaki her şeyi ekledin. Daha fazlası yolda.')}
       </p>
     );
   }

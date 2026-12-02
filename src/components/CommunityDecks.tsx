@@ -64,7 +64,7 @@ export function CommunityDecks({
         ) : (
           <div className="grid gap-4 md:grid-cols-2">
             {communityDecks
-              .filter((cd) => true)
+              .filter((cd) => !decks.some((d) => d.id === `community-${cd.id}`))
               .map((cd) => (
                 <article key={cd.id} className="va-card flex flex-col overflow-hidden">
                   {cd.cover_url && <img src={cd.cover_url} alt="" className="h-36 w-full object-cover" loading="lazy" />}
