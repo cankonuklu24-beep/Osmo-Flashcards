@@ -11,19 +11,21 @@ interface KanjiStrokes {
   r?: { char: string; strokes: number[] }; // radical and which strokes form it
 }
 
-const cache = new Map<string, Promise<KanjiStrokes | null>>();
+// Kanji are grouped into 16 files by the last hex digit of their code point (fewer files to ship)
+const bundles = new Map<string, Promise<Record<string, KanjiStrokes> | null>>();
 
 function loadKanji(char: string): Promise<KanjiStrokes | null> {
   const hex = char.codePointAt(0)!.toString(16).padStart(5, '0');
-  if (!cache.has(hex)) {
-    cache.set(
-      hex,
-      fetch(`${import.meta.env.BASE_URL}data/kanji/${hex}.json`)
-        .then((r) => (r.ok ? (r.json() as Promise<KanjiStrokes>) : null))
+  const b = hex.slice(-1);
+  if (!bundles.has(b)) {
+    bundles.set(
+      b,
+      fetch(`${import.meta.env.BASE_URL}data/kanji/bundle-${b}.json`)
+        .then((r) => (r.ok ? (r.json() as Promise<Record<string, KanjiStrokes>>) : null))
         .catch(() => null),
     );
   }
-  return cache.get(hex)!;
+  return bundles.get(b)!.then((m) => m?.[hex] ?? null);
 }
 
 /** Kanji characters found in a piece of text (kana and Latin letters are skipped). */
