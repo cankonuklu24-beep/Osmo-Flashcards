@@ -68,7 +68,7 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<CustomizationSettings>(() => loadCustomizationSettings());
-  const [colorMode, setColorModeState] = useState<ThemeMode>(() => loadSavedColorMode('light'));
+  const [colorMode, setColorModeState] = useState<ThemeMode>(() => loadSavedColorMode('dark'));
   const [systemReducedMotion, setSystemReducedMotion] = useState<boolean>(() =>
     detectSystemReducedMotion(),
   );

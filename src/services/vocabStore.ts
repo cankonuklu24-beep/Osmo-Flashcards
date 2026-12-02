@@ -212,7 +212,7 @@ function createInitialLocalState(): LocalWorkspaceState {
     preferred_direction: 'es-en',
     preferred_level: 'A1',
     daily_goal: 20,
-    theme: 'light',
+    theme: 'dark',
     invite_code: 'ownerarena',
     privacy_settings: defaultPrivacy(),
     xp_total: 0,
