@@ -539,9 +539,7 @@ export async function downloadAndPrepareGithubSpanishDatasets(
     C2: 0,
   };
   for (const e of doozanEntries) {
-    if (e.cefr_level) {
-      levelCounts[e.cefr_level]++;
-    }
+    levelCounts[e.cefr_level]++;
   }
 
   const summary: GithubSpanishPreparedSummary = {
