@@ -137,7 +137,7 @@ export function GamesHub({ uiLang, entries, decks, srsMap, onPlay }: GamesHubPro
               onClick={() => play(kind)}
               className="va-card group flex flex-col items-start overflow-hidden p-0 text-left transition-transform hover:-translate-y-1 active:scale-[0.98] cursor-pointer"
             >
-              <span className="relative flex h-32 w-full items-center justify-center overflow-hidden" style={{ backgroundColor: meta.color }}>
+              <span className="relative flex h-24 w-full items-center justify-center overflow-hidden sm:h-32" style={{ backgroundColor: meta.color }}>
                 <GameArt kind={kind} />
                 <Icon className="relative h-14 w-14 text-white drop-shadow" strokeWidth={2.2} aria-hidden="true" />
               </span>
