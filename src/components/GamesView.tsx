@@ -56,9 +56,9 @@ export function GamesView({ uiLang, deck, kind, cards, onSwitch, onExit }: Games
         </button>
         <div className="min-w-0 flex-1">
           <p className="truncate text-xs font-semibold text-slate-500">{deck.title}</p>
-          <h1 className="text-xl font-extrabold text-slate-900 dark:text-slate-100">{meta.name[uiLang]}</h1>
+          <h1 className="truncate text-lg font-extrabold text-slate-900 sm:text-xl dark:text-slate-100">{meta.name[uiLang]}</h1>
         </div>
-        <div className="flex gap-1.5">
+        <div className="flex shrink-0 gap-0.5 sm:gap-1.5">
           {(Object.keys(GAME_META) as GameKind[]).map((k) => {
             const Icon = GAME_META[k].icon;
             const on = k === kind;
@@ -70,10 +70,10 @@ export function GamesView({ uiLang, deck, kind, cards, onSwitch, onExit }: Games
                 aria-pressed={on}
                 aria-label={GAME_META[k].name[uiLang]}
                 title={GAME_META[k].name[uiLang]}
-                className="flex h-10 w-10 items-center justify-center rounded-full cursor-pointer transition-transform active:scale-90"
+                className="flex h-8 w-8 items-center justify-center rounded-full cursor-pointer transition-transform active:scale-90 sm:h-10 sm:w-10"
                 style={on ? { backgroundColor: GAME_META[k].color, color: '#fff' } : { color: GAME_META[k].color }}
               >
-                <Icon className="h-5 w-5" strokeWidth={2.5} aria-hidden="true" />
+                <Icon className="h-4 w-4 sm:h-5 sm:w-5" strokeWidth={2.5} aria-hidden="true" />
               </button>
             );
           })}
