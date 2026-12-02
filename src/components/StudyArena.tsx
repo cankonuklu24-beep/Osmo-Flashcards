@@ -648,7 +648,7 @@ export function StudyArena({
                 <span>{DIRECTION_LABELS[currentCard.direction][uiLang]}</span>
                 <span aria-hidden="true">·</span>
                 <span className="font-semibold text-slate-700 dark:text-slate-200">
-                  {currentCard.entryKind === 'radical' ? t(uiLang, 'Radical', 'Radikal') : currentCard.levelLabel}
+                  {currentCard.entryKind === 'radical' ? t(uiLang, 'Kanji building block', 'Kanji parçası') : currentCard.levelLabel}
                 </span>
                 {currentCard.entryKind && (
                   <>

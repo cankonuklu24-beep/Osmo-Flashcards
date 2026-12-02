@@ -131,7 +131,7 @@ export const COURSES: CourseDef[] = [
     id: 'radicals',
     title: { en: 'Radicals', tr: 'Radikaller' },
     tagline: { en: 'The parts kanji are built from', tr: 'Kanjiyi oluşturan parçalar' },
-    glyph: '氵',
+    glyph: '部',
     bg: '#86E3D2',
     ink: '#0B4A42',
     shape: '#62CFBC',
