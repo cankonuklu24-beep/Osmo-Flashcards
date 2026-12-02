@@ -2424,3 +2424,48 @@ html.dark[data-va-theme="frutiger-aero"] .osmo-splash {
 .osmo-splash-mark {
   filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.18));
 }
+
+/* ---------- Games: quick feedback animations (only on things you do) ---------- */
+@keyframes osmo-float-up {
+  from { opacity: 1; transform: translate(-50%, 0) scale(0.9); }
+  to { opacity: 0; transform: translate(-50%, -44px) scale(1.15); }
+}
+.osmo-float { animation: osmo-float-up 0.8s ease-out forwards; }
+@keyframes osmo-shake-x {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-7px); }
+  40% { transform: translateX(7px); }
+  60% { transform: translateX(-5px); }
+  80% { transform: translateX(4px); }
+}
+.osmo-shake { animation: osmo-shake-x 0.35s ease-in-out; }
+@keyframes osmo-pop-in {
+  0% { transform: scale(0.6); }
+  60% { transform: scale(1.2); }
+  100% { transform: scale(1); }
+}
+.osmo-pop { animation: osmo-pop-in 0.35s ease-out; }
+@keyframes osmo-draw {
+  from { stroke-dasharray: 0 2000; opacity: 1; }
+  60% { stroke-dasharray: 2000 0; opacity: 1; }
+  to { stroke-dasharray: 2000 0; opacity: 0; }
+}
+.osmo-link-line { animation: osmo-draw 0.65s ease-out forwards; }
+@keyframes osmo-beam-fade {
+  from { opacity: 1; stroke-width: 7; }
+  to { opacity: 0; stroke-width: 1; }
+}
+.osmo-beam { animation: osmo-beam-fade 0.16s linear forwards; filter: drop-shadow(0 0 6px #67e8f9); }
+@keyframes osmo-boom-burst {
+  from { transform: translate(-50%, -50%) scale(0.2); opacity: 1; }
+  to { transform: translate(-50%, -50%) scale(1.8); opacity: 0; }
+}
+.osmo-boom {
+  background: radial-gradient(circle, #fff 0%, #fde68a 25%, #fb923c 50%, rgba(251, 146, 60, 0) 70%);
+  animation: osmo-boom-burst 0.5s ease-out forwards;
+}
+@keyframes osmo-card-slide {
+  from { transform: translateY(10px) scale(0.98); opacity: 0.4; }
+  to { transform: translateY(0) scale(1); opacity: 1; }
+}
+.osmo-card-in { animation: osmo-card-slide 0.16s ease-out; }

@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { Flame, Heart, House, Layers, Moon, Plus, Settings, Sun, Trophy, Users } from 'lucide-react';
+import { Flame, Gamepad2, Heart, House, Layers, Moon, Plus, Settings, Sun, Trophy, Users } from 'lucide-react';
 import type {
   CefrLevel,
   ChallengeDef,
@@ -87,14 +87,16 @@ const SocialView = lazy(() => import('./components/SocialView').then((m) => ({ d
 const ProgressView = lazy(() => import('./components/ProgressView').then((m) => ({ default: m.ProgressView })));
 const AdminView = lazy(() => import('./components/AdminView').then((m) => ({ default: m.AdminView })));
 const SettingsView = lazy(() => import('./components/SettingsView').then((m) => ({ default: m.SettingsView })));
+const GamesHub = lazy(() => import('./components/GamesHub').then((m) => ({ default: m.GamesHub })));
 const GamesView = lazy(() => import('./components/GamesView').then((m) => ({ default: m.GamesView })));
 
-type AppTab = 'home' | 'study' | 'languages' | 'decks' | 'social' | 'progress' | 'settings' | 'admin';
+type AppTab = 'home' | 'study' | 'languages' | 'decks' | 'games' | 'social' | 'progress' | 'settings' | 'admin';
 
 const VALID_TABS = new Set<AppTab>([
   'home',
   'study',
   'languages',
+  'games',
   'decks',
   'social',
   'progress',
@@ -722,6 +724,7 @@ export default function App() {
   const navItems: Array<{ id: AppTab; label: string; icon: typeof House; color: string }> = [
     { id: 'home', label: t(uiLang, 'Learn', 'Öğren'), icon: House, color: '#F2552C' },
     { id: 'decks', label: t(uiLang, 'Decks', 'Desteler'), icon: Layers, color: '#2F9BFF' },
+    { id: 'games', label: t(uiLang, 'Games', 'Oyunlar'), icon: Gamepad2, color: '#22C55E' },
     { id: 'social', label: t(uiLang, 'Community', 'Topluluk'), icon: Users, color: '#8E5CF7' },
     { id: 'progress', label: t(uiLang, 'Progress', 'İlerleme'), icon: Trophy, color: '#F5A400' },
     { id: 'settings', label: t(uiLang, 'Settings', 'Ayarlar'), icon: Settings, color: '#80848E' },
@@ -1062,12 +1065,26 @@ export default function App() {
             uiLang={uiLang}
             deck={game.deck}
             kind={game.kind}
-            cards={buildStudyCardsForDirection(
-              mergedEntries.filter((e) => e.id && game.deck.sense_ids.includes(e.id)),
-              game.deck.direction,
-            )}
+            cards={(() => {
+              const ids = new Set(game.deck.sense_ids);
+              return buildStudyCardsForDirection(
+                mergedEntries.filter((e) => e.id && ids.has(e.id)),
+                game.deck.direction,
+              );
+            })()}
             onSwitch={(kind) => setGame({ deck: game.deck, kind })}
             onExit={() => setGame(null)}
+          />
+        ) : activeTab === 'games' ? (
+          <GamesHub
+            uiLang={uiLang}
+            entries={mergedEntries}
+            decks={activeDecks}
+            srsMap={activeSrsMap}
+            onPlay={(deck, kind) => {
+              setGame({ deck, kind });
+              window.scrollTo({ top: 0 });
+            }}
           />
         ) : activeTab === 'decks' ? (
           <DecksView

@@ -9,11 +9,13 @@ import {
   Globe,
   ImagePlus,
   LayoutGrid,
+  Link2,
   Play,
   Plus,
   Rocket,
   Send,
   Share2,
+  Shield,
   Swords,
   Trash2,
   Users,
@@ -860,21 +862,21 @@ export function DecksView({
             <button
               type="button"
               onClick={() => onPlayGame(deck, 'match')}
-              aria-label={t(uiLang, 'Match game', 'Eşleştirme oyunu')}
-              title={t(uiLang, 'Match game', 'Eşleştirme oyunu')}
+              aria-label={t(uiLang, 'Link Up', 'Bağla')}
+              title={t(uiLang, 'Link Up', 'Bağla')}
               className="va-btn-secondary inline-flex h-9 w-9 items-center justify-center rounded-full cursor-pointer"
             >
-              <LayoutGrid className="h-4 w-4" aria-hidden="true" />
+              <Link2 className="h-4 w-4" aria-hidden="true" />
             </button>
 
             <button
               type="button"
               onClick={() => onPlayGame(deck, 'meteor')}
-              aria-label={t(uiLang, 'Meteor game', 'Meteor oyunu')}
-              title={t(uiLang, 'Meteor game', 'Meteor oyunu')}
+              aria-label={t(uiLang, 'Meteor Defense', 'Meteor Savunması')}
+              title={t(uiLang, 'Meteor Defense', 'Meteor Savunması')}
               className="va-btn-secondary inline-flex h-9 w-9 items-center justify-center rounded-full cursor-pointer"
             >
-              <Rocket className="h-4 w-4" aria-hidden="true" />
+              <Shield className="h-4 w-4" aria-hidden="true" />
             </button>
 
             <button

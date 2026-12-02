@@ -205,7 +205,7 @@ function saveLayout(layout: HomeLayout) {
   }
 }
 
-function courseMatchesEntry(id: CourseId, e: RawVocabEntry): boolean {
+export function courseMatchesEntry(id: CourseId, e: RawVocabEntry): boolean {
   if (id === 'en') {
     return (e.language === 'en' && e.target_language === 'tr') || (e.language === 'tr' && e.target_language === 'en');
   }
