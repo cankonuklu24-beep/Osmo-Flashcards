@@ -93,8 +93,8 @@ async function startServer() {
     });
   }
 
-  httpServer.listen(port, '0.0.0.0', () => {
-    console.log(`VocabArena listening on http://0.0.0.0:${port}`);
+  app.listen(port, '0.0.0.0', () => {
+    console.log(`Osmo listening on http://0.0.0.0:${port}`);
   });
 }
 

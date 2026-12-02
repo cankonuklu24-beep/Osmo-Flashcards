@@ -22,7 +22,8 @@ import {
   getStarterRawEntries,
   getStarterSource,
 } from '../lib/vocabLoader';
-import { buildSpanishLevelDecks, normalizeSpanishEntry } from '../lib/spanishCorpus';
+import { buildSpanishLevelDecks } from '../lib/spanishCorpus';
+import { normalizeCefrLevel, normalizeEntryLevels } from '../lib/levels';
 import {
   calculateLevelFromXp,
   computeLeagueTier,
@@ -153,8 +154,25 @@ export interface LocalWorkspaceState {
 
 const LOCAL_STORAGE_KEY = 'vocabarena_workspace_v1';
 
+/** YYYY-MM-DD in the learner's own time zone, so "today" flips at their midnight, not UTC's. */
+export function dateKey(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
 export function todayDateKey(): string {
-  return new Date().toISOString().slice(0, 10);
+  return dateKey(new Date());
+}
+
+/** Streak as it stands right now: it is broken if the last finished goal was before yesterday. */
+export function liveStreak(profile: Pick<UserProfile, 'streak_count' | 'last_study_date'>): number {
+  if (!profile.last_study_date) return 0;
+  const yesterday = new Date();
+  yesterday.setDate(yesterday.getDate() - 1);
+  const ok = profile.last_study_date === todayDateKey() || profile.last_study_date === dateKey(yesterday);
+  return ok ? profile.streak_count : 0;
 }
 
 export function currentWeekKey(): string {
@@ -188,7 +206,7 @@ function createInitialLocalState(): LocalWorkspaceState {
   const ownerProfile: UserProfile = {
     id: ownerId,
     username: 'owner',
-    display_name: 'Arena Owner',
+    display_name: 'Learner',
     role: 'owner',
     ui_language: 'en',
     preferred_direction: 'es-en',
@@ -252,18 +270,20 @@ export function loadLocalWorkspace(): LocalWorkspaceState {
     } else {
       parsed.entries = parsed.entries.map(normalizeSpanishEntry);
     }
+    // Fold legacy A0 / C3 / "Beginner" levels into real ones and drop their old decks
+    parsed.entries = parsed.entries.map(normalizeEntryLevels);
+    parsed.decks = (parsed.decks ?? [])
+      .filter((d) => d.id !== 'deck-official-es-a0' && d.id !== 'deck-official-es-c3')
+      .map((d) => normalizeEntryLevels({ ...d, cefr_level: d.cefr_level as string }) as typeof d);
+    for (const p of Object.values(parsed.profiles ?? {})) {
+      p.preferred_level = normalizeCefrLevel(p.preferred_level) ?? 'A1';
+      if (p.display_name === 'Arena Owner') p.display_name = 'Learner'; // old VocabArena default
+    }
     if (!parsed.sources || parsed.sources.length === 0) {
       parsed.sources = [getStarterSource()];
     }
-    // Hydrate official Spanish A1–C2 decks cleanly and drop legacy A0/C3 official shells
-    const nonLegacyDecks = (parsed.decks ?? []).filter(
-      (d) =>
-        !(
-          d.is_official &&
-          (d.id === 'deck-official-es-a0' || d.id === 'deck-official-es-c3')
-        ),
-    );
-    const existingIds = new Set(nonLegacyDecks.map((d) => d.id));
+    // Hydrate official Spanish A1–C2 decks cleanly if missing from an earlier saved workspace
+    const existingIds = new Set((parsed.decks ?? []).map((d) => d.id));
     const missingSpanishDecks = buildSpanishLevelDecks(parsed.entries, 'local-owner').filter(
       (d) => !existingIds.has(d.id),
     );
@@ -371,7 +391,9 @@ export function submitLocalAnswer(
 
   if (xpEval.goalCompleted && !bonusAlreadyAwarded) {
     dailyBonuses.add(today);
-    const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+    const y = new Date();
+    y.setDate(y.getDate() - 1);
+    const yesterday = dateKey(y);
     if (profile.last_study_date === yesterday) {
       newStreak = profile.streak_count + 1;
     } else if (profile.last_study_date !== today) {
@@ -467,224 +489,13 @@ function shuffleCards<T>(items: T[], rng: () => number = Math.random): T[] {
   return arr;
 }
 
-export interface CourseDirectionPair {
-  courseId: 'es' | 'fr' | 'ja' | 'en';
-  forward: StudyDirection;
-  reverse: StudyDirection;
-}
+const LEVEL_ORDER = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'JLPT N5', 'JLPT N4', 'JLPT N3', 'JLPT N2', 'JLPT N1'];
 
-/**
- * Resolves any study direction to its canonical course pair:
- * - forward: target/aim language -> known language (asked ~5 out of 7 times)
- * - reverse: known language -> target/aim language (asked ~2 out of 7 times)
- */
-export function getCourseDirectionPair(direction: StudyDirection): CourseDirectionPair {
-  switch (direction) {
-    case 'es-en':
-    case 'en-es':
-      return { courseId: 'es', forward: 'es-en', reverse: 'en-es' };
-    case 'fr-en':
-    case 'en-fr':
-      return { courseId: 'fr', forward: 'fr-en', reverse: 'en-fr' };
-    case 'ja-en':
-    case 'en-ja':
-      return { courseId: 'ja', forward: 'ja-en', reverse: 'en-ja' };
-    case 'en-tr':
-    case 'tr-en':
-      return { courseId: 'en', forward: 'en-tr', reverse: 'tr-en' };
-    default:
-      return { courseId: 'es', forward: 'es-en', reverse: 'en-es' };
-  }
-}
-
-function interleaveDirectionCards(
-  forwardCards: StudyCard[],
-  reverseCards: StudyCard[],
-  rng: () => number = Math.random,
-): StudyCard[] {
-  const fwd = shuffleCards(forwardCards, rng);
-  const rev = shuffleCards(reverseCards, rng);
-  if (rev.length === 0) return fwd;
-  if (fwd.length === 0) return rev;
-
-  const total = fwd.length + rev.length;
-  const result: Array<StudyCard | null> = new Array(total).fill(null);
-
-  let prevSlot = -2;
-  for (let k = 0; k < rev.length; k++) {
-    const segStart = Math.floor((k * total) / rev.length);
-    const segEnd = Math.max(segStart, Math.floor(((k + 1) * total) / rev.length) - 1);
-    const minSlot = k === 0 && segEnd > segStart ? segStart + 1 : segStart;
-    const span = segEnd - minSlot + 1;
-    let slot = minSlot + Math.floor(rng() * span);
-
-    if (slot === prevSlot + 1 && slot < segEnd) {
-      slot += 1;
-    }
-    while (slot < total && result[slot] !== null) {
-      slot += 1;
-    }
-    if (slot >= total) {
-      slot = result.findIndex((item) => item === null);
-    }
-    if (slot >= 0) {
-      result[slot] = rev[k];
-      prevSlot = slot;
-    }
-  }
-
-  let fIdx = 0;
-  for (let i = 0; i < total; i++) {
-    if (result[i] === null && fIdx < fwd.length) {
-      result[i] = fwd[fIdx++];
-    }
-  }
-
-  return result.filter((c): c is StudyCard => c !== null);
-}
-
-/**
- * Builds a Duolingo-style mixed-direction study session (~5 forward : 2 reverse),
- * favoring aim-language recognition (target -> known) while mixing in active recall
- * (known -> target) without repeating the same word in both directions in one session.
- */
-export function selectMixedDirectionSessionCards(
-  dualDirectionCards: StudyCard[],
-  srsMap: Record<string, SrsStateRecord>,
-  activeDirection: StudyDirection,
-  levelFilter: CefrLevel | 'ALL',
-  dailyGoal: DailyGoalOption,
-  deckSenseIds?: string[],
-  rng: () => number = Math.random,
-): StudyCard[] {
-  const { forward, reverse } = getCourseDirectionPair(activeDirection);
-  let candidates = dualDirectionCards.filter(
-    (c) => c.direction === forward || c.direction === reverse,
-  );
-
-  if (deckSenseIds && deckSenseIds.length > 0) {
-    const idSet = new Set(deckSenseIds);
-    candidates = candidates.filter((c) => idSet.has(c.senseId));
-  } else if (levelFilter !== 'ALL') {
-    candidates = candidates.filter(
-      (c) => c.cefrLevel === levelFilter || c.levelLabel === levelFilter,
-    );
-  }
-
-  const forwardBySense = new Map<string, StudyCard>();
-  const reverseBySense = new Map<string, StudyCard>();
-  const orderedSenseIds: string[] = [];
-  const seenSenseIds = new Set<string>();
-
-  for (const card of candidates) {
-    if (!seenSenseIds.has(card.senseId)) {
-      seenSenseIds.add(card.senseId);
-      orderedSenseIds.push(card.senseId);
-    }
-    if (card.direction === forward && !forwardBySense.has(card.senseId)) {
-      forwardBySense.set(card.senseId, card);
-    } else if (card.direction === reverse && !reverseBySense.has(card.senseId)) {
-      reverseBySense.set(card.senseId, card);
-    }
-  }
-
-  if (orderedSenseIds.length === 0) return [];
-
-  const now = Date.now();
-  const dueMeta: Array<{ id: string; earliestDue: number }> = [];
-  const newIds: string[] = [];
-  const futureMeta: Array<{ id: string; earliestDue: number }> = [];
-
-  for (const id of orderedSenseIds) {
-    const fwdSrs = srsMap[`${forward}:${id}`];
-    const revSrs = srsMap[`${reverse}:${id}`];
-    if (!fwdSrs && !revSrs) {
-      newIds.push(id);
-      continue;
-    }
-    const fwdDue = fwdSrs ? new Date(fwdSrs.due).getTime() : Number.POSITIVE_INFINITY;
-    const revDue = revSrs ? new Date(revSrs.due).getTime() : Number.POSITIVE_INFINITY;
-    const earliestDue = Math.min(fwdDue, revDue);
-    if (earliestDue <= now) {
-      dueMeta.push({ id, earliestDue });
-    } else {
-      futureMeta.push({ id, earliestDue });
-    }
-  }
-
-  dueMeta.sort((a, b) => a.earliestDue - b.earliestDue);
-  futureMeta.sort((a, b) => a.earliestDue - b.earliestDue);
-
-  const sessionLimit = dailyGoal === 0 ? 15 : Math.min(dailyGoal, 20);
-  const dueIds = dueMeta.map((m) => m.id);
-  const newWindow = shuffleCards(newIds.slice(0, Math.max(sessionLimit * 4, 60)), rng);
-
-  const reviewSlots = Math.min(dueIds.length, Math.ceil(sessionLimit * 0.7));
-  const pickedDue = dueIds.slice(0, reviewSlots);
-  const pickedNew = newWindow.slice(0, sessionLimit - pickedDue.length);
-  const topUpDue = dueIds.slice(
-    reviewSlots,
-    reviewSlots + (sessionLimit - pickedDue.length - pickedNew.length),
-  );
-
-  let selectedIds = [...pickedDue, ...pickedNew, ...topUpDue];
-  if (selectedIds.length < sessionLimit) {
-    const pickedSet = new Set(selectedIds);
-    for (const f of futureMeta) {
-      if (selectedIds.length >= sessionLimit) break;
-      if (!pickedSet.has(f.id)) {
-        selectedIds.push(f.id);
-        pickedSet.add(f.id);
-      }
-    }
-  }
-  selectedIds = selectedIds.slice(0, Math.min(orderedSenseIds.length, sessionLimit));
-
-  const reverseCapableIds = selectedIds.filter((id) => reverseBySense.has(id));
-  const reverseOnlyIds = selectedIds.filter((id) => !forwardBySense.has(id) && reverseBySense.has(id));
-  const desiredReverse =
-    selectedIds.length <= 1
-      ? reverseOnlyIds.length
-      : Math.min(
-          reverseCapableIds.length,
-          Math.max(reverseOnlyIds.length, Math.round((selectedIds.length * 2) / 7)),
-        );
-
-  const reverseSet = new Set<string>(reverseOnlyIds);
-  const remainingReverseCandidates = shuffleCards(
-    reverseCapableIds.filter((id) => !reverseSet.has(id)),
-    rng,
-  );
-
-  // Prefer words whose reverse card is due while keeping selection varied
-  remainingReverseCandidates.sort((a, b) => {
-    const aRevDue = srsMap[`${reverse}:${a}`]
-      ? new Date(srsMap[`${reverse}:${a}`].due).getTime() <= now
-      : false;
-    const bRevDue = srsMap[`${reverse}:${b}`]
-      ? new Date(srsMap[`${reverse}:${b}`].due).getTime() <= now
-      : false;
-    return Number(bRevDue) - Number(aRevDue);
-  });
-
-  for (const id of remainingReverseCandidates) {
-    if (reverseSet.size >= desiredReverse) break;
-    reverseSet.add(id);
-  }
-
-  const forwardPicked: StudyCard[] = [];
-  const reversePicked: StudyCard[] = [];
-  for (const id of selectedIds) {
-    if (reverseSet.has(id) && reverseBySense.has(id)) {
-      reversePicked.push(reverseBySense.get(id)!);
-    } else if (forwardBySense.has(id)) {
-      forwardPicked.push(forwardBySense.get(id)!);
-    } else if (reverseBySense.has(id)) {
-      reversePicked.push(reverseBySense.get(id)!);
-    }
-  }
-
-  return interleaveDirectionCards(forwardPicked, reversePicked, rng);
+function levelRank(card: StudyCard): number {
+  const label = card.cefrLevel ?? card.jlptLevel ?? card.levelLabel;
+  const idx = LEVEL_ORDER.indexOf(String(label));
+  // JLPT N5 sits with A1, N4 with A2, and so on
+  return idx < 0 ? 99 : idx % 6;
 }
 
 export function selectSessionCards(
@@ -730,6 +541,9 @@ export function selectSessionCards(
   });
 
   const sessionLimit = dailyGoal === 0 ? 15 : Math.min(dailyGoal, 20);
+
+  // Easiest words first: lower level, then more frequent words
+  newCards.sort((a, b) => levelRank(a) - levelRank(b) || (a.frequencyRank ?? 1e9) - (b.frequencyRank ?? 1e9));
 
   // New cards: keep the easy-first (dataset/frequency) order as a rough guide, but pick
   // randomly from a sliding window so sessions never repeat the same word sequence.

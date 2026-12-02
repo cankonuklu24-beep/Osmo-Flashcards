@@ -360,7 +360,7 @@ export function LanguageCsvPanel({
         <div>
           <div className="font-display text-lg font-bold text-slate-900 dark:text-slate-50">
             {isFrench
-              ? t(uiLang, 'French A0–C2 Lexicon', 'Fransızca A0–C2 Sözlüğü')
+              ? t(uiLang, 'French A1–C2 Lexicon', 'Fransızca A1–C2 Sözlüğü')
               : t(uiLang, 'Japanese & Kanji (JLPT) Lexicon', 'Japonca & Kanji (JLPT) Sözlüğü')}
           </div>
           <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400 tabular-nums">
@@ -458,13 +458,13 @@ export function LanguageCsvPanel({
                 {isFrench
                   ? t(
                       uiLang,
-                      'Supports UTF-8 / UTF-8 BOM with French accents and auto-detects comma (,), semicolon (;), or tab delimiters. Levels: A0–C2. Optional columns: french, english, turkish, level, part_of_speech/type, gender, plural, pronunciation, example_french, example_english, frequency_rank.',
-                      'UTF-8 / UTF-8 BOM ile Fransızca aksanları destekler; virgül (,), noktalı virgül (;) veya sekme ayırıcılarını otomatik algılar. Seviyeler: A0–C2.',
+                      'Supports UTF-8 / UTF-8 BOM with French accents and auto-detects comma (,), semicolon (;), or tab delimiters. Levels: A1–C2. Optional columns: french, english, turkish, level, part_of_speech/type, gender, plural, pronunciation, example_french, example_english, frequency_rank.',
+                      'UTF-8 / UTF-8 BOM ile Fransızca aksanları destekler; virgül (,), noktalı virgül (;) veya sekme ayırıcılarını otomatik algılar. Seviyeler: A1–C2.',
                     )
                   : t(
                       uiLang,
-                      'Supports UTF-8 / UTF-8 BOM with Kanji, Hiragana, Katakana and auto-detects comma (,), semicolon (;), or tab delimiters. Levels: Beginner, JLPT N5–N1 (never auto-assigned if blank; no CEFR forced). Multi-kanji words stay intact and are distinguished from individual Kanji entries.',
-                      'UTF-8 / UTF-8 BOM ile Kanji, Hiragana, Katakana destekler; virgül (,), noktalı virgül (;) veya sekme ayırıcılarını otomatik algılar. Seviyeler: Beginner, JLPT N5–N1 (boşsa otomatik atanmaz).',
+                      'Supports UTF-8 / UTF-8 BOM with Kanji, Hiragana, Katakana and auto-detects comma (,), semicolon (;), or tab delimiters. Levels: JLPT N5–N1 (never auto-assigned if blank; no CEFR forced). Multi-kanji words stay intact and are distinguished from individual Kanji entries.',
+                      'UTF-8 / UTF-8 BOM ile Kanji, Hiragana, Katakana destekler; virgül (,), noktalı virgül (;) veya sekme ayırıcılarını otomatik algılar. Seviyeler: JLPT N5–N1 (boşsa otomatik atanmaz).',
                     )}
               </p>
             </div>
@@ -777,20 +777,20 @@ export function LanguageCsvPanel({
             <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
               <h2 className="font-display text-lg font-bold text-slate-900 dark:text-slate-100">
                 {isFrench
-                  ? t(uiLang, 'French A0–C2 Level Decks', 'Fransızca A0–C2 Seviye Desteleri')
+                  ? t(uiLang, 'French A1–C2 Level Decks', 'Fransızca A1–C2 Seviye Desteleri')
                   : t(uiLang, 'Japanese JLPT Level Decks', 'Japonca JLPT Seviye Desteleri')}
               </h2>
               <span className="text-xs text-slate-500 dark:text-slate-400">
                 {isFrench
                   ? t(
                       uiLang,
-                      'A0 is a custom Pre-A1 starter level; A1–C2 follow CEFR.',
-                      'A0 özel A1 öncesi başlangıç seviyesidir; A1–C2 CEFR uyumludur.',
+                      'Levels follow the CEFR scale, A1 to C2.',
+                      'Seviyeler CEFR ölçeğini izler, A1’den C2’ye.',
                     )
                   : t(
                       uiLang,
-                      'Beginner is Pre-N5; JLPT N5–N1 preserve your CSV levels without CEFR mapping.',
-                      'Beginner N5 öncesidir; JLPT N5–N1 CEFR zorlaması olmadan CSV düzeylerini korur.',
+                      'Japanese uses the JLPT scale, N5 to N1, exactly as in your CSV.',
+                      'Japonca JLPT ölçeğini kullanır, N5’ten N1’e, CSV’deki gibi.',
                     )}
               </span>
             </div>

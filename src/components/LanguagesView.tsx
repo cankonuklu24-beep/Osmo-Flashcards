@@ -1,12 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
-  ArrowRight,
   ArrowRightLeft,
   BookOpen,
-  CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  Compass,
   Download,
   FileUp,
   Globe,
@@ -32,19 +29,10 @@ import { LEVEL_DESCRIPTIONS, t } from '../lib/i18n';
 import { formatIntervalLabel } from '../lib/fsrs';
 import {
   buildSpanishManifest,
-  SPANISH_LEVELS,
-  splitSpanishCsvToA1C2,
-  type SpanishCefrLevel,
+  splitSpanishCsvByLevel,
   type SpanishSplitResult,
 } from '../lib/spanishCorpus';
-import {
-  buildSpanishThematicNodes,
-  getNodeProgress,
-  resolveActiveSpanishNode,
-  type SpanishThematicNode,
-} from '../lib/spanishNodes';
 import type { StoredLanguageDataset } from '../lib/languageCsvImport';
-import { getCourseDirectionPair } from '../services/vocabStore';
 import { LanguageCsvPanel } from './LanguageCsvPanel';
 
 type LanguageHubTrack = 'spanish' | 'english' | 'french' | 'japanese' | 'upcoming';
@@ -59,7 +47,7 @@ interface PlannedLanguageSlot {
 }
 
 const PLANNED_LANGS_KEY = 'vocabarena_planned_languages_v1';
-const ALL_CEFR_LEVELS: CefrLevel[] = ['A0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'C3'];
+const LEVELS: CefrLevel[] = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 const BATCH_SIZE = 25;
 const PAGE_SIZE = 50;
 
@@ -86,14 +74,11 @@ interface LanguagesViewProps {
   hasUploadedCorpus: boolean;
   uploadedSourceName: string | null;
   srsMap: Record<string, SrsStateRecord>;
-  activeSpanishNodeId?: string | null;
-  onSelectSpanishNode?: (nodeId: string) => void;
   onStudyLanguageLevel: (
     level: VocabLevel,
     direction: StudyDirection,
     batchSenseIds?: string[],
     batchLabel?: string,
-    spanishNodeId?: string,
   ) => void;
   onCreateDeck: (
     deck: Omit<VocabularyDeck, 'id' | 'owner_id' | 'share_code' | 'created_at'>,
@@ -119,8 +104,6 @@ export function LanguagesView({
   hasUploadedCorpus,
   uploadedSourceName,
   srsMap,
-  activeSpanishNodeId = null,
-  onSelectSpanishNode,
   onStudyLanguageLevel,
   onCreateDeck,
   onLoadSplitSpanishCorpus,
@@ -130,34 +113,25 @@ export function LanguagesView({
   onOpenAdmin,
   initialTrackOverride,
 }: LanguagesViewProps) {
-  const activeCoursePair = getCourseDirectionPair(profile.preferred_direction);
   const initialTrack: LanguageHubTrack = initialTrackOverride
     ? initialTrackOverride
-    : activeCoursePair.courseId === 'en'
+    : profile.preferred_direction === 'en-tr' || profile.preferred_direction === 'tr-en'
       ? 'english'
-      : activeCoursePair.courseId === 'fr'
-        ? 'french'
-        : activeCoursePair.courseId === 'ja'
-          ? 'japanese'
-          : 'spanish';
+      : 'spanish';
 
   const [activeTrack, setActiveTrack] = useState<LanguageHubTrack>(initialTrack);
-  const esDirection: 'es-en' | 'en-es' =
-    profile.preferred_direction === 'en-es' ? 'en-es' : 'es-en';
+  const [esDirection, setEsDirection] = useState<'es-en' | 'en-es'>(
+    profile.preferred_direction === 'en-es' ? 'en-es' : 'es-en',
+  );
   const [enDirection, setEnDirection] = useState<'en-tr' | 'tr-en'>(
     profile.preferred_direction === 'tr-en' ? 'tr-en' : 'en-tr',
   );
 
-  const [selectedLevel, setSelectedLevel] = useState<CefrLevel | 'ALL'>(
-    initialTrack === 'spanish' ? 'A1' : 'A0',
-  );
-  const [nodeLevelFilter, setNodeLevelFilter] = useState<SpanishCefrLevel | 'ALL'>('ALL');
+  const [selectedLevel, setSelectedLevel] = useState<CefrLevel | 'ALL'>('A1');
   const [posFilter, setPosFilter] = useState<PartOfSpeech | 'ALL'>('ALL');
   const [articleFilter, setArticleFilter] = useState<'ALL' | 'el' | 'la'>('ALL');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(0);
-
-  const nodesSectionRef = useRef<HTMLElement | null>(null);
 
   // Spanish CSV splitter drawer state
   const [showSplitter, setShowSplitter] = useState(false);
@@ -189,69 +163,30 @@ export function LanguagesView({
   const activeLanguageEntries =
     activeTrack === 'english' ? englishEntries : spanishEntries;
 
-  const activeLevels: CefrLevel[] =
-    activeTrack === 'spanish' ? SPANISH_LEVELS : ALL_CEFR_LEVELS;
-
   const spanishManifest = useMemo(
     () =>
       buildSpanishManifest(
         spanishEntries,
-        uploadedSourceName ?? 'VocabArena Spanish A1–C2 Lexicon',
+        uploadedSourceName ?? 'Osmo Spanish A1–C2 Lexicon',
       ),
     [spanishEntries, uploadedSourceName],
-  );
-
-  // Ordered, named 50-word Spanish thematic nodes grouped by CEFR level (A1–C2)
-  const spanishNodes = useMemo(
-    () => buildSpanishThematicNodes(spanishEntries),
-    [spanishEntries],
-  );
-
-  const spanishNodesByLevel = useMemo(() => {
-    const grouped: Record<SpanishCefrLevel, SpanishThematicNode[]> = {
-      A1: [],
-      A2: [],
-      B1: [],
-      B2: [],
-      C1: [],
-      C2: [],
-    };
-    for (const node of spanishNodes) {
-      grouped[node.cefrLevel].push(node);
-    }
-    return grouped;
-  }, [spanishNodes]);
-
-  const currentSpanishNode = useMemo(
-    () => resolveActiveSpanishNode(spanishNodes, activeSpanishNodeId, srsMap),
-    [spanishNodes, activeSpanishNodeId, srsMap],
-  );
-
-  const currentSpanishNodeProgress = useMemo(
-    () =>
-      currentSpanishNode
-        ? getNodeProgress(currentSpanishNode, srsMap)
-        : { studied: 0, mastered: 0, total: 0, percent: 0 },
-    [currentSpanishNode, srsMap],
   );
 
   const spanishTotalStudied = useMemo(() => {
     let studied = 0;
     for (const e of spanishEntries) {
-      if (!e.id) continue;
-      if (srsMap[`es-en:${e.id}`]?.reps > 0 || srsMap[`en-es:${e.id}`]?.reps > 0) studied++;
+      if (e.id && srsMap[`${esDirection}:${e.id}`]?.reps > 0) studied++;
     }
     return studied;
-  }, [spanishEntries, srsMap]);
+  }, [spanishEntries, srsMap, esDirection]);
 
   const englishTotalStudied = useMemo(() => {
     let studied = 0;
     for (const e of englishEntries) {
-      if (!e.id) continue;
-      if (srsMap[`en-tr:${e.id}`]?.reps > 0 || srsMap[`tr-en:${e.id}`]?.reps > 0) studied++;
+      if (e.id && srsMap[`${enDirection}:${e.id}`]?.reps > 0) studied++;
     }
     return studied;
-  }, [englishEntries, srsMap]);
+  }, [englishEntries, srsMap, enDirection]);
 
   const frenchTotalStudied = useMemo(() => {
     let studied = 0;
@@ -285,9 +220,9 @@ export function LanguagesView({
     return studied;
   }, [japaneseEntries, srsMap]);
 
-  // Per-level stats for whichever active language track (Spanish A1–C2 or English A0–C3) is selected
+  // Per-level stats for whichever active language track (Spanish or English) is selected
   const levelStats = useMemo(() => {
-    return activeLevels.map((lvl) => {
+    return LEVELS.map((lvl) => {
       const items = activeLanguageEntries.filter((e) => e.cefr_level === lvl);
       let studied = 0;
       let elCount = 0;
@@ -309,12 +244,8 @@ export function LanguagesView({
           maxRank = maxRank === null ? item.frequency_rank : Math.max(maxRank, item.frequency_rank);
         }
         if (item.id) {
-          const isStudied =
-            activeTrack === 'spanish'
-              ? (srsMap[`es-en:${item.id}`]?.reps ?? 0) > 0 ||
-                (srsMap[`en-es:${item.id}`]?.reps ?? 0) > 0
-              : (srsMap[`${currentDirection}:${item.id}`]?.reps ?? 0) > 0;
-          if (isStudied) {
+          const srs = srsMap[`${currentDirection}:${item.id}`];
+          if (srs && srs.reps > 0) {
             studied++;
           }
         }
@@ -334,7 +265,7 @@ export function LanguagesView({
         maxRank,
       };
     });
-  }, [activeLevels, activeLanguageEntries, activeTrack, srsMap, currentDirection]);
+  }, [activeLanguageEntries, srsMap, currentDirection]);
 
   const filteredEntries = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -374,23 +305,11 @@ export function LanguagesView({
 
   const handleSelectTrack = (track: LanguageHubTrack) => {
     setActiveTrack(track);
-    setSelectedLevel(track === 'spanish' ? 'A1' : 'A0');
+    setSelectedLevel('A1');
     setPosFilter('ALL');
     setArticleFilter('ALL');
     setSearch('');
     setPage(0);
-  };
-
-  const handleStudySpanishNode = (node: SpanishThematicNode) => {
-    onSelectSpanishNode?.(node.id);
-    const title = uiLang === 'tr' ? node.titleTr : node.titleEn;
-    onStudyLanguageLevel(
-      node.cefrLevel,
-      esDirection,
-      node.senseIds,
-      `${t(uiLang, 'Node', 'Düğüm')} ${node.order} · ${title} (${node.cefrLevel})`,
-      node.id,
-    );
   };
 
   const handleCsvFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -399,7 +318,7 @@ export function LanguagesView({
     const reader = new FileReader();
     reader.onload = () => {
       const text = String(reader.result ?? '');
-      const result = splitSpanishCsvToA1C2(text, file.name);
+      const result = splitSpanishCsvByLevel(text, file.name);
       setPendingFilename(file.name);
       setPendingSplit(result);
     };
@@ -414,8 +333,8 @@ export function LanguagesView({
       setStatusMsg(
         t(
           uiLang,
-          `Loaded ${pendingSplit.entries.length.toLocaleString()} Spanish lemmas consolidated across A1–C2.`,
-          `${pendingSplit.entries.length.toLocaleString()} İspanyolca sözcük A1–C2 düzeylerine birleştirilip yüklendi.`,
+          `Loaded ${pendingSplit.entries.length.toLocaleString()} Spanish lemmas distributed across A1–C2.`,
+          `${pendingSplit.entries.length.toLocaleString()} İspanyolca sözcük A1–C2 destelerine dağıtılıp yüklendi.`,
         ),
       );
       setPendingSplit(null);
@@ -429,19 +348,19 @@ export function LanguagesView({
   const handleDownloadSplitBundle = () => {
     const payload = {
       manifest: spanishManifest,
-      levels: SPANISH_LEVELS.reduce(
+      levels: LEVELS.reduce(
         (acc, lvl) => {
           acc[lvl] = spanishEntries.filter((e) => e.cefr_level === lvl);
           return acc;
         },
-        {} as Record<SpanishCefrLevel, RawVocabEntry[]>,
+        {} as Record<CefrLevel, RawVocabEntry[]>,
       ),
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'spanish_a1_c2_split.json';
+    a.download = 'spanish_a0_c3_split.json';
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -506,314 +425,36 @@ export function LanguagesView({
     setPlannedLanguages((prev) => prev.filter((item) => item.id !== id));
   };
 
-  // Build the "Currently Learning" spotlight data for the user's active course
-  const heroCourse = useMemo(() => {
-    if (activeCoursePair.courseId === 'fr') {
-      const total = frenchEntries.length;
-      const pct = total > 0 ? Math.min(100, Math.round((frenchTotalStudied / total) * 100)) : 0;
-      return {
-        courseId: 'fr' as const,
-        courseName: t(uiLang, 'French · Français', 'Fransızca · Français'),
-        pairLabel: 'FR ↔ EN',
-        eyebrow: t(uiLang, 'Active Course', 'Aktif Kurs'),
-        title: t(uiLang, 'French Core Curriculum', 'Fransızca Temel Müfredatı'),
-        subtitle: t(
-          uiLang,
-          '5:2 mixed recognition & active recall across French CEFR vocabulary.',
-          'Fransızca CEFR sözlüğünde 5:2 karışık yönlü çalışma.',
-        ),
-        levelBadge: 'A0–C2',
-        progressStudied: frenchTotalStudied,
-        progressTotal: total,
-        progressPct: pct,
-        courseStudied: frenchTotalStudied,
-        courseTotal: total,
-        sampleWords: frenchEntries.slice(0, 6).map((e) => ({
-          word: e.canonical_word,
-          article: null as 'el' | 'la' | null,
-          translation: e.translation_text,
-        })),
-        onContinue: () => onStudyLanguageLevel('A1', 'fr-en'),
-      };
-    }
-
-    if (activeCoursePair.courseId === 'ja') {
-      const total = japaneseEntries.length;
-      const pct = total > 0 ? Math.min(100, Math.round((japaneseTotalStudied / total) * 100)) : 0;
-      return {
-        courseId: 'ja' as const,
-        courseName: t(uiLang, 'Japanese · 日本語', 'Japonca · 日本語'),
-        pairLabel: 'JA ↔ EN',
-        eyebrow: t(uiLang, 'Active Course', 'Aktif Kurs'),
-        title: t(uiLang, 'Japanese & Kanji JLPT Track', 'Japonca & Kanji JLPT Yolu'),
-        subtitle: t(
-          uiLang,
-          'Mixed-direction Kanji & vocabulary recall with readings and JLPT progression.',
-          'Okunuşlar ve JLPT sırasıyla karışık yönlü Kanji ve kelime çalışması.',
-        ),
-        levelBadge: 'JLPT N5–N1',
-        progressStudied: japaneseTotalStudied,
-        progressTotal: total,
-        progressPct: pct,
-        courseStudied: japaneseTotalStudied,
-        courseTotal: total,
-        sampleWords: japaneseEntries.slice(0, 6).map((e) => ({
-          word: e.canonical_word,
-          article: null as 'el' | 'la' | null,
-          translation: e.translation_text,
-        })),
-        onContinue: () => onStudyLanguageLevel('JLPT N5', 'ja-en'),
-      };
-    }
-
-    if (activeCoursePair.courseId === 'en') {
-      const total = englishEntries.length;
-      const pct = total > 0 ? Math.min(100, Math.round((englishTotalStudied / total) * 100)) : 0;
-      return {
-        courseId: 'en' as const,
-        courseName: t(uiLang, 'English · Türkçe', 'İngilizce · Türkçe'),
-        pairLabel: 'EN ↔ TR',
-        eyebrow: t(uiLang, 'Active Course', 'Aktif Kurs'),
-        title: t(uiLang, 'English–Turkish Core Path', 'İngilizce–Türkçe Temel Yolu'),
-        subtitle: t(
-          uiLang,
-          'Bidirectional English–Turkish mastery with smart same-POS recall.',
-          'Aynı sözcük türü çeldiricileriyle çift yönlü İngilizce–Türkçe ustalık.',
-        ),
-        levelBadge: profile.preferred_level,
-        progressStudied: englishTotalStudied,
-        progressTotal: total,
-        progressPct: pct,
-        courseStudied: englishTotalStudied,
-        courseTotal: total,
-        sampleWords: englishEntries.slice(0, 6).map((e) => ({
-          word: e.canonical_word,
-          article: null as 'el' | 'la' | null,
-          translation: e.translation_text,
-        })),
-        onContinue: () => onStudyLanguageLevel(profile.preferred_level, enDirection),
-      };
-    }
-
-    // Default / Spanish active course: showcase the current 50-word thematic node
-    const node = currentSpanishNode;
-    return {
-      courseId: 'es' as const,
-      courseName: t(uiLang, 'Spanish · Español', 'İspanyolca · Español'),
-      pairLabel: 'ES ↔ EN',
-      eyebrow: node
-        ? `${t(uiLang, 'Node', 'Düğüm')} ${String(node.order).padStart(2, '0')} / ${spanishNodes.length}`
-        : t(uiLang, 'Active Course', 'Aktif Kurs'),
-      title: node
-        ? uiLang === 'tr'
-          ? node.titleTr
-          : node.titleEn
-        : t(uiLang, 'Spanish A1–C2 Path', 'İspanyolca A1–C2 Yolu'),
-      subtitle: node
-        ? uiLang === 'tr'
-          ? node.descriptionTr
-          : node.descriptionEn
-        : t(
-            uiLang,
-            'Ordered 50-word thematic Spanish nodes across CEFR A1 to C2.',
-            'CEFR A1’den C2’ye sıralı 50 kelimelik tematik İspanyolca düğümleri.',
-          ),
-      levelBadge: node ? node.cefrLevel : 'A1',
-      progressStudied: currentSpanishNodeProgress.studied,
-      progressTotal: currentSpanishNodeProgress.total,
-      progressPct: currentSpanishNodeProgress.percent,
-      courseStudied: spanishTotalStudied,
-      courseTotal: spanishEntries.length,
-      sampleWords: node?.sampleWords ?? [],
-      onContinue: () => {
-        if (node) {
-          handleStudySpanishNode(node);
-        } else {
-          onStudyLanguageLevel('A1', esDirection);
-        }
-      },
-    };
-  }, [
-    activeCoursePair.courseId,
-    frenchEntries,
-    frenchTotalStudied,
-    japaneseEntries,
-    japaneseTotalStudied,
-    englishEntries,
-    englishTotalStudied,
-    spanishEntries.length,
-    spanishTotalStudied,
-    spanishNodes.length,
-    currentSpanishNode,
-    currentSpanishNodeProgress,
-    profile.preferred_level,
-    enDirection,
-    esDirection,
-    uiLang,
-  ]);
-
   return (
     <div className="mx-auto max-w-6xl space-y-8">
-      {/* BIG "CURRENTLY LEARNING" HERO WINDOW */}
-      <section
-        aria-label={t(uiLang, 'Currently Learning', 'Şu An Öğreniyorum')}
-        className="va-card relative overflow-hidden p-6 sm:p-8"
-      >
-        <div className="grid gap-6 lg:grid-cols-12 lg:items-center">
-          <div className="space-y-4 lg:col-span-8">
-            <div className="flex flex-wrap items-center gap-2.5 text-xs font-semibold">
-              <span className="va-accent-text inline-flex items-center gap-1.5 uppercase tracking-wider">
-                <Compass className="h-4 w-4" aria-hidden="true" />
-                {t(uiLang, 'Currently Learning', 'Şu An Öğreniyorum')}
-              </span>
-              <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
-              <span className="font-bold text-slate-800 dark:text-slate-200">
-                {heroCourse.courseName}
-              </span>
-              <span className="font-mono text-slate-500 dark:text-slate-400">
-                ({heroCourse.pairLabel})
-              </span>
-              <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
-              <span className="font-mono font-bold va-accent-text">
-                {heroCourse.levelBadge}
-              </span>
-              <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
-              <span className="font-mono text-slate-500 dark:text-slate-400 tabular-nums">
-                {heroCourse.eyebrow}
-              </span>
-            </div>
-
-            <div>
-              <h1 className="font-display text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl dark:text-slate-50 text-balance">
-                {heroCourse.title}
-              </h1>
-              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-                {heroCourse.subtitle}
-              </p>
-            </div>
-
-            {/* Active Node / Course Progress Bar */}
-            <div className="va-inset space-y-2.5 p-4">
-              <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs tabular-nums">
-                <div className="font-semibold text-slate-800 dark:text-slate-100">
-                  {heroCourse.courseId === 'es'
-                    ? t(uiLang, 'Current 50-Word Node Progress', 'Mevcut 50 Kelimelik Düğüm İlerlemesi')
-                    : t(uiLang, 'Course Mastery Progress', 'Kurs İlerlemesi')}
-                </div>
-                <div className="flex items-center gap-3">
-                  <span className="font-bold text-slate-900 dark:text-slate-50">
-                    {heroCourse.progressStudied.toLocaleString()} / {heroCourse.progressTotal.toLocaleString()}{' '}
-                    {t(uiLang, 'words', 'kelime')}
-                  </span>
-                  <span className="va-accent-text font-mono font-bold">
-                    {heroCourse.progressPct}%
-                  </span>
-                </div>
-              </div>
-
-              <div
-                className="va-progress-track h-3 w-full"
-                role="progressbar"
-                aria-valuenow={heroCourse.progressStudied}
-                aria-valuemin={0}
-                aria-valuemax={Math.max(1, heroCourse.progressTotal)}
-                aria-label={t(uiLang, 'Current learning progress', 'Mevcut öğrenme ilerlemesi')}
-              >
-                <div
-                  className="va-progress-fill"
-                  style={{ width: `${heroCourse.progressPct}%` }}
-                />
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-                <span>
-                  {t(uiLang, 'Overall course practiced', 'Toplam kursta çalışılan')}:{' '}
-                  <strong className="text-slate-700 dark:text-slate-200">
-                    {heroCourse.courseStudied.toLocaleString()} / {heroCourse.courseTotal.toLocaleString()}
-                  </strong>
-                </span>
-                {heroCourse.courseId === 'es' && (
-                  <span>
-                    {spanishNodes.length}{' '}
-                    {t(uiLang, 'thematic nodes across A1–C2', 'A1–C2 tematik düğüm')}
-                  </span>
-                )}
-              </div>
-            </div>
-
-            {/* Upcoming / Featured Words Preview */}
-            {heroCourse.sampleWords.length > 0 && (
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-600 dark:text-slate-300">
-                <span className="font-semibold text-slate-500 dark:text-slate-400">
-                  {t(uiLang, 'Inside this node:', 'Bu düğümdeki kelimeler:')}
-                </span>
-                {heroCourse.sampleWords.map((sw, i) => (
-                  <span key={`${sw.word}-${i}`} className="inline-flex items-baseline gap-1">
-                    <strong className="font-semibold text-slate-900 dark:text-slate-100">
-                      {sw.article ? `${sw.article} ${sw.word}` : sw.word}
-                    </strong>
-                    <span className="text-slate-400" aria-hidden="true">·</span>
-                    <span className="text-slate-500 dark:text-slate-400">{sw.translation}</span>
-                  </span>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Primary Action Column */}
-          <div className="flex flex-col gap-3 lg:col-span-4 lg:items-end">
-            <button
-              type="button"
-              onClick={heroCourse.onContinue}
-              className="va-btn-primary inline-flex w-full items-center justify-center gap-2.5 px-6 py-4 text-base font-bold shadow-md cursor-pointer lg:max-w-xs"
-            >
-              <Play className="h-5 w-5 fill-current" aria-hidden="true" />
-              <span>{t(uiLang, 'Continue Learning', 'Öğrenmeye Devam Et')}</span>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </button>
-
-            {heroCourse.courseId === 'es' && (
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveTrack('spanish');
-                  nodesSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                }}
-                className="va-btn-secondary inline-flex w-full items-center justify-center gap-2 px-5 py-2.5 text-xs font-semibold cursor-pointer lg:max-w-xs"
-              >
-                <Layers className="h-4 w-4" aria-hidden="true" />
-                {t(uiLang, 'Browse All 50-Word Nodes', 'Tüm 50 Kelimelik Düğümlere Göz At')}
-              </button>
-            )}
-
-            {profile.role === 'owner' && onOpenAdmin && (
-              <button
-                type="button"
-                onClick={onOpenAdmin}
-                className="text-xs font-semibold text-slate-500 underline-offset-2 hover:text-slate-800 hover:underline dark:text-slate-400 dark:hover:text-slate-200 cursor-pointer"
-              >
-                {t(uiLang, 'Admin & Corpus Importer', 'Yönetim & Veri İçe Aktar')}
-              </button>
-            )}
-          </div>
-        </div>
-      </section>
-
-      {/* Course Selector */}
-      <section className="space-y-4 border-b border-slate-200 pb-6 dark:border-slate-800">
-        <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+      {/* Header & Language Hub Selector */}
+      <section className="space-y-5 border-b border-slate-200 pb-6 dark:border-slate-800">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h2 className="font-display text-xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
-              {t(uiLang, 'Courses & Curricula', 'Kurslar ve Müfredat')}
-            </h2>
-            <p className="text-xs text-slate-600 dark:text-slate-400">
+            <div className="va-accent-text text-xs font-semibold uppercase tracking-wider">
+              {t(uiLang, 'Language Tracks · A1–C2 Architecture', 'Dil Bölümleri · A1–C2 Yapısı')}
+            </div>
+            <h1 className="mt-1 font-display text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
+              {t(uiLang, 'Languages', 'Diller')}
+            </h1>
+            <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
               {t(
                 uiLang,
-                'Switch between Spanish A1–C2 thematic nodes, English, French, Japanese / Kanji, and upcoming courses.',
-                'İspanyolca A1–C2 tematik düğümleri, İngilizce, Fransızca, Japonca / Kanji ve planlanan diller arasında geçiş yapın.',
+                'Switch between Spanish, English, French, Japanese / Kanji, and upcoming language slots.',
+                'İspanyolca, İngilizce, Fransızca, Japonca / Kanji ve sonradan eklenecek diller arasında geçiş yapın.',
               )}
             </p>
           </div>
+
+          {profile.role === 'owner' && onOpenAdmin && (
+            <button
+              type="button"
+              onClick={onOpenAdmin}
+              className="va-btn-secondary px-3.5 py-2 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              {t(uiLang, 'Admin & Corpus Importer', 'Yönetim & Veri İçe Aktar')}
+            </button>
+          )}
         </div>
 
         {/* Language Switcher Cards: Spanish | English | French | Japanese (Kanji) | Upcoming */}
@@ -829,20 +470,20 @@ export function LanguagesView({
             <div>
               <div className="flex items-center justify-between gap-2">
                 <span className="va-accent-text font-mono text-xs font-bold">
-                  ES · A1–C2
+                  ES ↔ EN
                 </span>
                 <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
                   {spanishEntries.length.toLocaleString()} {t(uiLang, 'lemmas', 'sözcük')}
                 </span>
               </div>
-              <h3 className="mt-2 font-display text-lg font-bold text-slate-900 dark:text-slate-50">
+              <h2 className="mt-2 font-display text-lg font-bold text-slate-900 dark:text-slate-50">
                 {t(uiLang, 'Spanish · Español', 'İspanyolca · Español')}
-              </h3>
+              </h2>
               <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
                 {t(
                   uiLang,
-                  `${spanishNodes.length} ordered 50-word thematic nodes across A1–C2 with el/la gender tags.`,
-                  `el/la cinsiyet etiketleriyle A1–C2 arası ${spanishNodes.length} sıralı 50 kelimelik tematik düğüm.`,
+                  'Full A1–C2 corpus with el/la gender tags and frequency progression.',
+                  'el/la cinsiyet etiketleri ve frekans sıralamasıyla tam A1–C2 sözlüğü.',
                 )}
               </p>
             </div>
@@ -877,8 +518,8 @@ export function LanguagesView({
               <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
                 {t(
                   uiLang,
-                  'Bidirectional English–Turkish vocabulary from A0 essentials to C3.',
-                  'A0 temelinden C3 uzmanlığına çift yönlü İngilizce–Türkçe sözlük.',
+                  'Bidirectional English–Turkish vocabulary from A1 to C2.',
+                  'A1’den C2’ye çift yönlü İngilizce–Türkçe sözlük.',
                 )}
               </p>
             </div>
@@ -901,7 +542,7 @@ export function LanguagesView({
             <div>
               <div className="flex items-center justify-between gap-2">
                 <span className="va-accent-text font-mono text-xs font-bold">
-                  FR · A0–C2
+                  FR · A1–C2
                 </span>
                 <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
                   {frenchEntries.length.toLocaleString()} {t(uiLang, 'words', 'kelime')}
@@ -913,8 +554,8 @@ export function LanguagesView({
               <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
                 {t(
                   uiLang,
-                  'CSV import with UTF-8 accents, gender, plural, and A0–C2 levels.',
-                  'UTF-8 aksanlar, cinsiyet, çoğul ve A0–C2 düzeyleriyle CSV içe aktarma.',
+                  'CSV import with UTF-8 accents, gender, plural, and A1–C2 levels.',
+                  'UTF-8 aksanlar, cinsiyet, çoğul ve A1–C2 düzeyleriyle CSV içe aktarma.',
                 )}
               </p>
             </div>
@@ -1060,7 +701,7 @@ export function LanguagesView({
                 <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
                   {t(
                     uiLang,
-                    'Keep track of upcoming languages you want to add next (e.g. German, French, Italian, Japanese). When you upload a verified dataset later, VocabArena keeps vocabulary separate from application code.',
+                    'Keep track of upcoming languages you want to add next (e.g. German, French, Italian, Japanese). When you upload a verified dataset later, Osmo keeps vocabulary separate from application code.',
                     'Sonradan ekleyeceğiniz dilleri (ör. Almanca, Fransızca, İtalyanca, Japonca) burada planlayın. Yeni bir kelime listesi yüklediğinizde sözlük verisi uygulama kodundan ayrı tutulur.',
                   )}
                 </p>
@@ -1132,7 +773,7 @@ export function LanguagesView({
                   type="text"
                   value={newLangNotes}
                   onChange={(e) => setNewLangNotes(e.target.value)}
-                  placeholder={t(uiLang, 'e.g. A0–C3 Goethe list', 'ör. A0–C3 kelime listesi')}
+                  placeholder={t(uiLang, 'e.g. A1–C2 Goethe list', 'ör. A1–C2 kelime listesi')}
                   className="va-input mt-1 w-full px-3 py-1.5 text-sm"
                 />
               </div>
@@ -1185,7 +826,7 @@ export function LanguagesView({
                       )}
                     </div>
                     <div className="mt-3 border-t border-slate-200/60 pt-2 text-xs text-slate-500 dark:border-slate-700/60 dark:text-slate-400">
-                      {t(uiLang, 'Awaiting canonical A0–C3 CSV/JSON upload', 'A0–C3 CSV/JSON yüklemesi bekleniyor')}
+                      {t(uiLang, 'Awaiting canonical A1–C2 CSV/JSON upload', 'A1–C2 CSV/JSON yüklemesi bekleniyor')}
                     </div>
                   </article>
                 ))}
@@ -1200,8 +841,8 @@ export function LanguagesView({
             <p className="text-xs text-slate-600 dark:text-slate-400">
               {t(
                 uiLang,
-                'Every language added later follows the same canonical headword schema across A0–C3:',
-                'Sonradan eklenecek her dil aynı A0–C3 temel sözcük yapısını kullanır:',
+                'Every language added later follows the same canonical headword schema across A1–C2:',
+                'Sonradan eklenecek her dil aynı A1–C2 temel sözcük yapısını kullanır:',
               )}
             </p>
             <div className="va-inset overflow-x-auto p-3 font-mono text-xs text-slate-700 dark:text-slate-300">
@@ -1217,32 +858,56 @@ export function LanguagesView({
             <div>
               <div className="font-display text-lg font-bold text-slate-900 dark:text-slate-50">
                 {activeTrack === 'spanish'
-                  ? t(uiLang, 'Spanish A1–C2 Thematic Curriculum', 'İspanyolca A1–C2 Tematik Müfredat')
-                  : t(uiLang, 'English–Turkish A0–C3 Lexicon', 'İngilizce–Türkçe A0–C3 Sözlüğü')}
+                  ? t(uiLang, 'Spanish A1–C2 Lexicon', 'İspanyolca A1–C2 Sözlüğü')
+                  : t(uiLang, 'English–Turkish A1–C2 Lexicon', 'İngilizce–Türkçe A1–C2 Sözlüğü')}
               </div>
               <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400 tabular-nums">
                 {activeLanguageEntries.length.toLocaleString()}{' '}
                 {t(uiLang, 'canonical lemmas', 'temel sözcük')} ·{' '}
                 {activeTrack === 'spanish'
-                  ? `${spanishNodes.length} ${t(uiLang, 'ordered 50-word thematic nodes', 'sıralı 50 kelimelik tematik düğüm')}${
-                      hasUploadedCorpus && uploadedSourceName ? ` · ${uploadedSourceName}` : ''
-                    }`
+                  ? hasUploadedCorpus && uploadedSourceName
+                    ? uploadedSourceName
+                    : t(uiLang, 'Distributed A1–C2 Spanish Corpus', 'A1–C2 Dağıtılmış İspanyolca Sözlüğü')
                   : t(uiLang, 'Open Starter Lexicon + Imported EN–TR', 'Başlangıç & İçe Aktarılan EN–TR Sözlüğü')}
               </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
               {activeTrack === 'spanish' ? (
-                <button
-                  type="button"
-                  onClick={() => setShowSplitter((s) => !s)}
-                  className="va-btn-primary inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  <FileUp className="h-4 w-4" aria-hidden="true" />
-                  {showSplitter
-                    ? t(uiLang, 'Close CSV Importer', 'CSV Aktarıcıyı Kapat')
-                    : t(uiLang, 'Upload Spanish CSV', 'İspanyolca CSV Yükle')}
-                </button>
+                <>
+                  <div
+                    role="group"
+                    aria-label={t(uiLang, 'Spanish Study Direction', 'İspanyolca Çalışma Yönü')}
+                    className="va-inset flex items-center gap-1 p-1"
+                  >
+                    {(['es-en', 'en-es'] as const).map((dir) => (
+                      <button
+                        key={dir}
+                        type="button"
+                        onClick={() => setEsDirection(dir)}
+                        className={`va-radius-xs inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                          esDirection === dir
+                            ? 'va-btn-primary shadow-sm'
+                            : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-slate-100'
+                        }`}
+                      >
+                        <ArrowRightLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                        {dir === 'es-en' ? 'ES → EN' : 'EN → ES'}
+                      </button>
+                    ))}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setShowSplitter((s) => !s)}
+                    className="va-btn-primary inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <FileUp className="h-4 w-4" aria-hidden="true" />
+                    {showSplitter
+                      ? t(uiLang, 'Close CSV Splitter', 'CSV Ayırıcıyı Kapat')
+                      : t(uiLang, 'Upload Another CSV', 'Başka CSV Yükle')}
+                  </button>
+                </>
               ) : (
                 <div
                   role="group"
@@ -1269,19 +934,19 @@ export function LanguagesView({
             </div>
           </section>
 
-          {/* Spanish CSV A1–C2 Importer Drawer */}
+          {/* Spanish CSV level splitter drawer */}
           {activeTrack === 'spanish' && showSplitter && (
             <section className="va-card p-6 space-y-4">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <h2 className="font-display text-lg font-bold text-slate-900 dark:text-slate-100">
-                    {t(uiLang, 'Spanish Deck A1–C2 Importer', 'İspanyolca Deste A1–C2 Aktarıcı')}
+                    {t(uiLang, 'Spanish Deck A1–C2 Partitioner', 'İspanyolca Deste A1–C2 Ayırıcı')}
                   </h2>
                   <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
                     {t(
                       uiLang,
-                      'Upload a Spanish CSV (Level, Spanish, English, Type, Frequency rank, Source) to automatically extract el/la articles, merge any A0 into A1 and C3 into C2, and organize every word into 50-word thematic nodes.',
-                      '(Level, Spanish, English, Type, Frequency rank, Source) biçimindeki CSV dosyanızı seçin; el/la artikkelleri çıkarılır, A0→A1 ve C3→C2 birleştirilir ve kelimeler 50 kelimelik tematik düğümlere ayrılır.',
+                      'Upload a Spanish CSV (Level, Spanish, English, Type, Frequency rank, Source) to automatically extract el/la articles, gender, and sort entries into A1 through C2.',
+                      '(Level, Spanish, English, Type, Frequency rank, Source) biçimindeki CSV dosyanızı seçin; el/la artikkelleri ve A1–C2 seviye dağılımı otomatik oluşturulur.',
                     )}
                   </p>
                 </div>
@@ -1314,7 +979,7 @@ export function LanguagesView({
                 <span className="mt-2 text-sm font-semibold text-slate-900 dark:text-slate-100">
                   {pendingFilename
                     ? pendingFilename
-                    : t(uiLang, 'Select Spanish CSV to organize A1 → C2', 'A1 → C2 düzenlemek için İspanyolca CSV seçin')}
+                    : t(uiLang, 'Select Spanish CSV to split A1 → C2', 'A1 → C2 ayırmak için İspanyolca CSV seçin')}
                 </span>
                 <span className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                   {t(
@@ -1353,8 +1018,8 @@ export function LanguagesView({
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
-                    {SPANISH_LEVELS.map((lvl) => (
+                  <div className="grid grid-cols-4 gap-2 sm:grid-cols-8">
+                    {LEVELS.map((lvl) => (
                       <div
                         key={lvl}
                         className="va-subcard p-2.5 text-center"
@@ -1373,349 +1038,147 @@ export function LanguagesView({
             </section>
           )}
 
-          {/* SPANISH: ORDERED 50-WORD THEMATIC NODES GROUPED BY CEFR (A1–C2) */}
-          {activeTrack === 'spanish' ? (
-            <section ref={nodesSectionRef} className="space-y-6">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          {/* A1–C2 level progression grid */}
+          <section className="space-y-3">
+            <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+              <h2 className="font-display text-lg font-bold text-slate-900 dark:text-slate-100">
+                {t(uiLang, 'A1–C2 Level Decks', 'A1–C2 Seviye Desteleri')}
+              </h2>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {levelStats.map((stat) => {
+                const pct =
+                  stat.count > 0
+                    ? Math.min(100, Math.round((stat.studied / stat.count) * 100))
+                    : 0;
+                const isSelected = selectedLevel === stat.level;
+
+                return (
+                  <article
+                    key={stat.level}
+                    className={`va-card flex flex-col justify-between p-5 transition-colors ${
+                      isSelected ? 'va-selected-ring' : ''
+                    }`}
+                  >
+                    <div>
+                      <div className="flex items-baseline justify-between gap-2">
+                        <span className="font-mono text-xl font-extrabold text-slate-900 dark:text-slate-50">
+                          {stat.level}
+                        </span>
+                        <span className="font-mono text-xs font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
+                          {stat.count.toLocaleString()} {t(uiLang, 'words', 'kelime')}
+                        </span>
+                      </div>
+
+                      <p className="mt-1 text-xs font-medium text-slate-700 dark:text-slate-300">
+                        {LEVEL_DESCRIPTIONS[stat.level][uiLang].split('·')[1]?.trim()}
+                      </p>
+
+                      <div className="mt-3 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                        {activeTrack === 'spanish'
+                          ? `${stat.nounCount} ${t(uiLang, 'nouns', 'isim')} (${stat.elCount} el / ${stat.laCount} la) · ${stat.verbCount} ${t(uiLang, 'verbs', 'fiil')}`
+                          : `${stat.nounCount} ${t(uiLang, 'nouns', 'isim')} · ${stat.verbCount} ${t(uiLang, 'verbs', 'fiil')} · ${stat.adjCount} ${t(uiLang, 'adj', 'sıfat')}`}
+                      </div>
+
+                      {stat.minRank !== null && stat.maxRank !== null && (
+                        <div className="mt-1 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                          {t(uiLang, 'Freq rank', 'Frekans')}: #{stat.minRank}–#{stat.maxRank}
+                        </div>
+                      )}
+
+                      <div className="mt-3">
+                        <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400 tabular-nums">
+                          <span>{t(uiLang, 'Progress', 'İlerleme')}</span>
+                          <span>
+                            {stat.studied}/{stat.count} ({pct}%)
+                          </span>
+                        </div>
+                        <div className="va-inset mt-1.5 h-1.5 w-full overflow-hidden rounded-full">
+                          <div
+                            className="va-accent-bg h-full transition-all duration-200"
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="mt-4 flex items-center gap-2 border-t border-slate-200/60 pt-3 dark:border-slate-700/60">
+                      <button
+                        type="button"
+                        disabled={stat.count === 0}
+                        onClick={() => onStudyLanguageLevel(stat.level, currentDirection)}
+                        className="va-btn-primary inline-flex flex-1 items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold disabled:opacity-40 whitespace-nowrap cursor-pointer"
+                      >
+                        <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                        {t(uiLang, 'Study', 'Çalış')}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedLevel(stat.level);
+                          setPage(0);
+                        }}
+                        className="va-btn-secondary px-3 py-2 text-xs font-semibold whitespace-nowrap cursor-pointer"
+                      >
+                        {t(uiLang, 'Browse', 'İncele')}
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* Focused 25-Word Batches for Selected Level */}
+          {selectedLevel !== 'ALL' && levelBatches.length > 0 && (
+            <section className="va-card p-6 space-y-3">
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                  <h2 className="font-display text-xl font-bold text-slate-900 dark:text-slate-100">
-                    {t(uiLang, 'Spanish 50-Word Thematic Nodes (A1–C2)', 'İspanyolca 50 Kelimelik Tematik Düğümler (A1–C2)')}
-                  </h2>
-                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                  <h3 className="flex items-center gap-2 font-display text-base font-bold text-slate-900 dark:text-slate-100">
+                    <Layers className="h-4 w-4 va-accent-text" aria-hidden="true" />
+                    {selectedLevel} · {t(uiLang, '25-Word Practice Sets', '25 Kelimelik Çalışma Setleri')}
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
                     {t(
                       uiLang,
-                      'Ordered from A1 foundations to C2 mastery. All nodes are unlocked and playable anytime.',
-                      'A1 temelinden C2 uzmanlığına sıralı. Tüm düğümler açık ve dilediğiniz zaman oynanabilir.',
+                      'Study structured 25-word sets in sequence or save the level as a shareable deck for friends.',
+                      'Sıralı 25 kelimelik setlerle çalışın veya seviyeyi arkadaşlarla paylaşılabilir deste olarak kaydedin.',
                     )}
                   </p>
                 </div>
 
-                {/* CEFR Level Quick Filter */}
-                <div className="va-inset flex flex-wrap items-center gap-1 p-1 w-fit">
-                  {(['ALL', ...SPANISH_LEVELS] as const).map((lvl) => {
-                    const count =
-                      lvl === 'ALL' ? spanishNodes.length : spanishNodesByLevel[lvl].length;
-                    return (
-                      <button
-                        key={lvl}
-                        type="button"
-                        onClick={() => setNodeLevelFilter(lvl)}
-                        className={`va-radius-xs px-3 py-1.5 text-xs font-semibold transition-colors tabular-nums cursor-pointer ${
-                          nodeLevelFilter === lvl
-                            ? 'va-btn-primary shadow-sm'
-                            : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-slate-100'
-                        }`}
-                      >
-                        {lvl === 'ALL' ? t(uiLang, 'All A1–C2', 'Tümü A1–C2') : lvl}
-                        <span className="ml-1 opacity-75">({count})</span>
-                      </button>
-                    );
-                  })}
-                </div>
+                <button
+                  type="button"
+                  onClick={() => void handleSaveLevelDeck(selectedLevel)}
+                  className="va-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                  {t(uiLang, `Save ${selectedLevel} Deck`, `${selectedLevel} Destesini Kaydet`)}
+                </button>
               </div>
 
-              {/* Grouped CEFR Level Sections */}
-              <div className="space-y-8">
-                {SPANISH_LEVELS.filter(
-                  (lvl) => nodeLevelFilter === 'ALL' || nodeLevelFilter === lvl,
-                ).map((lvl) => {
-                  const nodesForLevel = spanishNodesByLevel[lvl];
-                  const stat = levelStats.find((s) => s.level === lvl);
-                  if (!stat && nodesForLevel.length === 0) return null;
-                  const levelCount = stat?.count ?? 0;
-                  const levelStudied = stat?.studied ?? 0;
-                  const levelPct =
-                    levelCount > 0 ? Math.min(100, Math.round((levelStudied / levelCount) * 100)) : 0;
-
-                  return (
-                    <div key={lvl} className="space-y-4">
-                      {/* Level Group Header */}
-                      <div className="va-card flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
-                        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                          <span className="va-accent-text font-mono text-2xl font-extrabold">
-                            {lvl}
-                          </span>
-                          <span className="font-display text-base font-bold text-slate-900 dark:text-slate-100">
-                            {LEVEL_DESCRIPTIONS[lvl][uiLang].split('·')[1]?.trim()}
-                          </span>
-                          <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-                            {nodesForLevel.length}{' '}
-                            {t(uiLang, nodesForLevel.length === 1 ? 'node' : 'nodes', 'düğüm')} ·{' '}
-                            {levelCount.toLocaleString()} {t(uiLang, 'words', 'kelime')} ·{' '}
-                            {levelStudied.toLocaleString()}/{levelCount.toLocaleString()} ({levelPct}%)
-                          </span>
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-2">
-                          <button
-                            type="button"
-                            disabled={levelCount === 0}
-                            onClick={() => onStudyLanguageLevel(lvl, esDirection)}
-                            className="va-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold disabled:opacity-40 cursor-pointer"
-                          >
-                            <Play className="h-3.5 w-3.5" aria-hidden="true" />
-                            {t(uiLang, `Study All ${lvl}`, `Tüm ${lvl} Çalış`)}
-                          </button>
-                          <button
-                            type="button"
-                            disabled={levelCount === 0}
-                            onClick={() => void handleSaveLevelDeck(lvl)}
-                            className="va-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold disabled:opacity-40 cursor-pointer"
-                          >
-                            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                            {t(uiLang, 'Save Deck', 'Desteyi Kaydet')}
-                          </button>
-                        </div>
-                      </div>
-
-                      {/* Ordered 50-Word Thematic Node Grid */}
-                      {nodesForLevel.length === 0 ? (
-                        <div className="va-inset p-6 text-center text-xs text-slate-500 dark:text-slate-400">
-                          {t(uiLang, `No ${lvl} words loaded yet.`, `Henüz ${lvl} kelimesi yüklenmedi.`)}
-                        </div>
-                      ) : (
-                        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                          {nodesForLevel.map((node) => {
-                            const prog = getNodeProgress(node, srsMap);
-                            const isCurrent = currentSpanishNode?.id === node.id;
-                            const isCompleted = prog.total > 0 && prog.studied >= prog.total;
-                            const nodeTitle = uiLang === 'tr' ? node.titleTr : node.titleEn;
-                            const nodeDesc = uiLang === 'tr' ? node.descriptionTr : node.descriptionEn;
-
-                            return (
-                              <article
-                                key={node.id}
-                                className={`va-card flex flex-col justify-between p-5 transition-all ${
-                                  isCurrent ? 'va-selected-ring' : ''
-                                }`}
-                              >
-                                <div>
-                                  <div className="flex items-center justify-between gap-2 text-xs">
-                                    <div className="flex items-center gap-2 font-mono font-bold">
-                                      <span className="va-accent-text">
-                                        {t(uiLang, 'NODE', 'DÜĞÜM')} {String(node.order).padStart(2, '0')}
-                                      </span>
-                                      <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
-                                      <span className="text-slate-600 dark:text-slate-300">
-                                        {node.cefrLevel}
-                                      </span>
-                                    </div>
-                                    <span className="font-mono text-xs font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
-                                      {node.entries.length} {t(uiLang, 'words', 'kelime')}
-                                    </span>
-                                  </div>
-
-                                  <div className="mt-2 flex items-start justify-between gap-2">
-                                    <h3 className="font-display text-base font-bold text-slate-900 dark:text-slate-50">
-                                      {nodeTitle}
-                                    </h3>
-                                    {isCompleted && (
-                                      <CheckCircle2
-                                        className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400"
-                                        aria-label={t(uiLang, 'Node completed', 'Düğüm tamamlandı')}
-                                      />
-                                    )}
-                                  </div>
-
-                                  <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                                    {nodeDesc}
-                                  </p>
-
-                                  {node.sampleWords.length > 0 && (
-                                    <p className="mt-2.5 truncate text-xs text-slate-500 dark:text-slate-400">
-                                      {node.sampleWords
-                                        .slice(0, 4)
-                                        .map((w) => (w.article ? `${w.article} ${w.word}` : w.word))
-                                        .join(' · ')}
-                                    </p>
-                                  )}
-
-                                  <div className="mt-3.5">
-                                    <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400 tabular-nums">
-                                      <span>
-                                        {isCurrent
-                                          ? t(uiLang, 'Currently active', 'Şu an aktif')
-                                          : t(uiLang, 'Progress', 'İlerleme')}
-                                      </span>
-                                      <span className="font-semibold text-slate-900 dark:text-slate-200">
-                                        {prog.studied}/{prog.total} ({prog.percent}%)
-                                      </span>
-                                    </div>
-                                    <div className="va-inset mt-1.5 h-2 w-full overflow-hidden rounded-full">
-                                      <div
-                                        className="va-accent-bg h-full transition-all duration-200"
-                                        style={{ width: `${prog.percent}%` }}
-                                      />
-                                    </div>
-                                  </div>
-                                </div>
-
-                                <div className="mt-4 flex items-center gap-2 border-t border-slate-200/60 pt-3 dark:border-slate-700/60">
-                                  <button
-                                    type="button"
-                                    onClick={() => handleStudySpanishNode(node)}
-                                    className="va-btn-primary inline-flex flex-1 items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold whitespace-nowrap cursor-pointer"
-                                  >
-                                    <Play className="h-3.5 w-3.5" aria-hidden="true" />
-                                    {isCurrent
-                                      ? t(uiLang, 'Continue Node', 'Düğüme Devam Et')
-                                      : t(uiLang, 'Study Node', 'Düğümü Çalış')}
-                                  </button>
-                                </div>
-                              </article>
-                            );
-                          })}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
+              <div className="flex flex-wrap gap-2 max-h-36 overflow-y-auto pt-1">
+                {levelBatches.slice(0, 48).map((batch) => (
+                  <button
+                    key={batch.index}
+                    type="button"
+                    onClick={() =>
+                      onStudyLanguageLevel(
+                        selectedLevel,
+                        currentDirection,
+                        batch.senseIds,
+                        `${activeTrack === 'english' ? 'English' : 'Spanish'} ${selectedLevel} · Set ${batch.index} (#${batch.start}–${batch.end})`,
+                      )
+                    }
+                    className="va-btn-secondary px-3 py-1.5 text-xs font-semibold tabular-nums cursor-pointer"
+                  >
+                    {t(uiLang, 'Set', 'Set')} {batch.index} ({batch.start}–{batch.end})
+                  </button>
+                ))}
               </div>
             </section>
-          ) : (
-            <>
-              {/* ENGLISH A0 - C3 Level Progression Grid */}
-              <section className="space-y-3">
-                <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-                  <h2 className="font-display text-lg font-bold text-slate-900 dark:text-slate-100">
-                    {t(uiLang, 'A0–C3 Level Decks', 'A0–C3 Seviye Desteleri')}
-                  </h2>
-                  <span className="text-xs text-slate-500 dark:text-slate-400">
-                    {t(
-                      uiLang,
-                      'A0 (Starter Essentials) and C3 (Scholarly & Rare) are custom VocabArena tiers',
-                      'A0 (Başlangıç Temelleri) ve C3 (Akademik & Nadir) özel VocabArena düzeyleridir',
-                    )}
-                  </span>
-                </div>
-
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                  {levelStats.map((stat) => {
-                    const pct =
-                      stat.count > 0
-                        ? Math.min(100, Math.round((stat.studied / stat.count) * 100))
-                        : 0;
-                    const isSelected = selectedLevel === stat.level;
-
-                    return (
-                      <article
-                        key={stat.level}
-                        className={`va-card flex flex-col justify-between p-5 transition-colors ${
-                          isSelected ? 'va-selected-ring' : ''
-                        }`}
-                      >
-                        <div>
-                          <div className="flex items-baseline justify-between gap-2">
-                            <span className="font-mono text-xl font-extrabold text-slate-900 dark:text-slate-50">
-                              {stat.level}
-                            </span>
-                            <span className="font-mono text-xs font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
-                              {stat.count.toLocaleString()} {t(uiLang, 'words', 'kelime')}
-                            </span>
-                          </div>
-
-                          <p className="mt-1 text-xs font-medium text-slate-700 dark:text-slate-300">
-                            {LEVEL_DESCRIPTIONS[stat.level][uiLang].split('·')[1]?.trim()}
-                          </p>
-
-                          <div className="mt-3 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-                            {`${stat.nounCount} ${t(uiLang, 'nouns', 'isim')} · ${stat.verbCount} ${t(uiLang, 'verbs', 'fiil')} · ${stat.adjCount} ${t(uiLang, 'adj', 'sıfat')}`}
-                          </div>
-
-                          <div className="mt-3">
-                            <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400 tabular-nums">
-                              <span>{t(uiLang, 'Progress', 'İlerleme')}</span>
-                              <span>
-                                {stat.studied}/{stat.count} ({pct}%)
-                              </span>
-                            </div>
-                            <div className="va-inset mt-1.5 h-1.5 w-full overflow-hidden rounded-full">
-                              <div
-                                className="va-accent-bg h-full transition-all duration-200"
-                                style={{ width: `${pct}%` }}
-                              />
-                            </div>
-                          </div>
-                        </div>
-
-                        <div className="mt-4 flex items-center gap-2 border-t border-slate-200/60 pt-3 dark:border-slate-700/60">
-                          <button
-                            type="button"
-                            disabled={stat.count === 0}
-                            onClick={() => onStudyLanguageLevel(stat.level, currentDirection)}
-                            className="va-btn-primary inline-flex flex-1 items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold disabled:opacity-40 whitespace-nowrap cursor-pointer"
-                          >
-                            <Play className="h-3.5 w-3.5" aria-hidden="true" />
-                            {t(uiLang, 'Study', 'Çalış')}
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setSelectedLevel(stat.level);
-                              setPage(0);
-                            }}
-                            className="va-btn-secondary px-3 py-2 text-xs font-semibold whitespace-nowrap cursor-pointer"
-                          >
-                            {t(uiLang, 'Browse', 'İncele')}
-                          </button>
-                        </div>
-                      </article>
-                    );
-                  })}
-                </div>
-              </section>
-
-              {/* Focused 25-Word Batches for Selected English Level */}
-              {selectedLevel !== 'ALL' && levelBatches.length > 0 && (
-                <section className="va-card p-6 space-y-3">
-                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                      <h3 className="flex items-center gap-2 font-display text-base font-bold text-slate-900 dark:text-slate-100">
-                        <Layers className="h-4 w-4 va-accent-text" aria-hidden="true" />
-                        {selectedLevel} · {t(uiLang, '25-Word Practice Sets', '25 Kelimelik Çalışma Setleri')}
-                      </h3>
-                      <p className="text-xs text-slate-500 dark:text-slate-400">
-                        {t(
-                          uiLang,
-                          'Study structured 25-word sets in sequence or save the level as a shareable deck for friends.',
-                          'Sıralı 25 kelimelik setlerle çalışın veya seviyeyi arkadaşlarla paylaşılabilir deste olarak kaydedin.',
-                        )}
-                      </p>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => void handleSaveLevelDeck(selectedLevel)}
-                      className="va-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
-                    >
-                      <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                      {t(uiLang, `Save ${selectedLevel} Deck`, `${selectedLevel} Destesini Kaydet`)}
-                    </button>
-                  </div>
-
-                  <div className="flex flex-wrap gap-2 max-h-36 overflow-y-auto pt-1">
-                    {levelBatches.slice(0, 48).map((batch) => (
-                      <button
-                        key={batch.index}
-                        type="button"
-                        onClick={() =>
-                          onStudyLanguageLevel(
-                            selectedLevel,
-                            currentDirection,
-                            batch.senseIds,
-                            `English ${selectedLevel} · Set ${batch.index} (#${batch.start}–${batch.end})`,
-                          )
-                        }
-                        className="va-btn-secondary px-3 py-1.5 text-xs font-semibold tabular-nums cursor-pointer"
-                      >
-                        {t(uiLang, 'Set', 'Set')} {batch.index} ({batch.start}–{batch.end})
-                      </button>
-                    ))}
-                  </div>
-                </section>
-              )}
-            </>
           )}
 
           {/* Lexicon Explorer */}
@@ -1810,7 +1273,7 @@ export function LanguagesView({
 
             {/* Level Segmented Selector */}
             <div className="va-inset flex flex-wrap items-center gap-1 p-1 w-fit">
-              {(['ALL', ...activeLevels] as const).map((lvl) => (
+              {(['ALL', ...LEVELS] as const).map((lvl) => (
                 <button
                   key={lvl}
                   type="button"

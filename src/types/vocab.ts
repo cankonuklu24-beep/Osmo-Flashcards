@@ -12,18 +12,20 @@ export type StudyDirection =
   | 'ja-en'
   | 'en-ja'
   | 'ja-tr'
-  | 'tr-ja';
-export type CefrLevel = 'A0' | 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2' | 'C3';
-export type FrenchLevel = 'A0' | 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
+  | 'tr-ja'
+  // Same-language decks: exam prep (TYT/AYT → tr-tr, SAT → en-en), definitions, facts
+  | 'tr-tr'
+  | 'en-en';
+export type CefrLevel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
+export type FrenchLevel = CefrLevel;
 export type JapaneseLevel =
-  | 'Beginner'
   | 'JLPT N5'
   | 'JLPT N4'
   | 'JLPT N3'
   | 'JLPT N2'
   | 'JLPT N1';
 export type VocabLevel = CefrLevel | JapaneseLevel | 'Unassigned';
-export type JapaneseEntryKind = 'vocab' | 'kanji';
+export type JapaneseEntryKind = 'vocab' | 'kanji' | 'radical';
 export type PartOfSpeech =
   | 'noun'
   | 'verb'
@@ -114,6 +116,8 @@ export interface RawVocabEntry {
   onyomi_note?: string;
   kunyomi_note?: string;
   stroke_count?: number | null;
+  /** Key of a picture saved in IndexedDB (see lib/imageStore.ts), shown on the card. */
+  image_ref?: string;
   school_grade?: string;
   jlpt_level?: JapaneseLevel | null;
   jlpt_raw_level?: string;
@@ -155,6 +159,7 @@ export interface StudyCard {
   onyomiNote?: string;
   kunyomiNote?: string;
   strokeCount?: number | null;
+  imageRef?: string;
 }
 
 export interface SpanishLevelSummary {
@@ -216,6 +221,10 @@ export interface VocabularyDeck {
   share_code: string;
   sense_ids: string[];
   created_at: string;
+  /** Small JPEG data URL (resized in the browser) shown as the deck cover. */
+  cover_image?: string | null;
+  /** Community publishing state: only "published" decks are visible to everyone. */
+  publish_status?: 'private' | 'pending' | 'published' | 'rejected';
 }
 
 export interface DailyStat {

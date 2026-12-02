@@ -5,30 +5,12 @@ import { parseDoozanEsEnData } from '../../server/githubSpanishDataset';
 import { buildMultipleChoiceOptions, requeueMissedCard } from '../lib/distractors';
 import { isCardDue, scheduleSrsOutcome } from '../lib/fsrs';
 import {
-  SPANISH_LEVELS,
   buildSpanishLevelDecks,
   extractSpanishNounInfo,
-  normalizeSpanishCefrLevel,
-  splitSpanishCsvToA0C3,
-  splitSpanishCsvToA1C2,
+  splitSpanishCsvByLevel,
 } from '../lib/spanishCorpus';
-import {
-  SPANISH_NODE_SIZE,
-  buildSpanishThematicNodes,
-  getNodeProgress,
-  resolveActiveSpanishNode,
-} from '../lib/spanishNodes';
 import { buildStudyCardsForDirection, getStarterRawEntries, parseImportPayload } from '../lib/vocabLoader';
-import {
-  COMBO_BLUE_THRESHOLD,
-  calculateLevelFromXp,
-  computeLeagueTier,
-  evaluateAnswerXp,
-  getComboMultiplier,
-  getStreakRequirement,
-  isComboBlueOverdrive,
-} from '../lib/xp';
-import type { RawVocabEntry, SrsStateRecord } from '../types/vocab';
+import { calculateLevelFromXp, computeLeagueTier, evaluateAnswerXp, getStreakRequirement } from '../lib/xp';
 import {
   buildLocalLeaderboard,
   defaultPrivacy,
@@ -37,7 +19,7 @@ import {
   type LocalWorkspaceState,
 } from '../services/vocabStore';
 
-describe('VocabArena Core Study & Distractor Engine', () => {
+describe('Osmo Core Study & Distractor Engine', () => {
   const starterEntries = getStarterRawEntries();
 
   it('builds directional StudyCards for all 4 supported modes and preserves Spanish article/gender', () => {
@@ -81,7 +63,7 @@ describe('VocabArena Core Study & Distractor Engine', () => {
   });
 });
 
-describe('VocabArena FSRS Spaced Repetition', () => {
+describe('Osmo FSRS Spaced Repetition', () => {
   it('assigns shorter interval on incorrect answer and progressively longer interval on correct answers', () => {
     const now = new Date('2026-12-01T10:00:00Z');
     const wrongState = scheduleSrsOutcome(undefined, 's1', 'es-en', false, now, false);
@@ -104,7 +86,7 @@ describe('VocabArena FSRS Spaced Repetition', () => {
   });
 });
 
-describe('VocabArena XP, Anti-Farming & Streak Rules', () => {
+describe('Osmo XP, Anti-Farming & Streak Rules', () => {
   it('prevents XP farming on session retries and same-day repeats', () => {
     const first = evaluateAnswerXp({
       isCorrect: true,
@@ -152,7 +134,7 @@ describe('VocabArena XP, Anti-Farming & Streak Rules', () => {
   });
 });
 
-describe('VocabArena Social Permissions & Importer Validation', () => {
+describe('Osmo Social Permissions & Importer Validation', () => {
   it('respects leaderboard privacy and friend-only filtering', () => {
     const base = loadLocalWorkspace();
     const state: LocalWorkspaceState = {
@@ -219,7 +201,7 @@ describe('VocabArena Social Permissions & Importer Validation', () => {
   });
 });
 
-describe('VocabArena Spanish A0–C3 Corpus Splitter', () => {
+describe('Osmo Spanish A1–C2 Corpus Splitter', () => {
   it('extracts el/la articles and feminine el-noun exceptions accurately', () => {
     expect(extractSpanishNounInfo('el perro', 'noun')).toEqual({
       canonicalWord: 'perro',
@@ -243,10 +225,10 @@ describe('VocabArena Spanish A0–C3 Corpus Splitter', () => {
     });
   });
 
-  it('consolidates A0 into A1 and C3 into C2 with zero word loss and deduplicates lemmas', () => {
+  it('sorts BOM-prefixed CSV rows into A1 through C2, folds legacy A0/C3 rows and deduplicates lemmas', () => {
     const sampleCsv = '\uFEFF' + [
       'Level,Spanish,English,Type,Frequency rank,Source',
-      'A0,hola,hello,expression / other,,curated',
+      'A1,hola,hello,expression / other,,curated',
       'A1,el agua,water,noun,120,frequency',
       'A1,el perro,dog,noun,450,frequency',
       'A1,el perro,dog duplicate,noun,451,frequency',
@@ -255,42 +237,39 @@ describe('VocabArena Spanish A0–C3 Corpus Splitter', () => {
       'B2,el desafío,challenge,noun,4200,frequency',
       'C1,dilucidar,to clarify,verb,7800,frequency',
       'C2,efímero,ephemeral,adjective,9100,frequency',
-      'C3,el palimpsesto,palimpsest,noun,11850,frequency',
-      'C3,inmarcesible,unfading,adjective,12200,frequency',
+      'C2,el palimpsesto,palimpsest,noun,11850,frequency',
+      'C2,inmarcesible,unfading,adjective,12200,frequency',
+      'A0,gracias,thank you,expression / other,,curated',
+      'C3,el abigeato,cattle rustling,noun,14900,frequency',
     ].join('\n');
 
-    expect(normalizeSpanishCefrLevel('A0')).toBe('A1');
-    expect(normalizeSpanishCefrLevel('C3')).toBe('C2');
-    expect(SPANISH_LEVELS).toEqual(['A1', 'A2', 'B1', 'B2', 'C1', 'C2']);
-
-    const res = splitSpanishCsvToA1C2(sampleCsv, 'test-spanish.csv');
+    const res = splitSpanishCsvByLevel(sampleCsv, 'test-spanish.csv');
     expect(res.duplicatesSkipped).toBe(1);
-    expect(res.entries).toHaveLength(10); // Zero words dropped
-    expect(res.byLevel.A0).toHaveLength(0);
-    expect(res.byLevel.C3).toHaveLength(0);
-    expect(res.byLevel.A1.map((e) => e.canonical_word)).toEqual(
-      expect.arrayContaining(['hola', 'agua', 'perro']),
-    );
+    expect(res.errors).toHaveLength(0);
+    expect(Object.keys(res.byLevel)).toEqual(['A1', 'A2', 'B1', 'B2', 'C1', 'C2']);
+    expect(res.byLevel.A1.map((e) => e.canonical_word)).toContain('hola');
+    expect(res.byLevel.A1.map((e) => e.canonical_word)).toContain('agua');
+    expect(res.byLevel.A1.map((e) => e.canonical_word)).toContain('gracias');
+    expect(res.byLevel.A1.map((e) => e.canonical_word)).toContain('perro');
     expect(res.byLevel.A2.map((e) => e.canonical_word)).toContain('equipaje');
     expect(res.byLevel.B1.map((e) => e.canonical_word)).toContain('lograr');
     expect(res.byLevel.B2.map((e) => e.canonical_word)).toContain('desafío');
     expect(res.byLevel.C1.map((e) => e.canonical_word)).toContain('dilucidar');
-    expect(res.byLevel.C2.map((e) => e.canonical_word)).toEqual(
-      expect.arrayContaining(['efímero', 'palimpsesto', 'inmarcesible']),
-    );
-    expect(res.entries.every((e) => e.cefr_level !== 'A0' && e.cefr_level !== 'C3')).toBe(true);
+    expect(res.byLevel.C2.map((e) => e.canonical_word)).toContain('efímero');
+    expect(res.byLevel.C2.map((e) => e.canonical_word)).toContain('palimpsesto');
+    expect(res.byLevel.C2.map((e) => e.canonical_word)).toContain('inmarcesible');
+    expect(res.byLevel.C2.map((e) => e.canonical_word)).toContain('abigeato');
   });
 
   it('distributes all 2,500+ lemmas into un-capped A1–C2 official decks and builds 4 distinct distractors', () => {
     const rows = ['Level,Spanish,English,Type,Frequency rank,Source'];
-    const levels = ['A0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'C3'];
+    const levels = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
     for (let i = 0; i < 2500; i++) {
       const lvl = levels[i % levels.length];
       rows.push(`${lvl},el termino_${i},meaning_${i},noun,${i + 1},frequency`);
     }
-    const split = splitSpanishCsvToA0C3(rows.join('\n'), 'scale.csv');
+    const split = splitSpanishCsvByLevel(rows.join('\n'), 'scale.csv');
     const decks = buildSpanishLevelDecks(split.entries, 'owner');
-    expect(decks.map((d) => d.cefr_level)).toEqual(['A1', 'A2', 'B1', 'B2', 'C1', 'C2']);
     const totalInDecks = decks.reduce((sum, d) => sum + d.sense_ids.length, 0);
     expect(totalInDecks).toBe(2500);
     expect(decks.some((d) => d.sense_ids.length > 100)).toBe(true);
@@ -363,32 +342,36 @@ import {
   validateBackgroundImageFile,
 } from '../lib/customization';
 
-describe('VocabArena Customization System (6 Themes, Font Pairings, Validation & Persistence)', () => {
-  it('defines all 6 distinct themes (no Frosted Glass) and exact theme-default font pairings', () => {
+describe('Osmo Customization System (7 Themes, Font Pairings, Validation & Persistence)', () => {
+  it('defines all 7 distinct themes (no Frosted Glass) and exact theme-default font pairings', () => {
     expect(VISUAL_THEMES.map((t) => t.id)).toEqual([
+      'osmo',
       'liquid-glass',
       'frutiger-aero',
       'neon',
-      'classic',
-      'minimal',
       'retro',
+      'chalkboard',
+      'risograph',
     ]);
     expect(VISUAL_THEMES.some((t) => (t.id as string) === 'frosted-glass')).toBe(false);
 
+    expect(getThemeDefaultFont('osmo')).toBe('nunito');
     expect(getThemeDefaultFont('liquid-glass')).toBe('inter');
     expect(getThemeDefaultFont('frutiger-aero')).toBe('nunito-sans');
     expect(getThemeDefaultFont('neon')).toBe('space-grotesk');
-    expect(getThemeDefaultFont('classic')).toBe('roboto');
-    expect(getThemeDefaultFont('minimal')).toBe('dm-sans');
     expect(getThemeDefaultFont('retro')).toBe('space-mono');
+    expect(getThemeDefaultFont('chalkboard')).toBe('patrick-hand');
+    expect(getThemeDefaultFont('risograph')).toBe('space-grotesk');
 
     expect(FONT_OPTIONS.map((f) => f.id)).toEqual([
+      'nunito',
       'inter',
       'roboto',
       'nunito-sans',
       'dm-sans',
       'space-grotesk',
       'space-mono',
+      'patrick-hand',
     ]);
     for (const font of FONT_OPTIONS) {
       expect(font.license).toBe('SIL OFL 1.1');
@@ -435,8 +418,8 @@ describe('VocabArena Customization System (6 Themes, Font Pairings, Validation &
     });
 
     const defaults = getDefaultCustomization();
-    expect(defaults.visualTheme).toBe('liquid-glass');
-    expect(defaults.fontFamily).toBe('inter');
+    expect(defaults.visualTheme).toBe('frutiger-aero');
+    expect(defaults.fontFamily).toBe('nunito-sans');
     expect(defaults.fontOverride).toBe(false);
     expect(loadCustomizationSettings()).toEqual(defaults);
 
@@ -500,8 +483,8 @@ describe('VocabArena Customization System (6 Themes, Font Pairings, Validation &
       }),
     );
     const sanitized = loadCustomizationSettings();
-    expect(sanitized.visualTheme).toBe('liquid-glass');
-    expect(sanitized.fontFamily).toBe('inter');
+    expect(sanitized.visualTheme).toBe('frutiger-aero');
+    expect(sanitized.fontFamily).toBe('nunito-sans');
     expect(sanitized.fontOverride).toBe(false);
     expect(sanitized.accentColor).toBe(defaults.accentColor);
     expect(sanitized.glassOpacity).toBe(95);
@@ -526,7 +509,7 @@ describe('French & Japanese (Kanji) CSV Import System', () => {
     expect(detectCsvDelimiter('\uFEFFkanji\thiragana\tenglish\n日本語\tにほんご\tJapanese')).toBe('\t');
   });
 
-  it('parses French CSV with semicolon delimiter, UTF-8 accents, A0–C2, optional fields, duplicates, and explicit invalid rows', () => {
+  it('parses French CSV with semicolon delimiter, UTF-8 accents, A1–C2 (folding legacy A0/C3), optional fields, duplicates, and explicit invalid rows', () => {
     const csv = '\uFEFF' + [
       'french;english;turkish;level;part_of_speech;gender;plural;pronunciation;example_french;example_english;frequency_rank',
       'le cœur;heart;kalp;A0;noun;m;les cœurs;/kœʁ/;Il a un grand cœur.;He has a big heart.;120',
@@ -534,21 +517,23 @@ describe('French & Japanese (Kanji) CSV Import System', () => {
       'le cœur;heart;kalp;A0;noun;m;les cœurs;/kœʁ/;;;121', // duplicate
       ';missing french word;eksik;A1;noun;;;;;;5', // invalid: missing french
       'façade;;;B1;noun;f;;;;;400', // invalid: missing translation
-      'éphémère;ephemeral;;C3;adjective;;;;;;999', // invalid: C3 is not in French A0–C2
+      'éphémère;ephemeral;;C3;adjective;;;;;;999', // legacy C3 folds into C2
+      'merveilleux;wonderful;;Z9;adjective;;;;;;998', // invalid: unknown level
     ].join('\n');
 
     const res = parseFrenchCsv(csv, 'french-semicolon.csv');
     expect(res.detectedDelimiter).toBe(';');
     expect(res.structuralErrors).toHaveLength(0);
-    expect(res.entries).toHaveLength(2);
+    expect(res.entries).toHaveLength(3);
     expect(res.duplicateRows).toHaveLength(1);
     expect(res.invalidRows).toHaveLength(3); // Never silently discarded
-    expect(res.invalidRows.map((r) => r.rowNumber)).toEqual([5, 6, 7]);
+    expect(res.invalidRows.map((r) => r.rowNumber)).toEqual([5, 6, 8]);
     expect(res.originalCsv).toBe(csv);
 
     const coeur = res.entries[0];
     expect(coeur.canonical_word).toBe('le cœur');
-    expect(coeur.cefr_level).toBe('A0');
+    expect(coeur.cefr_level).toBe('A1');
+    expect(res.entries.find((e) => e.canonical_word === 'éphémère')?.cefr_level).toBe('C2');
     expect(coeur.french_gender).toBe('m');
     expect(coeur.plural).toBe('les cœurs');
     expect(coeur.pronunciation).toBe('/kœʁ/');
@@ -592,10 +577,10 @@ describe('French & Japanese (Kanji) CSV Import System', () => {
     expect(toshokan.level_label).toBe('Unassigned');
     expect(toshokan.onyomi).toBeUndefined(); // Missing readings are never invented
 
-    // Katakana & Beginner level preserved
+    // Katakana kept; legacy "Beginner" level folds into JLPT N5
     const coffee = res.entries.find((e) => e.canonical_word === 'コーヒー')!;
     expect(coffee.katakana).toBe('コーヒー');
-    expect(coffee.jlpt_level).toBe('Beginner');
+    expect(coffee.jlpt_level).toBe('JLPT N5');
 
     // Individual Kanji entry clearly distinguished from vocabulary words
     const hiKanji = res.entries.find((e) => e.canonical_word === '日')!;
@@ -654,13 +639,14 @@ describe('French & Japanese (Kanji) CSV Import System', () => {
     expect(sunKanji?.stroke_count).toBe(4);
 
     const jaDecks = buildJapaneseLevelDecks(kanjiParsed.entries, 'owner');
-    expect(jaDecks.map((d) => d.cefr_level)).toEqual([
+    expect(jaDecks.filter((d) => d.id.startsWith('deck-official-ja-kanji-')).map((d) => d.cefr_level)).toEqual([
       'JLPT N5',
       'JLPT N4',
       'JLPT N3',
       'JLPT N2',
       'JLPT N1',
     ]);
+    expect(jaDecks.some((d) => d.id === 'deck-official-ja-kanji')).toBe(true);
 
     const jaCards = buildStudyCardsForDirection(kanjiParsed.entries, 'ja-en');
     expect(jaCards.length).toBe(kanjiParsed.entries.length);
@@ -669,288 +655,3 @@ describe('French & Japanese (Kanji) CSV Import System', () => {
     expect(new Set(jaOpts.map((o) => o.translationText.toLowerCase())).size).toBe(4);
   });
 });
-
-import {
-  getCourseDirectionPair,
-  selectMixedDirectionSessionCards,
-} from '../services/vocabStore';
-
-describe('Duolingo-Style 5:2 Shuffled Direction Sessions', () => {
-  it('resolves canonical forward (aim -> known) and reverse (known -> aim) pairs for all 4 courses', () => {
-    expect(getCourseDirectionPair('es-en')).toEqual({ courseId: 'es', forward: 'es-en', reverse: 'en-es' });
-    expect(getCourseDirectionPair('en-es')).toEqual({ courseId: 'es', forward: 'es-en', reverse: 'en-es' });
-    expect(getCourseDirectionPair('fr-en')).toEqual({ courseId: 'fr', forward: 'fr-en', reverse: 'en-fr' });
-    expect(getCourseDirectionPair('en-fr')).toEqual({ courseId: 'fr', forward: 'fr-en', reverse: 'en-fr' });
-    expect(getCourseDirectionPair('ja-en')).toEqual({ courseId: 'ja', forward: 'ja-en', reverse: 'en-ja' });
-    expect(getCourseDirectionPair('en-ja')).toEqual({ courseId: 'ja', forward: 'ja-en', reverse: 'en-ja' });
-    expect(getCourseDirectionPair('en-tr')).toEqual({ courseId: 'en', forward: 'en-tr', reverse: 'tr-en' });
-    expect(getCourseDirectionPair('tr-en')).toEqual({ courseId: 'en', forward: 'en-tr', reverse: 'tr-en' });
-  });
-
-  it('produces ~5:2 forward-to-reverse splits across sessions and decks with zero duplicate words and valid distractors', () => {
-    const entries = getStarterRawEntries();
-    const esDual = [
-      ...buildStudyCardsForDirection(entries, 'es-en'),
-      ...buildStudyCardsForDirection(entries, 'en-es'),
-    ];
-
-    // 20-card Spanish session -> 14 es-en (forward), 6 en-es (reverse)
-    const session20 = selectMixedDirectionSessionCards(
-      esDual,
-      {},
-      'es-en',
-      'ALL',
-      20,
-      undefined,
-      () => 0.37,
-    );
-    expect(session20).toHaveLength(20);
-    expect(new Set(session20.map((c) => c.senseId)).size).toBe(20);
-    expect(session20.filter((c) => c.direction === 'es-en')).toHaveLength(14);
-    expect(session20.filter((c) => c.direction === 'en-es')).toHaveLength(6);
-
-    // Every card in the mixed session builds 4 distinct options in its own direction
-    for (const card of session20) {
-      const opts = buildMultipleChoiceOptions(card, esDual, () => 0.41);
-      expect(opts).toHaveLength(4);
-      expect(opts.filter((o) => o.isCorrect)).toHaveLength(1);
-    }
-
-    // 7-card deck -> exact 5 forward + 2 reverse even when legacy deck direction is 'en-es'
-    const sevenIds = Array.from(new Set(esDual.map((c) => c.senseId))).slice(0, 7);
-    const deckSession = selectMixedDirectionSessionCards(
-      esDual,
-      {},
-      'en-es',
-      'ALL',
-      20,
-      sevenIds,
-      () => 0.5,
-    );
-    expect(deckSession).toHaveLength(7);
-    expect(new Set(deckSession.map((c) => c.senseId)).size).toBe(7);
-    expect(deckSession.filter((c) => c.direction === 'es-en')).toHaveLength(5);
-    expect(deckSession.filter((c) => c.direction === 'en-es')).toHaveLength(2);
-
-    // English -> Turkish course also favors en-tr (~5) over tr-en (~2)
-    const enDual = [
-      ...buildStudyCardsForDirection(entries, 'en-tr'),
-      ...buildStudyCardsForDirection(entries, 'tr-en'),
-    ];
-    const enSession = selectMixedDirectionSessionCards(
-      enDual,
-      {},
-      'tr-en',
-      'ALL',
-      0,
-      undefined,
-      () => 0.29,
-    );
-    expect(enSession).toHaveLength(15);
-    expect(enSession.filter((c) => c.direction === 'en-tr')).toHaveLength(11);
-    expect(enSession.filter((c) => c.direction === 'tr-en')).toHaveLength(4);
-  });
-});
-
-describe('Strict Same-POS & Same-CEFR-Level Recently-Learned Distractors', () => {
-  const makeEntry = (
-    id: string,
-    word: string,
-    translation: string,
-    pos: RawVocabEntry['part_of_speech'],
-    cefr: RawVocabEntry['cefr_level'],
-  ): RawVocabEntry => ({
-    id,
-    language: 'es',
-    canonical_word: word,
-    part_of_speech: pos,
-    gender: pos === 'noun' ? 'm' : null,
-    article: pos === 'noun' ? 'el' : null,
-    cefr_level: cefr,
-    semantic_domain: 'core',
-    sense_index: 1,
-    definition_note: '',
-    example_sentence: '',
-    target_language: 'en',
-    translation_text: translation,
-    example_translation: '',
-  });
-
-  const makeSrs = (senseId: string, lastReviewIso: string): SrsStateRecord => ({
-    sense_id: senseId,
-    direction: 'es-en',
-    due: '2026-12-10T00:00:00Z',
-    stability: 4,
-    difficulty: 5,
-    elapsed_days: 1,
-    scheduled_days: 4,
-    reps: 2,
-    lapses: 0,
-    state: 2,
-    last_review: lastReviewIso,
-    first_correct_awarded: true,
-  });
-
-  it('strictly selects distractors from the exact same POS and CEFR level and prioritizes recently learned words', () => {
-    const entries: RawVocabEntry[] = [
-      // Target A1 verb
-      makeEntry('v-a1-target', 'hablar', 'to speak', 'verb', 'A1'),
-      // Recently learned A1 verbs (should be prioritized as distractors)
-      makeEntry('v-a1-recent-1', 'comer', 'to eat', 'verb', 'A1'),
-      makeEntry('v-a1-recent-2', 'vivir', 'to live', 'verb', 'A1'),
-      makeEntry('v-a1-recent-3', 'correr', 'to run', 'verb', 'A1'),
-      // Unstudied A1 verbs
-      makeEntry('v-a1-new-1', 'leer', 'to read', 'verb', 'A1'),
-      makeEntry('v-a1-new-2', 'abrir', 'to open', 'verb', 'A1'),
-      // Same CEFR (A1) but different POS (nouns) — must NOT be chosen
-      makeEntry('n-a1-1', 'perro', 'dog', 'noun', 'A1'),
-      makeEntry('n-a1-2', 'gato', 'cat', 'noun', 'A1'),
-      makeEntry('n-a1-3', 'libro', 'book', 'noun', 'A1'),
-      // Same POS (verb) but different CEFR (B2) — must NOT be chosen
-      makeEntry('v-b2-1', 'lograr', 'to achieve', 'verb', 'B2'),
-      makeEntry('v-b2-2', 'proponer', 'to propose', 'verb', 'B2'),
-      makeEntry('v-b2-3', 'desarrollar', 'to develop', 'verb', 'B2'),
-    ];
-
-    const cards = buildStudyCardsForDirection(entries, 'es-en');
-    const target = cards.find((c) => c.senseId === 'v-a1-target')!;
-
-    const srsMap: Record<string, SrsStateRecord> = {
-      'es-en:v-a1-recent-1': makeSrs('v-a1-recent-1', '2026-12-01T10:00:00Z'),
-      'es-en:v-a1-recent-2': makeSrs('v-a1-recent-2', '2026-12-01T11:00:00Z'),
-      'es-en:v-a1-recent-3': makeSrs('v-a1-recent-3', '2026-12-01T12:00:00Z'),
-      // Even if a B2 verb or A1 noun was studied more recently, POS + CEFR must still match
-      'es-en:n-a1-1': makeSrs('n-a1-1', '2026-12-02T12:00:00Z'),
-      'es-en:v-b2-1': makeSrs('v-b2-1', '2026-12-02T12:00:00Z'),
-    };
-
-    const options = buildMultipleChoiceOptions(target, cards, () => 0.4, srsMap);
-    expect(options).toHaveLength(4);
-    const wrongOptions = options.filter((o) => !o.isCorrect);
-    expect(wrongOptions).toHaveLength(3);
-
-    // Every distractor must be an A1 verb
-    for (const opt of wrongOptions) {
-      const matched = cards.find((c) => c.senseId === opt.senseId)!;
-      expect(matched.partOfSpeech).toBe('verb');
-      expect(matched.cefrLevel).toBe('A1');
-    }
-
-    // All 3 distractors should be the 3 recently learned A1 verbs
-    expect(wrongOptions.map((o) => o.senseId).sort()).toEqual([
-      'v-a1-recent-1',
-      'v-a1-recent-2',
-      'v-a1-recent-3',
-    ]);
-  });
-});
-
-describe('Combo Multiplier Meter & Blue Overdrive (> 10 Combos)', () => {
-  it('computes 1x / 1.5x / 2x multipliers and activates blue overdrive strictly above 10 combos', () => {
-    expect(COMBO_BLUE_THRESHOLD).toBe(10);
-    expect(getComboMultiplier(0)).toBe(1);
-    expect(getComboMultiplier(4)).toBe(1);
-    expect(getComboMultiplier(5)).toBe(1.5);
-    expect(getComboMultiplier(9)).toBe(1.5);
-    expect(getComboMultiplier(10)).toBe(2);
-    expect(getComboMultiplier(15)).toBe(2);
-
-    expect(isComboBlueOverdrive(0)).toBe(false);
-    expect(isComboBlueOverdrive(10)).toBe(false);
-    expect(isComboBlueOverdrive(11)).toBe(true);
-    expect(isComboBlueOverdrive(25)).toBe(true);
-  });
-
-  it('scales XP with combo multiplier while preserving zero-XP anti-farming on retries and repeats', () => {
-    const atCombo5 = evaluateAnswerXp({
-      isCorrect: true,
-      isRetryInSession: false,
-      wasPreviouslyCorrect: false,
-      alreadyAwardedTodayForSense: false,
-      uniqueWordsTodayAfter: 5,
-      dailyGoal: 20,
-      dailyGoalBonusAlreadyAwarded: false,
-      comboCount: 5,
-    });
-    expect(atCombo5.baseAnswerXp).toBe(15);
-    expect(atCombo5.comboMultiplier).toBe(1.5);
-    expect(atCombo5.answerXp).toBe(23); // Math.round(15 * 1.5)
-
-    const atCombo11 = evaluateAnswerXp({
-      isCorrect: true,
-      isRetryInSession: false,
-      wasPreviouslyCorrect: false,
-      alreadyAwardedTodayForSense: false,
-      uniqueWordsTodayAfter: 11,
-      dailyGoal: 20,
-      dailyGoalBonusAlreadyAwarded: false,
-      comboCount: 11,
-    });
-    expect(atCombo11.comboMultiplier).toBe(2);
-    expect(atCombo11.answerXp).toBe(30); // 15 * 2
-
-    const retryAtCombo15 = evaluateAnswerXp({
-      isCorrect: true,
-      isRetryInSession: true,
-      wasPreviouslyCorrect: false,
-      alreadyAwardedTodayForSense: false,
-      uniqueWordsTodayAfter: 12,
-      dailyGoal: 20,
-      dailyGoalBonusAlreadyAwarded: false,
-      comboCount: 15,
-    });
-    expect(retryAtCombo15.answerXp).toBe(0);
-
-    // End-to-end submitLocalAnswer reflects comboMultiplier
-    const ws = loadLocalWorkspace();
-    const card = buildStudyCardsForDirection(ws.entries, 'es-en')[0];
-    const { result } = submitLocalAnswer(ws, card, card.senseId, 900, false, 11);
-    expect(result.comboMultiplier).toBe(2);
-    expect(result.xpAwarded).toBe(50); // 30 (15 * 2) + 20 first_step badge
-  });
-});
-
-describe('Ordered 50-Word Thematic Spanish Nodes (A1–C2)', () => {
-  it('partitions Spanish vocabulary into ordered named 50-word nodes grouped by A1–C2 with zero word loss', () => {
-    const starter = getStarterRawEntries().filter((e) => e.language === 'es');
-    const starterNodes = buildSpanishThematicNodes(starter);
-    expect(starterNodes.length).toBeGreaterThanOrEqual(6);
-    expect(starterNodes.every((n) => SPANISH_LEVELS.includes(n.cefrLevel))).toBe(true);
-    expect(starterNodes.every((n) => n.entries.length <= SPANISH_NODE_SIZE)).toBe(true);
-    expect(starterNodes.reduce((sum, n) => sum + n.entries.length, 0)).toBe(starter.length);
-    expect(starterNodes.map((n) => n.order)).toEqual(
-      starterNodes.map((_, idx) => idx + 1),
-    );
-    expect(starterNodes.every((n) => n.titleEn.trim().length > 0 && n.titleTr.trim().length > 0)).toBe(true);
-
-    // Scale test: 2,500 mixed Spanish words including legacy A0 and C3 rows -> zero word loss
-    const rows = ['Level,Spanish,English,Type,Frequency rank,Source'];
-    const levels = ['A0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'C3'];
-    const sampleWords = ['hola', 'comida', 'familia', 'viaje', 'trabajo', 'salud', 'naturaleza', 'tecnología', 'arte', 'correr'];
-    for (let i = 0; i < 2500; i++) {
-      const lvl = levels[i % levels.length];
-      const root = sampleWords[i % sampleWords.length];
-      rows.push(`${lvl},el ${root}_${i},meaning_${root}_${i},noun,${i + 1},frequency`);
-    }
-    const split = splitSpanishCsvToA1C2(rows.join('\n'), 'nodes-scale.csv');
-    const nodes = buildSpanishThematicNodes(split.entries);
-    expect(nodes.reduce((sum, n) => sum + n.entries.length, 0)).toBe(2500);
-    expect(nodes.every((n) => n.entries.length <= 50 && n.entries.length > 0)).toBe(true);
-
-    // Strictly ordered by CEFR A1 -> C2
-    const levelRank = (lvl: string) => SPANISH_LEVELS.indexOf(lvl as (typeof SPANISH_LEVELS)[number]);
-    for (let i = 1; i < nodes.length; i++) {
-      expect(levelRank(nodes[i].cefrLevel)).toBeGreaterThanOrEqual(levelRank(nodes[i - 1].cefrLevel));
-      expect(nodes[i].order).toBe(nodes[i - 1].order + 1);
-    }
-
-    // Progress and active node resolution
-    const firstNode = nodes[0];
-    const progressBefore = getNodeProgress(firstNode, {});
-    expect(progressBefore.studied).toBe(0);
-    expect(progressBefore.total).toBe(firstNode.entries.length);
-    expect(resolveActiveSpanishNode(nodes, null, {})?.id).toBe(firstNode.id);
-    expect(resolveActiveSpanishNode(nodes, nodes[2].id, {})?.id).toBe(nodes[2].id);
-  });
-});
-

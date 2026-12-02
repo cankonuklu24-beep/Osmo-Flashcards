@@ -1,20 +1,23 @@
 import type { ThemeMode } from '../types/vocab';
 
 export type VisualThemeId =
+  | 'osmo'
   | 'liquid-glass'
   | 'frutiger-aero'
   | 'neon'
-  | 'classic'
-  | 'minimal'
-  | 'retro';
+  | 'retro'
+  | 'chalkboard'
+  | 'risograph';
 
 export type FontFamilyId =
+  | 'nunito'
   | 'inter'
   | 'roboto'
   | 'nunito-sans'
   | 'dm-sans'
   | 'space-grotesk'
-  | 'space-mono';
+  | 'space-mono'
+  | 'patrick-hand';
 
 export type BackgroundPresetId =
   | 'theme-default'
@@ -101,15 +104,32 @@ export const ALLOWED_IMAGE_MIME_TYPES = new Set([
 
 export const VISUAL_THEMES: ThemeMeta[] = [
   {
+    id: 'osmo',
+    nameEn: 'Osmo',
+    nameTr: 'Osmo',
+    taglineEn: 'Chunky · Playful · Default',
+    taglineTr: 'Tombul · Eğlenceli · Varsayılan',
+    descriptionEn:
+      'Thick outlines, buttons that press down, rounded bold type. Light mode is bright, dark mode is soft charcoal.',
+    descriptionTr:
+      'Kalın çizgiler, basılınca içe çöken düğmeler, yuvarlak kalın yazı. Açık mod parlak, koyu mod yumuşak kömür grisi.',
+    defaultFont: 'nunito',
+    defaultAccent: '#F2552C',
+    defaultRadius: 16,
+    supportsGlass: false,
+    supportsGlow: false,
+    supportsRadiusControl: true,
+  },
+  {
     id: 'liquid-glass',
     nameEn: 'Liquid Glass',
     nameTr: 'Sıvı Cam (Liquid Glass)',
-    taglineEn: 'Translucent · Specular · Layered Depth',
-    taglineTr: 'Yarı Saydam · Işıltılı · Katmanlı Derinlik',
+    taglineEn: 'Real glass · Everything see-through',
+    taglineTr: 'Gerçek cam · Her şey saydam',
     descriptionEn:
-      'Translucent layered glass surfaces with smooth backdrop blur, specular rim light, and subtle prism gradients.',
+      'Every surface is a pane of frosted glass with bright edges over a colourful backdrop: menus, buttons, cards and answers.',
     descriptionTr:
-      'Akıcı bulanıklık, ışıltılı kenar yansımaları ve prizma geçişleri sunan katmanlı yarı saydam cam yüzeyler.',
+      'Menüler, düğmeler, kartlar ve cevaplar dahil her yüzey, renkli bir arka plan üstünde parlak kenarlı buzlu cam.',
     defaultFont: 'inter',
     defaultAccent: '#059669',
     defaultRadius: 16,
@@ -152,40 +172,6 @@ export const VISUAL_THEMES: ThemeMeta[] = [
     supportsRadiusControl: true,
   },
   {
-    id: 'classic',
-    nameEn: 'Classic',
-    nameTr: 'Klasik (Classic)',
-    taglineEn: 'Warm Neutral · Refined · Timeless',
-    taglineTr: 'Sıcak Nötr · Dengeli · Zamansız',
-    descriptionEn:
-      'Timeless editorial proportions with warm neutral stationery tones, refined hairline borders, and restrained shadows.',
-    descriptionTr:
-      'Sıcak nötr kağıt tonları, zarif ince çerçeveler ve ölçülü gölgelerle dengeli, klasik çalışma arayüzü.',
-    defaultFont: 'roboto',
-    defaultAccent: '#1e40af',
-    defaultRadius: 8,
-    supportsGlass: false,
-    supportsGlow: false,
-    supportsRadiusControl: true,
-  },
-  {
-    id: 'minimal',
-    nameEn: 'Minimal',
-    nameTr: 'Minimal',
-    taglineEn: 'Uncluttered · Geometric · Pure Focus',
-    taglineTr: 'Yalın · Geometrik · Tam Odak',
-    descriptionEn:
-      'Extremely clean, distraction-free geometry with generous whitespace, quiet neutral tones, and razor-sharp contrast.',
-    descriptionTr:
-      'Gereksiz süslemelerden arındırılmış, bol boşluklu, yalın geometrik yapı ve yüksek okunabilirlik.',
-    defaultFont: 'dm-sans',
-    defaultAccent: '#3f3f46',
-    defaultRadius: 6,
-    supportsGlass: false,
-    supportsGlow: false,
-    supportsRadiusControl: true,
-  },
-  {
     id: 'retro',
     nameEn: 'Retro',
     nameTr: 'Retro',
@@ -202,9 +188,49 @@ export const VISUAL_THEMES: ThemeMeta[] = [
     supportsGlow: false,
     supportsRadiusControl: false,
   },
+  {
+    id: 'chalkboard',
+    nameEn: 'Chalkboard',
+    nameTr: 'Kara Tahta',
+    taglineEn: 'Classroom · Hand-lettered · Always dark',
+    taglineTr: 'Sınıf · El yazısı · Hep koyu',
+    descriptionEn: 'A green school board with chalk-white writing, dusty edges and a yellow chalk accent.',
+    descriptionTr: 'Tebeşir beyazı yazılı yeşil okul tahtası, tozlu kenarlar ve sarı tebeşir vurgusu.',
+    defaultFont: 'patrick-hand',
+    defaultAccent: '#F4D35E',
+    defaultRadius: 6,
+    supportsGlass: false,
+    supportsGlow: false,
+    supportsRadiusControl: true,
+  },
+  {
+    id: 'risograph',
+    nameEn: 'Risograph',
+    nameTr: 'Risograf',
+    taglineEn: 'Zine print · Pink & blue ink · Grainy',
+    taglineTr: 'Fanzin baskı · Pembe & mavi mürekkep · Grenli',
+    descriptionEn: 'Two-colour print on rough paper, with the slightly off-register look of a hand-run printer.',
+    descriptionTr: 'Pürüzlü kağıda iki renkli baskı; elle basılmış gibi hafif kaymış renkler.',
+    defaultFont: 'space-grotesk',
+    defaultAccent: '#FF48B0',
+    defaultRadius: 4,
+    supportsGlass: false,
+    supportsGlow: false,
+    supportsRadiusControl: true,
+  },
 ];
 
 export const FONT_OPTIONS: FontMeta[] = [
+  {
+    id: 'nunito',
+    name: 'Nunito',
+    cssFamily: "'Nunito', 'Nunito Sans', system-ui, -apple-system, sans-serif",
+    displayCssFamily: "'Nunito', 'Nunito Sans', system-ui, -apple-system, sans-serif",
+    weightsLabel: '400 · 600 · 700 · 800 · 900',
+    license: 'SIL OFL 1.1',
+    descriptionEn: 'Round, friendly and easy to read at a glance.',
+    descriptionTr: 'Yuvarlak, samimi ve bir bakışta okunaklı.',
+  },
   {
     id: 'inter',
     name: 'Inter',
@@ -266,9 +292,22 @@ export const FONT_OPTIONS: FontMeta[] = [
     descriptionEn: 'Retro monospace aesthetic with sharp editorial grids.',
     descriptionTr: 'Keskin ızgara hissi veren retro eş aralıklı yazı tipi.',
   },
+  {
+    id: 'patrick-hand',
+    name: 'Patrick Hand',
+    cssFamily: "'Patrick Hand', 'Comic Neue', system-ui, sans-serif",
+    displayCssFamily: "'Patrick Hand', 'Comic Neue', system-ui, sans-serif",
+    weightsLabel: '400',
+    license: 'SIL OFL 1.1',
+    descriptionEn: 'Neat handwriting, like chalk on a board.',
+    descriptionTr: 'Tahtadaki tebeşir gibi düzgün el yazısı.',
+  },
 ];
 
 export const ACCENT_SWATCHES: AccentSwatch[] = [
+  { nameEn: 'Osmo Coral', nameTr: 'Osmo Mercanı', hex: '#F2552C' },
+  { nameEn: 'Grape', nameTr: 'Üzüm', hex: '#8E5CF7' },
+  { nameEn: 'Lime', nameTr: 'Misket', hex: '#4CB71A' },
   { nameEn: 'Emerald', nameTr: 'Zümrüt', hex: '#059669' },
   { nameEn: 'Aero Sky', nameTr: 'Aero Gök', hex: '#0284c7' },
   { nameEn: 'Cyber Violet', nameTr: 'Siber Mor', hex: '#7c3aed' },
@@ -359,7 +398,8 @@ export function detectSystemReducedMotion(): boolean {
 }
 
 export function getDefaultCustomization(): CustomizationSettings {
-  const defaultTheme = VISUAL_THEMES[0];
+  // Default look: Frutiger Aero in light mode (see ThemeContext)
+  const defaultTheme = VISUAL_THEMES.find((theme) => theme.id === 'frutiger-aero') ?? VISUAL_THEMES[0];
   return {
     visualTheme: defaultTheme.id,
     fontFamily: defaultTheme.defaultFont,
@@ -464,20 +504,23 @@ export function loadCustomizationSettings(): CustomizationSettings {
     const parsed = JSON.parse(raw) as Partial<CustomizationSettings>;
 
     const validThemes = new Set<VisualThemeId>([
+      'osmo',
       'liquid-glass',
       'frutiger-aero',
       'neon',
-      'classic',
-      'minimal',
       'retro',
+      'chalkboard',
+      'risograph',
     ]);
     const validFonts = new Set<FontFamilyId>([
+      'nunito',
       'inter',
       'roboto',
       'nunito-sans',
       'dm-sans',
       'space-grotesk',
       'space-mono',
+      'patrick-hand',
     ]);
     const validPresets = new Set<BackgroundPresetId>([
       'theme-default',
@@ -551,7 +594,13 @@ export function applyCustomizationToDom(
   const effectiveAnimations = settings.animationsEnabled && !systemReducedMotion;
 
   if (colorMode) {
-    root.classList.toggle('dark', colorMode === 'dark');
+    // Chalkboard and Neon are always dark, whatever the light/dark switch says
+  root.classList.toggle(
+      'dark',
+      colorMode === 'dark' ||
+        settings.visualTheme === 'chalkboard' ||
+        settings.visualTheme === 'neon',
+    );
   }
 
   root.setAttribute('data-va-theme', settings.visualTheme);

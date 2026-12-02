@@ -6,6 +6,8 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
+    // GitHub Pages serves the site from /<repo-name>/, set by the deploy workflow
+    base: process.env.VITE_BASE || '/',
     plugins: [
       react(),
       tailwindcss(),

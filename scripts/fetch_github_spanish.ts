@@ -7,7 +7,7 @@ async function main() {
   console.log(
     `Prepared ${summary.datasets.doozanCount} entries from doozan/spanish_data and ${summary.datasets.greenantsCount} entries from GreenAnts/Spanish-Vocabulary in data/processed/`,
   );
-  console.log('A0–C3 prepared distribution (doozan):', summary.levelCounts);
+  console.log('A1–C2 prepared distribution (doozan):', summary.levelCounts);
 }
 
 main().catch((err) => {

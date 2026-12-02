@@ -6,10 +6,9 @@ import type {
   SpanishLevelSummary,
   VocabularyDeck,
 } from '../types/vocab';
+import { CEFR_LEVELS, normalizeCefrLevel, normalizeEntryLevels } from './levels';
 
-export type SpanishCefrLevel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
-export const SPANISH_LEVELS: SpanishCefrLevel[] = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
-const LEVELS: CefrLevel[] = ['A0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'C3'];
+const LEVELS: CefrLevel[] = CEFR_LEVELS;
 
 /**
  * Consolidates Spanish CEFR tiers into standard A1–C2 with zero word loss:
@@ -67,167 +66,6 @@ const FEMININE_EL_NOUNS = new Set([
   'asma',
   'asta',
   'habla',
-]);
-
-// Core survival A0 anchors carved cleanly from A1 when splitting an A1-C2 corpus into A0-C3
-const A0_CORE_WORDS = new Set([
-  'hola',
-  'adiós',
-  'adios',
-  'gracias',
-  'por favor',
-  'sí',
-  'si',
-  'no',
-  'bueno',
-  'malo',
-  'grande',
-  'pequeño',
-  'pequeno',
-  'nuevo',
-  'viejo',
-  'uno',
-  'dos',
-  'tres',
-  'cuatro',
-  'cinco',
-  'seis',
-  'siete',
-  'ocho',
-  'nueve',
-  'diez',
-  'yo',
-  'tú',
-  'tu',
-  'él',
-  'el',
-  'ella',
-  'nosotros',
-  'ellos',
-  'ser',
-  'estar',
-  'tener',
-  'hacer',
-  'ir',
-  'venir',
-  'ver',
-  'dar',
-  'decir',
-  'querer',
-  'poder',
-  'saber',
-  'comer',
-  'beber',
-  'dormir',
-  'hablar',
-  'leer',
-  'agua',
-  'pan',
-  'leche',
-  'café',
-  'cafe',
-  'manzana',
-  'comida',
-  'casa',
-  'mesa',
-  'silla',
-  'puerta',
-  'cama',
-  'libro',
-  'día',
-  'dia',
-  'noche',
-  'hoy',
-  'ayer',
-  'mañana',
-  'manana',
-  'tiempo',
-  'año',
-  'ano',
-  'hora',
-  'persona',
-  'hombre',
-  'mujer',
-  'niño',
-  'nino',
-  'familia',
-  'madre',
-  'padre',
-  'hermano',
-  'hermana',
-  'amigo',
-  'amiga',
-  'perro',
-  'gato',
-  'pájaro',
-  'pajaro',
-  'serpiente',
-  'sol',
-  'luna',
-  'cielo',
-  'mar',
-  'tierra',
-  'árbol',
-  'arbol',
-  'flor',
-  'calle',
-  'ciudad',
-  'país',
-  'pais',
-  'dinero',
-  'trabajo',
-  'escuela',
-  'nombre',
-  'cosa',
-  'mano',
-  'ojo',
-  'cabeza',
-  'corazón',
-  'corazon',
-  'rojo',
-  'azul',
-  'verde',
-  'blanco',
-  'negro',
-  'amarillo',
-  'aquí',
-  'aqui',
-  'allí',
-  'alli',
-  'ahora',
-  'siempre',
-  'nunca',
-  'muy',
-  'mucho',
-  'poco',
-  'más',
-  'mas',
-  'menos',
-  'todo',
-  'nada',
-  'algo',
-  'quién',
-  'quien',
-  'qué',
-  'que',
-  'dónde',
-  'donde',
-  'cuándo',
-  'cuando',
-  'cómo',
-  'como',
-  'por qué',
-  'porque',
-  'y',
-  'o',
-  'pero',
-  'con',
-  'sin',
-  'para',
-  'por',
-  'en',
-  'de',
-  'a',
 ]);
 
 const PREPOSITIONS = new Set([
@@ -343,27 +181,25 @@ export interface SpanishSplitResult {
   errors: string[];
 }
 
-export function splitSpanishCsvToA0C3(
+export function splitSpanishCsvByLevel(
   rawCsv: string,
   sourceName = 'Spanish 15k CEFR Corpus',
 ): SpanishSplitResult {
   const cleanCsv = rawCsv.replace(/^\uFEFF/, '');
   const lines = cleanCsv.split(/\r?\n/).filter((l) => l.trim().length > 0);
-  const emptyBuckets: Record<CefrLevel, RawVocabEntry[]> = {
-    A0: [],
+  const emptyBuckets = (): Record<CefrLevel, RawVocabEntry[]> => ({
     A1: [],
     A2: [],
     B1: [],
     B2: [],
     C1: [],
     C2: [],
-    C3: [],
-  };
+  });
 
   if (lines.length < 2) {
     return {
       entries: [],
-      byLevel: emptyBuckets,
+      byLevel: emptyBuckets(),
       manifest: buildSpanishManifest([], sourceName),
       duplicatesSkipped: 0,
       errors: ['CSV must contain a header row and at least one vocabulary row.'],
@@ -383,7 +219,7 @@ export function splitSpanishCsvToA0C3(
   if (colIndex.level === -1 || colIndex.spanish === -1 || colIndex.english === -1) {
     return {
       entries: [],
-      byLevel: emptyBuckets,
+      byLevel: emptyBuckets(),
       manifest: buildSpanishManifest([], sourceName),
       duplicatesSkipped: 0,
       errors: ['Expected CSV columns: Level,Spanish,English,Type,Frequency rank,Source'],
@@ -408,7 +244,9 @@ export function splitSpanishCsvToA0C3(
 
   for (let i = 1; i < lines.length; i++) {
     const cols = parseCsvLine(lines[i]);
-    const rawLevel = (cols[colIndex.level] ?? '').trim().toUpperCase();
+    const rawLevelText = (cols[colIndex.level] ?? '').trim().toUpperCase();
+    // Legacy A0 / C3 rows are folded into A1 / C2
+    const rawLevel = normalizeCefrLevel(rawLevelText) ?? rawLevelText;
     const rawSpanish = (cols[colIndex.spanish] ?? '').trim();
     const rawEnglish = (cols[colIndex.english] ?? '').trim();
     const rawType = colIndex.type >= 0 ? (cols[colIndex.type] ?? '') : 'expression / other';
@@ -419,9 +257,9 @@ export function splitSpanishCsvToA0C3(
         : 'curated';
 
     if (!rawSpanish || !rawEnglish) continue;
-    if (!['A0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'C3'].includes(rawLevel)) {
+    if (!(LEVELS as string[]).includes(rawLevel)) {
       if (errors.length < 15) {
-        errors.push(`Row ${i + 1}: unsupported level "${rawLevel}"`);
+        errors.push(`Row ${i + 1}: unsupported level "${rawLevelText}"`);
       }
       continue;
     }
@@ -449,21 +287,11 @@ export function splitSpanishCsvToA0C3(
     });
   }
 
-  // Consolidate all Spanish entries cleanly into standard A1–C2 (A0 -> A1, C3 -> C2) with zero word loss
   const entries: RawVocabEntry[] = [];
-  const byLevel: Record<CefrLevel, RawVocabEntry[]> = {
-    A0: [],
-    A1: [],
-    A2: [],
-    B1: [],
-    B2: [],
-    C1: [],
-    C2: [],
-    C3: [],
-  };
+  const byLevel = emptyBuckets();
 
   candidates.forEach((c, idx) => {
-    const targetLevel: SpanishCefrLevel = normalizeSpanishCefrLevel(c.rawLevel);
+    const targetLevel = c.rawLevel as CefrLevel;
 
     const slug = c.canonicalWord
       .toLowerCase()
@@ -473,7 +301,7 @@ export function splitSpanishCsvToA0C3(
 
     const entry: RawVocabEntry = {
       id: `es15k-${targetLevel.toLowerCase()}-${idx + 1}-${slug}`,
-      source_id: 'spanish-a1-c2-corpus',
+      source_id: 'spanish-cefr-corpus',
       language: 'es',
       canonical_word: c.canonicalWord,
       part_of_speech: c.pos,
@@ -527,7 +355,7 @@ export const splitSpanishCsvToA1C2 = splitSpanishCsvToA0C3;
 
 export function buildSpanishManifest(
   entries: RawVocabEntry[],
-  sourceName = 'VocabArena Spanish A1–C2 Corpus',
+  sourceName = 'Osmo Spanish A1–C2 Corpus',
 ): SpanishCorpusManifest {
   const normalized = entries.map(normalizeSpanishEntry);
   const levels = {} as Record<CefrLevel, SpanishLevelSummary>;
@@ -575,16 +403,14 @@ export function buildSpanishLevelDecks(
   entries: RawVocabEntry[],
   ownerId: string | null = 'local-owner',
 ): VocabularyDeck[] {
-  const spanishOnly = entries
-    .filter((e) => e.language === 'es' && e.target_language === 'en')
-    .map(normalizeSpanishEntry);
-  const levelTitles: Record<SpanishCefrLevel, string> = {
-    A1: 'Spanish A1 · Breakthrough Core',
-    A2: 'Spanish A2 · Elementary Builder',
-    B1: 'Spanish B1 · Intermediate Fluency',
-    B2: 'Spanish B2 · Upper Intermediate',
-    C1: 'Spanish C1 · Advanced Nuance',
-    C2: 'Spanish C2 · Mastery Lexicon',
+  const spanishOnly = entries.filter((e) => e.language === 'es' && e.target_language === 'en');
+  const levelTitles: Record<CefrLevel, string> = {
+    A1: 'Spanish A1 · Beginner',
+    A2: 'Spanish A2 · Elementary',
+    B1: 'Spanish B1 · Intermediate',
+    B2: 'Spanish B2 · Upper intermediate',
+    C1: 'Spanish C1 · Advanced',
+    C2: 'Spanish C2 · Mastery',
   };
 
   return SPANISH_LEVELS.map((lvl) => {
@@ -594,7 +420,7 @@ export function buildSpanishLevelDecks(
       owner_id: ownerId,
       owner_username: 'owner',
       title: levelTitles[lvl],
-      description: `Canonical Spanish ${lvl} vocabulary deck (${lvlEntries.length} lemmas).`,
+      description: `${lvlEntries.length.toLocaleString()} Spanish words at ${lvl}.`,
       direction: 'es-en' as const,
       cefr_level: lvl,
       is_public: true,
@@ -658,7 +484,10 @@ export async function loadSpanishCorpusFromIdb(): Promise<StoredSpanishCorpus | 
     const res = await new Promise<StoredSpanishCorpus | null>((resolve, reject) => {
       const tx = db.transaction(IDB_STORE, 'readonly');
       const req = tx.objectStore(IDB_STORE).get(IDB_KEY);
-      req.onsuccess = () => resolve((req.result as StoredSpanishCorpus | undefined) ?? null);
+      req.onsuccess = () => {
+        const stored = (req.result as StoredSpanishCorpus | undefined) ?? null;
+        resolve(stored ? { ...stored, entries: stored.entries.map(normalizeEntryLevels) } : null);
+      };
       req.onerror = () => reject(req.error ?? new Error('IndexedDB read failed'));
     });
     db.close();
@@ -689,7 +518,7 @@ export async function clearSpanishCorpusFromIdb(): Promise<void> {
  */
 export async function fetchStaticSpanishManifest(): Promise<SpanishCorpusManifest | null> {
   try {
-    const res = await fetch('/data/spanish/manifest.json');
+    const res = await fetch(`${import.meta.env.BASE_URL}data/spanish/manifest.json`);
     if (!res.ok) return null;
     const ct = res.headers.get('content-type') || '';
     if (!ct.includes('json')) return null;
@@ -701,12 +530,12 @@ export async function fetchStaticSpanishManifest(): Promise<SpanishCorpusManifes
 
 export async function fetchStaticSpanishLevel(level: CefrLevel): Promise<RawVocabEntry[]> {
   try {
-    const res = await fetch(`/data/spanish/${level.toLowerCase()}.json`);
+    const res = await fetch(`${import.meta.env.BASE_URL}data/spanish/${level.toLowerCase()}.json`);
     if (!res.ok) return [];
     const ct = res.headers.get('content-type') || '';
     if (!ct.includes('json')) return [];
     const data = (await res.json()) as { entries?: RawVocabEntry[] } | RawVocabEntry[];
-    return Array.isArray(data) ? data : data.entries ?? [];
+    return (Array.isArray(data) ? data : data.entries ?? []).map(normalizeEntryLevels);
   } catch {
     return [];
   }
