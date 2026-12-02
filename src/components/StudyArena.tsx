@@ -923,7 +923,7 @@ export function StudyArena({
                               el?.setSelectionRange(start + ch.length, start + ch.length);
                             });
                           }}
-                          className="va-btn-secondary h-9 min-w-9 px-2 text-base font-bold cursor-pointer"
+                          className="va-btn-secondary h-8 min-w-8 px-1.5 text-base font-bold cursor-pointer"
                         >
                           {ch}
                         </button>
@@ -968,7 +968,11 @@ export function StudyArena({
                     }`}
                   >
                     <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                      {typedResult.verdict === 'exact' ? t(uiLang, 'Answer', 'Cevap') : t(uiLang, 'Correct spelling', 'Doğru yazılışı')}
+                      {typedResult.verdict === 'exact'
+                        ? t(uiLang, 'Answer', 'Cevap')
+                        : typedResult.verdict === 'wrong'
+                          ? t(uiLang, 'Correct answer', 'Doğru cevap')
+                          : t(uiLang, 'Correct spelling', 'Doğru yazılışı')}
                     </div>
                     <div className="mt-0.5 flex items-center justify-center gap-2 text-2xl font-black text-slate-900 dark:text-slate-50">
                       {typingQ.expected}
