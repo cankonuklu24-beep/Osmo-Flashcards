@@ -66,6 +66,9 @@ function learningLanguageOf(card: StudyCard): VocabLanguage {
 function spokenWordFor(card: StudyCard): string {
   const lang = learningLanguageOf(card);
   const promptIsLearning = card.promptLanguage === lang;
+  if (lang === 'ja' && card.entryKind === 'radical' && card.hiragana) {
+    return card.hiragana.split('/')[0].trim();
+  }
   if (lang === 'ja' && card.hiragana && card.entryKind !== 'kanji') {
     return promptIsLearning ? card.promptWord : card.correctTranslation;
   }
@@ -645,15 +648,17 @@ export function StudyArena({
                 <span>{DIRECTION_LABELS[currentCard.direction][uiLang]}</span>
                 <span aria-hidden="true">·</span>
                 <span className="font-semibold text-slate-700 dark:text-slate-200">
-                  {currentCard.levelLabel}
+                  {currentCard.entryKind === 'radical' ? t(uiLang, 'Radical', 'Radikal') : currentCard.levelLabel}
                 </span>
                 {currentCard.entryKind && (
                   <>
                     <span aria-hidden="true">·</span>
                     <span className="font-semibold text-slate-600 dark:text-slate-300">
                       {currentCard.entryKind === 'kanji'
-                        ? t(uiLang, 'Kanji Entry', 'Kanji Kaydı')
-                        : t(uiLang, 'Vocabulary Word', 'Kelime')}
+                        ? t(uiLang, 'Kanji', 'Kanji')
+                        : currentCard.entryKind === 'radical'
+                          ? t(uiLang, 'Radical', 'Radikal')
+                          : t(uiLang, 'Word', 'Kelime')}
                     </span>
                   </>
                 )}
@@ -704,6 +709,15 @@ export function StudyArena({
                 )}
                 className="group select-none rounded-xl px-6 py-4 transition-colors hover:bg-slate-50/70 focus-visible:outline-2 focus-visible:outline-[var(--va-accent)] dark:hover:bg-slate-800/60 cursor-pointer"
               >
+                {/* Japanese words: the reading sits above the word, like furigana */}
+                {currentCard.promptLanguage === 'ja' &&
+                  (currentCard.entryKind ?? 'vocab') === 'vocab' &&
+                  currentCard.hiragana &&
+                  currentCard.hiragana !== currentCard.promptWord && (
+                    <span className="mb-1 block text-base font-bold text-slate-500 sm:text-lg dark:text-slate-400">
+                      {currentCard.hiragana}
+                    </span>
+                  )}
                 <span className="block font-display text-4xl font-black tracking-tight text-slate-900 sm:text-5xl dark:text-slate-50">
                   {currentCard.spanishSide === 'prompt'
                     ? formatSpanishWithArticle(
@@ -892,7 +906,7 @@ export function StudyArena({
                         {t(uiLang, 'Level', 'Düzey')}
                       </div>
                       <div className="font-semibold text-slate-900 dark:text-slate-100">
-                        {currentCard.levelLabel}
+                        {currentCard.entryKind === 'radical' ? t(uiLang, 'Radical', 'Radikal') : currentCard.levelLabel}
                       </div>
                     </div>
                   </div>
@@ -960,8 +974,10 @@ export function StudyArena({
                         </span>
                         <span className="font-semibold text-slate-900 dark:text-slate-100">
                           {currentCard.entryKind === 'kanji'
-                            ? t(uiLang, 'Individual Kanji', 'Tekil Kanji')
-                            : t(uiLang, 'Vocabulary Word', 'Japonca Kelime')}
+                            ? t(uiLang, 'Kanji', 'Kanji')
+                            : currentCard.entryKind === 'radical'
+                              ? t(uiLang, 'Radical (kanji building block)', 'Radikal (kanji parçası)')
+                              : t(uiLang, 'Word', 'Kelime')}
                           {currentCard.strokeCount ? ` · ${currentCard.strokeCount} ${t(uiLang, 'strokes', 'çizgi')}` : ''}
                         </span>
                       </div>
@@ -976,7 +992,9 @@ export function StudyArena({
 
                       {currentCard.hiragana && (
                         <div>
-                          <div className="text-xs text-slate-500 dark:text-slate-400">Hiragana</div>
+                          <div className="text-xs text-slate-500 dark:text-slate-400">
+                            {currentCard.entryKind === 'radical' ? t(uiLang, 'Japanese name', 'Japonca adı') : t(uiLang, 'Reading', 'Okunuş')}
+                          </div>
                           <div className="font-semibold text-slate-900 dark:text-slate-100">
                             {currentCard.hiragana}
                           </div>
@@ -1041,7 +1059,11 @@ export function StudyArena({
 
                   <div>
                     <div className="text-xs text-slate-500 dark:text-slate-400">
-                      {t(uiLang, 'Example Sentence', 'Örnek Cümle')}
+                      {currentCard.entryKind === 'radical'
+                        ? t(uiLang, 'Kanji that use it', 'Bunu kullanan kanjiler')
+                        : currentCard.entryKind === 'kanji'
+                          ? t(uiLang, 'Example words', 'Örnek kelimeler')
+                          : t(uiLang, 'Example', 'Örnek')}
                     </div>
                     <p className="mt-1 text-slate-800 dark:text-slate-200 leading-relaxed">
                       {currentCard.exampleSentence ||

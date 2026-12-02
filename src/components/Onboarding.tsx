@@ -137,7 +137,7 @@ export function Onboarding({ uiLang, entries, loadingCourses, onChangeUiLang, on
     else if (step === 'check' || step === 'goal') setStep(isJapanese ? 'course' : 'know');
   };
 
-  const choices = useMemo(() => COURSES, []);
+  const choices = useMemo(() => COURSES.filter((c) => !c.deckId), []);
 
   return (
     <div className="fixed inset-0 z-[60] flex flex-col overflow-y-auto bg-[var(--o-page,#ffffff)] dark:bg-slate-950" role="dialog" aria-modal="true" aria-label={t(uiLang, 'Get started with Osmo', 'Osmo’ya başla')}>

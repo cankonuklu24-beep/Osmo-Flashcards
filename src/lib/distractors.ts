@@ -74,6 +74,7 @@ export function buildMultipleChoiceOptions(
   const eligible = pool.filter((card) => {
     if (card.senseId === target.senseId) return false;
     if (card.direction !== target.direction) return false;
+    if ((card.entryKind ?? 'vocab') !== (target.entryKind ?? 'vocab')) return false;
     const tNorm = normalize(card.correctTranslation);
     const pNorm = normalize(card.promptWord);
     if (tNorm === targetTransNorm || pNorm === targetPromptNorm) return false;

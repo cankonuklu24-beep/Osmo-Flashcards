@@ -643,13 +643,14 @@ describe('French & Japanese (Kanji) CSV Import System', () => {
     expect(sunKanji?.stroke_count).toBe(4);
 
     const jaDecks = buildJapaneseLevelDecks(kanjiParsed.entries, 'owner');
-    expect(jaDecks.map((d) => d.cefr_level)).toEqual([
+    expect(jaDecks.filter((d) => d.id.startsWith('deck-official-ja-kanji-')).map((d) => d.cefr_level)).toEqual([
       'JLPT N5',
       'JLPT N4',
       'JLPT N3',
       'JLPT N2',
       'JLPT N1',
     ]);
+    expect(jaDecks.some((d) => d.id === 'deck-official-ja-kanji')).toBe(true);
 
     const jaCards = buildStudyCardsForDirection(kanjiParsed.entries, 'ja-en');
     expect(jaCards.length).toBe(kanjiParsed.entries.length);

@@ -25,7 +25,7 @@ export type JapaneseLevel =
   | 'JLPT N2'
   | 'JLPT N1';
 export type VocabLevel = CefrLevel | JapaneseLevel | 'Unassigned';
-export type JapaneseEntryKind = 'vocab' | 'kanji';
+export type JapaneseEntryKind = 'vocab' | 'kanji' | 'radical';
 export type PartOfSpeech =
   | 'noun'
   | 'verb'

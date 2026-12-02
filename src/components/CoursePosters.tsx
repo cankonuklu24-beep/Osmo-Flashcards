@@ -5,6 +5,8 @@
  *  - Japanese → post-war Japanese type posters: a big red sun, heavy black kanji, vertical kana
  *  - French   → mid-century French print: deep blue with a burst of pink, yellow and white rays
  *  - English  → classic paperbacks: two coloured bands framing a cream title panel
+ *  - Kanji    → a calligraphy practice sheet: indigo paper, practice squares, a red seal
+ *  - Radicals → a "how it's built" diagram: one kanji pulled apart into its pieces
  */
 import type { CourseId } from './HomeView';
 
@@ -122,9 +124,59 @@ function english(): Poster {
   };
 }
 
+function kanji(): Poster {
+  const cells = [];
+  for (let i = 0; i < 4; i += 1) {
+    cells.push(<rect key={`c${i}`} x={196 + (i % 2) * 86} y={22 + Math.floor(i / 2) * 86} width="86" height="86" fill="none" stroke="#E9E1CF" strokeOpacity="0.35" strokeWidth="1.5" />);
+  }
+  return {
+    textColor: '#F6F0E2',
+    art: (
+      <svg viewBox="0 0 400 250" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full" aria-hidden="true">
+        <rect width="400" height="250" fill="#22264A" />
+        {cells}
+        <line x1="239" y1="22" x2="239" y2="194" stroke="#E9E1CF" strokeOpacity="0.2" strokeDasharray="4 5" />
+        <line x1="325" y1="22" x2="325" y2="194" stroke="#E9E1CF" strokeOpacity="0.2" strokeDasharray="4 5" />
+        <line x1="196" y1="65" x2="368" y2="65" stroke="#E9E1CF" strokeOpacity="0.2" strokeDasharray="4 5" />
+        <line x1="196" y1="151" x2="368" y2="151" stroke="#E9E1CF" strokeOpacity="0.2" strokeDasharray="4 5" />
+        <text x="203" y="96" fontSize="72" fontWeight="900" fill="#F6F0E2" fontFamily={HEAVY}>山</text>
+        <text x="289" y="96" fontSize="72" fontWeight="900" fill="#F6F0E2" fillOpacity="0.28" fontFamily={HEAVY}>山</text>
+        <text x="203" y="182" fontSize="72" fontWeight="900" fill="#F6F0E2" fontFamily={HEAVY}>字</text>
+        <text x="289" y="182" fontSize="72" fontWeight="900" fill="#F6F0E2" fillOpacity="0.28" fontFamily={HEAVY}>字</text>
+        <rect x="34" y="34" width="56" height="56" rx="6" fill="#D23A2A" transform="rotate(-6 62 62)" />
+        <text x="62" y="77" fontSize="38" fontWeight="900" textAnchor="middle" fill="#F6F0E2" fontFamily={HEAVY} transform="rotate(-6 62 62)">漢</text>
+        <text x="36" y="122" fontSize="11" fontWeight="800" letterSpacing="4" fill="#F6F0E2" fillOpacity="0.7" fontFamily={HEAVY}>N5 — N1</text>
+      </svg>
+    ),
+  };
+}
+
+function radicals(): Poster {
+  return {
+    textColor: '#0B3B34',
+    art: (
+      <svg viewBox="0 0 400 250" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full" aria-hidden="true">
+        <rect width="400" height="250" fill="#D6F2EA" />
+        <circle cx="330" cy="60" r="120" fill="#86E3D2" />
+        <text x="34" y="118" fontSize="96" fontWeight="900" fill="#0B3B34" fontFamily={HEAVY}>休</text>
+        <text x="150" y="100" fontSize="34" fontWeight="900" fill="#0B3B34" fontFamily={HEAVY}>=</text>
+        <rect x="190" y="38" width="74" height="74" rx="10" fill="#F7F3E8" stroke="#0B3B34" strokeWidth="2.5" />
+        <text x="227" y="98" fontSize="56" fontWeight="900" textAnchor="middle" fill="#E4572E" fontFamily={HEAVY}>亻</text>
+        <text x="282" y="88" fontSize="28" fontWeight="900" fill="#0B3B34" fontFamily={HEAVY}>+</text>
+        <rect x="308" y="38" width="74" height="74" rx="10" fill="#F7F3E8" stroke="#0B3B34" strokeWidth="2.5" strokeDasharray="6 5" />
+        <text x="345" y="98" fontSize="56" fontWeight="900" textAnchor="middle" fill="#0B3B34" fontFamily={HEAVY}>木</text>
+        <text x="227" y="132" fontSize="11" fontWeight="800" textAnchor="middle" fill="#0B3B34" fontFamily={HEAVY}>person</text>
+        <text x="345" y="132" fontSize="11" fontWeight="800" textAnchor="middle" fill="#0B3B34" fontFamily={HEAVY}>tree</text>
+      </svg>
+    ),
+  };
+}
+
 export const COURSE_POSTERS: Record<CourseId, () => Poster> = {
   es: spanish,
   ja: japanese,
+  kanji,
+  radicals,
   fr: french,
   en: english,
 };

@@ -28,7 +28,7 @@ import { dateKey } from '../services/vocabStore';
 import { usePrefs } from '../lib/prefs';
 import { COURSE_POSTERS } from './CoursePosters';
 
-export type CourseId = 'es' | 'ja' | 'fr' | 'en';
+export type CourseId = 'es' | 'ja' | 'kanji' | 'radicals' | 'fr' | 'en';
 
 export interface CourseDef {
   id: CourseId;
@@ -40,6 +40,10 @@ export interface CourseDef {
   shape: string;
   direction: StudyDirection;
   art: (shape: string) => ReactNode;
+  /** Courses that are really one big deck (Kanji, Radicals) open that deck */
+  deckId?: string;
+  /** What the course counts: words, kanji, radicals */
+  unit?: { en: string; tr: string };
 }
 
 /**
@@ -102,13 +106,39 @@ export const COURSES: CourseDef[] = [
   {
     id: 'ja',
     title: { en: 'Japanese', tr: 'Japonca' },
-    tagline: { en: 'Vocabulary & kanji', tr: 'Kelime ve kanji' },
+    tagline: { en: 'Words', tr: 'Kelimeler' },
     glyph: '日',
     bg: '#FF9AA2',
     ink: '#7A1626',
     shape: '#F57F8A',
     direction: 'ja-en',
     art: letterArt(['あ', '語', 'カ', '本', 'ん', '字', 'ツ']),
+  },
+  {
+    id: 'kanji',
+    title: { en: 'Kanji', tr: 'Kanji' },
+    tagline: { en: 'Japanese characters', tr: 'Japonca karakterler' },
+    glyph: '字',
+    bg: '#C9B6FF',
+    ink: '#33186E',
+    shape: '#B49CF5',
+    direction: 'ja-en',
+    art: letterArt(['山', '川', '木', '火', '水', '月', '人']),
+    deckId: 'deck-official-ja-kanji',
+    unit: { en: 'kanji', tr: 'kanji' },
+  },
+  {
+    id: 'radicals',
+    title: { en: 'Radicals', tr: 'Radikaller' },
+    tagline: { en: 'The parts kanji are built from', tr: 'Kanjiyi oluşturan parçalar' },
+    glyph: '氵',
+    bg: '#86E3D2',
+    ink: '#0B4A42',
+    shape: '#62CFBC',
+    direction: 'ja-en',
+    art: letterArt(['亻', '扌', '艹', '辶', '宀', '忄', '口']),
+    deckId: 'deck-official-ja-radicals',
+    unit: { en: 'radicals', tr: 'radikal' },
   },
   {
     id: 'fr',
@@ -177,6 +207,11 @@ function courseMatchesEntry(id: CourseId, e: RawVocabEntry): boolean {
   if (id === 'en') {
     return (e.language === 'en' && e.target_language === 'tr') || (e.language === 'tr' && e.target_language === 'en');
   }
+  if (id === 'ja' || id === 'kanji' || id === 'radicals') {
+    if (e.language !== 'ja') return false;
+    const kind = e.entry_kind ?? 'vocab';
+    return id === 'ja' ? kind === 'vocab' : id === 'kanji' ? kind === 'kanji' : kind === 'radical';
+  }
   return e.language === id;
 }
 
@@ -193,7 +228,7 @@ interface HomeViewProps {
   dailyStats: Record<string, DailyStat>;
   streak: number;
   loadingCourses: CourseId[];
-  onStartCourse: (direction: StudyDirection) => void;
+  onStartCourse: (direction: StudyDirection, deckId?: string) => void;
   onBrowseCourse: (id: CourseId) => void;
   onContinue: () => void;
   onOpenDecks: () => void;
@@ -227,22 +262,26 @@ export function HomeView({
   };
 
   const wordCounts = useMemo(() => {
-    const counts: Record<CourseId, Set<string>> = { es: new Set(), ja: new Set(), fr: new Set(), en: new Set() };
+    const counts = Object.fromEntries(COURSES.map((c) => [c.id, new Set<string>()])) as Record<CourseId, Set<string>>;
     for (const e of entries) {
       for (const c of COURSES) {
-        if (courseMatchesEntry(c.id, e)) counts[c.id].add(e.canonical_word.trim().toLowerCase());
+        if (courseMatchesEntry(c.id, e)) counts[c.id].add(`${e.canonical_word.trim().toLowerCase()}|${e.hiragana ?? ''}`);
       }
     }
-    return { es: counts.es.size, ja: counts.ja.size, fr: counts.fr.size, en: counts.en.size } as Record<CourseId, number>;
+    return Object.fromEntries(COURSES.map((c) => [c.id, counts[c.id].size])) as Record<CourseId, number>;
   }, [entries]);
 
   const learnedCounts = useMemo(() => {
-    const result: Record<CourseId, number> = { es: 0, ja: 0, fr: 0, en: 0 };
+    const result = Object.fromEntries(COURSES.map((c) => [c.id, 0])) as Record<CourseId, number>;
     for (const key of Object.keys(srsMap)) {
       const dir = key.split(':')[0] ?? '';
       const [a, b] = dir.split('-');
       if (a === 'es' || b === 'es') result.es++;
-      else if (a === 'ja' || b === 'ja') result.ja++;
+      else if (a === 'ja' || b === 'ja') {
+        if (key.includes('ja-kanji-')) result.kanji++;
+        else if (key.includes('ja-radical-')) result.radicals++;
+        else result.ja++;
+      }
       else if (a === 'fr' || b === 'fr') result.fr++;
       else if ((a === 'en' && b === 'tr') || (a === 'tr' && b === 'en')) result.en++;
     }
@@ -453,7 +492,7 @@ export function HomeView({
                   <button
                     type="button"
                     disabled={loading}
-                    onClick={() => onStartCourse(course.direction)}
+                    onClick={() => onStartCourse(course.direction, course.deckId)}
                     className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-left cursor-pointer"
                   >
                     <span
@@ -471,7 +510,7 @@ export function HomeView({
                         {loading
                           ? t(uiLang, 'Loading words…', 'Kelimeler yükleniyor…')
                           : count > 0
-                            ? `${count.toLocaleString(uiLang === 'tr' ? 'tr-TR' : 'en-US')} ${t(uiLang, 'words', 'kelime')}${
+                            ? `${count.toLocaleString(uiLang === 'tr' ? 'tr-TR' : 'en-US')} ${course.unit ? course.unit[uiLang] : t(uiLang, 'words', 'kelime')}${
                                 learned > 0 ? ` · ${learned.toLocaleString()} ${t(uiLang, 'seen', 'görüldü')}` : ''
                               }`
                             : course.tagline[uiLang]}
@@ -501,7 +540,7 @@ export function HomeView({
             const poster = courseArt === 'posters' ? COURSE_POSTERS[course.id]() : null;
             const subtitle =
               count > 0
-                ? `${count.toLocaleString(uiLang === 'tr' ? 'tr-TR' : 'en-US')} ${t(uiLang, 'words', 'kelime')}`
+                ? `${count.toLocaleString(uiLang === 'tr' ? 'tr-TR' : 'en-US')} ${course.unit ? course.unit[uiLang] : t(uiLang, 'words', 'kelime')}`
                 : course.tagline[uiLang];
 
             return (
@@ -523,7 +562,7 @@ export function HomeView({
                 <button
                     type="button"
                     disabled={editing || loading}
-                    onClick={() => onStartCourse(course.direction)}
+                    onClick={() => onStartCourse(course.direction, course.deckId)}
                     className="relative block aspect-[16/10] w-full text-left cursor-pointer disabled:cursor-default"
                     style={{ containerType: 'inline-size' }}
                     aria-label={t(uiLang, `Study ${course.title.en}`, `${course.title.tr} çalış`)}

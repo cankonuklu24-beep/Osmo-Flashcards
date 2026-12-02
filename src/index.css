@@ -1710,8 +1710,7 @@ html.dark[data-va-theme="risograph"] .osmo-tabbar {
   background: conic-gradient(from 210deg, rgba(244, 114, 182, 0.55), rgba(250, 204, 21, 0.4), rgba(74, 222, 128, 0.45), rgba(56, 189, 248, 0.5), rgba(167, 139, 250, 0.55), rgba(244, 114, 182, 0.55));
   -webkit-mask-image: radial-gradient(circle, transparent 0 64%, #000 84%, transparent 99%);
   mask-image: radial-gradient(circle, transparent 0 64%, #000 84%, transparent 99%);
-  mix-blend-mode: screen;
-  opacity: 0.85;
+  opacity: 0.6;
 }
 .osmo-orb-bob {
   font-size: 2vmin;
@@ -2411,4 +2410,33 @@ html.dark[data-va-theme="frutiger-aero"] .va-card {
 html.dark[data-va-theme="frutiger-aero"] .osmo-tabbar,
 html.dark[data-va-theme="frutiger-aero"] .va-header {
   background-image: var(--osmo-bubble-tex-dim), linear-gradient(180deg, rgba(8, 47, 73, 0.92), rgba(12, 74, 110, 0.88));
+}
+
+/* ============================================================================
+   SMOOTHNESS
+   Backgrounds stay still (motion is for taps, drags and answers), the backdrop is
+   painted once on its own layer, and glass blur is lighter so scrolling stays smooth.
+   ============================================================================ */
+.osmo-backdrop {
+  contain: strict;
+  transform: translateZ(0);
+}
+.osmo-backdrop *,
+.osmo-backdrop *::before,
+.osmo-backdrop *::after,
+.va-card::before {
+  animation: none !important;
+}
+.va-header,
+.va-card,
+.va-modal {
+  -webkit-backdrop-filter: blur(calc(var(--va-blur) * 0.6));
+  backdrop-filter: blur(calc(var(--va-blur) * 0.6));
+}
+/* boxes inside a glass card don't need their own blur: the card already did it */
+.va-subcard,
+.va-card .va-card,
+.va-card .osmo-course {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }

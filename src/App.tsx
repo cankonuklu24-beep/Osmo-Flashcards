@@ -73,6 +73,8 @@ import {
 import {
   buildFrenchLevelDecks,
   buildJapaneseLevelDecks,
+  JA_KANJI_DECK_ID,
+  JA_RADICALS_DECK_ID,
   clearLanguageDatasetFromIdb,
   loadLanguageDatasetFromIdb,
   parseFrenchCsv,
@@ -116,7 +118,7 @@ export default function App() {
   const [spanishCorpusSourceName, setSpanishCorpusSourceName] = useState<string | null>(null);
   const [frenchDataset, setFrenchDataset] = useState<StoredLanguageDataset | null>(null);
   const [japaneseDataset, setJapaneseDataset] = useState<StoredLanguageDataset | null>(null);
-  const [loadingCourses, setLoadingCourses] = useState<CourseId[]>(['fr', 'ja']);
+  const [loadingCourses, setLoadingCourses] = useState<CourseId[]>(['fr', 'ja', 'kanji', 'radicals']);
   const [browseTrack, setBrowseTrack] = useState<CourseId | null>(null);
   const [donateOpen, setDonateOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
@@ -229,7 +231,9 @@ export default function App() {
       ]);
       if (cancelled) return;
       if (fr) setFrenchDataset(fr);
-      if (ja) setJapaneseDataset(ja);
+      // The old built-in Japanese set was kanji only; swap it for the words + kanji + radicals bundle
+      const jaIsOldBuiltIn = ja?.fileName === 'kanji-n1.csv';
+      if (ja && !jaIsOldBuiltIn) setJapaneseDataset(ja);
 
       // Preloaded courses: if nothing was imported yet, load the bundled French and
       // Japanese/Kanji word lists so every course works out of the box.
@@ -260,9 +264,40 @@ export default function App() {
         }
       };
 
+      // Japanese course = 8,000 JLPT words; the Kanji and Radicals courses use the other two files
+      const preloadJapanese = async (): Promise<StoredLanguageDataset | null> => {
+        try {
+          const base = `${import.meta.env.BASE_URL}assets/aistudio/`;
+          const [kanjiRaw, wordsRaw, radicalsRaw] = await Promise.all(
+            ['kanji-n1_56f41f84.csv', 'japanese-words.csv', 'japanese-radicals.csv'].map(async (f) => {
+              const res = await fetch(base + f);
+              return res.ok ? res.text() : '';
+            }),
+          );
+          const kanji = kanjiRaw ? parseJapaneseCsv(kanjiRaw, 'kanji-n1.csv').entries : [];
+          const words = wordsRaw ? parseJapaneseCsv(wordsRaw, 'japanese-words.csv').entries : [];
+          const radicals = radicalsRaw ? parseJapaneseCsv(radicalsRaw, 'japanese-radicals.csv').entries : [];
+          const entries = [...kanji, ...words, ...radicals];
+          if (entries.length === 0) return null;
+          const dataset: StoredLanguageDataset = {
+            language: 'ja',
+            fileName: 'osmo-japanese-v2',
+            uploadedAt: new Date().toISOString(),
+            byteSize: wordsRaw.length,
+            detectedDelimiter: ',',
+            originalCsv: wordsRaw,
+            entries,
+          };
+          await saveLanguageDatasetToIdb(dataset).catch(() => undefined);
+          return dataset;
+        } catch {
+          return null;
+        }
+      };
+
       const [frLoaded, jaLoaded] = await Promise.all([
         fr ? Promise.resolve(null) : preload('fr', `${import.meta.env.BASE_URL}assets/aistudio/french-15k_779fc026.csv`, 'french-15k.csv'),
-        ja ? Promise.resolve(null) : preload('ja', `${import.meta.env.BASE_URL}assets/aistudio/kanji-n1_56f41f84.csv`, 'kanji-n1.csv'),
+        ja && !jaIsOldBuiltIn ? Promise.resolve(null) : preloadJapanese(),
       ]);
       if (cancelled) return;
       if (frLoaded) setFrenchDataset(frLoaded);
@@ -392,11 +427,17 @@ export default function App() {
     () => buildStudyCardsForDirection(mergedEntries, activeDirection),
     [mergedEntries, activeDirection],
   );
+  // The Japanese course itself is words only; kanji and radicals have their own courses (decks)
+  const courseCards = useMemo(() => {
+    if (activeDeck || !activeDirection.includes('ja')) return allCardsForDirection;
+    const words = allCardsForDirection.filter((c) => (c.entryKind ?? 'vocab') === 'vocab');
+    return words.length > 0 ? words : allCardsForDirection;
+  }, [allCardsForDirection, activeDeck, activeDirection]);
 
   const sessionQueueInitial = useMemo(
     () =>
       selectSessionCards(
-        allCardsForDirection,
+        courseCards,
         activeSrsMap,
         activeDirection,
         levelFilter,
@@ -405,7 +446,7 @@ export default function App() {
       ),
     // Rebuild queue only when explicitly starting a new session, changing direction, level, or deck
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [allCardsForDirection, activeDirection, levelFilter, activeDeck?.id, sessionSeed],
+    [courseCards, activeDirection, levelFilter, activeDeck?.id, sessionSeed],
   );
 
   const leaderboardRows = useMemo(
@@ -680,7 +721,12 @@ export default function App() {
     { id: 'settings', label: t(uiLang, 'Settings', 'Ayarlar'), icon: Settings, color: '#80848E' },
   ];
 
-  const activeCourseId = courseIdForDirection(activeDirection);
+  const activeCourseId: CourseId =
+    activeDeck?.id === JA_KANJI_DECK_ID
+      ? 'kanji'
+      : activeDeck?.id === JA_RADICALS_DECK_ID
+        ? 'radicals'
+        : courseIdForDirection(activeDirection);
 
   // First visit: short setup (course, level check, daily goal). People who already studied skip it.
   useEffect(() => {
@@ -695,7 +741,16 @@ export default function App() {
   const { navIcons } = usePrefs();
   // Lessons and games take the whole phone screen (no top bar / tab bar), like Duolingo
   const immersive = activeTab === 'study' || game !== null;
-  const startCourse = (dir: StudyDirection) => {
+  const startCourse = (dir: StudyDirection, deckId?: string) => {
+    const deck = deckId ? activeDecks.find((d) => d.id === deckId) : undefined;
+    if (deck) {
+      setActiveDeck(deck);
+      setActiveChallengeId(null);
+      setLevelFilter('ALL');
+      navigateTab('study');
+      setSessionSeed((s) => s + 1);
+      return;
+    }
     void handleChangeDirection(dir);
     setLevelFilter('ALL');
     navigateTab('study');
@@ -734,7 +789,7 @@ export default function App() {
             <button
               key={course.id}
               type="button"
-              onClick={() => startCourse(course.direction)}
+              onClick={() => startCourse(course.direction, course.deckId)}
               title={t(uiLang, `Study ${course.title.en}`, `${course.title.tr} çalış`)}
               aria-label={t(uiLang, `Study ${course.title.en}`, `${course.title.tr} çalış`)}
               aria-current={activeTab === 'study' && activeCourseId === course.id ? 'true' : undefined}
@@ -958,7 +1013,7 @@ export default function App() {
                   ? 'english'
                   : browseTrack === 'fr'
                     ? 'french'
-                    : browseTrack === 'ja'
+                    : browseTrack === 'ja' || browseTrack === 'kanji' || browseTrack === 'radicals'
                       ? 'japanese'
                       : undefined
             }

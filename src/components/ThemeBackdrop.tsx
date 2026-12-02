@@ -10,30 +10,15 @@ function resolveCanvasClass(theme: VisualThemeId, preset: BackgroundPresetId): s
 }
 
 // Frutiger Aero bubbles. Fixed numbers (no Math.random) so the page never "jumps" between renders.
-// 1) Rising bubbles that float up the whole screen
-const BUBBLES = Array.from({ length: 46 }, (_, i) => {
-  const seed = (i * 37 + 11) % 100;
-  return {
-    left: (i * 41 + 7) % 100,
-    size: 10 + ((i * 53) % 64),
-    duration: 14 + ((i * 7) % 16),
-    delay: -((i * 3.7) % 30),
-    drift: (seed % 2 === 0 ? 1 : -1) * (10 + (seed % 40)),
-  };
-});
-// 2) Fizz: tiny fast bubbles in a few streams, like a glass of soda
-const FIZZ = Array.from({ length: 36 }, (_, i) => {
-  const stream = [9, 27, 52, 71, 88][i % 5];
-  return {
-    left: stream + ((i * 13) % 5) - 2,
-    size: 4 + ((i * 7) % 7),
-    duration: 6 + ((i * 5) % 7),
-    delay: -((i * 1.9) % 13),
-    drift: ((i % 3) - 1) * 14,
-  };
-});
-// 3) Big glass bubbles that always stay on screen and bob gently (size in vmin)
-const ORBS: { top?: string; bottom?: string; left?: string; right?: string; size: number; dur: number; delay: number }[] = [
+// Everything in the background stays still: motion is kept for things you tap or drag.
+// 1) Small bubbles sprinkled everywhere
+const SPRINKLE = Array.from({ length: 34 }, (_, i) => ({
+  left: (i * 41 + 7) % 100,
+  top: (i * 29 + 13) % 100,
+  size: 8 + ((i * 53) % 46),
+}));
+// 2) Big glass bubbles, some half off the edge (size in vmin)
+const ORBS: { top?: string; bottom?: string; left?: string; right?: string; size: number; dur?: number; delay?: number }[] = [
   { top: '22%', right: '-9vmin', size: 46, dur: 9, delay: 0 },
   { top: '14%', right: '30vmin', size: 9, dur: 7, delay: -2 },
   { top: '8%', right: '22vmin', size: 5, dur: 6, delay: -4 },
@@ -93,7 +78,7 @@ export function ThemeBackdrop() {
   useBubbleTaps(theme === 'frutiger-aero' && settings.animationsEnabled);
 
   return (
-    <div aria-hidden="true" className="fixed inset-0 -z-10 overflow-hidden pointer-events-none select-none">
+    <div aria-hidden="true" className="osmo-backdrop fixed inset-0 -z-10 overflow-hidden pointer-events-none select-none">
       {isCustomActive && customBackgroundUrl ? (
         <>
           <img src={customBackgroundUrl} alt="" className="h-full w-full object-cover" />
@@ -158,7 +143,7 @@ export function ThemeBackdrop() {
           {ORBS.map((o, i) => (
             <span
               key={`o${i}`}
-              className="osmo-orb osmo-orb-bob"
+              className="osmo-orb"
               style={{
                 top: o.top,
                 bottom: o.bottom,
@@ -166,37 +151,15 @@ export function ThemeBackdrop() {
                 right: o.right,
                 width: `${o.size}vmin`,
                 height: `${o.size}vmin`,
-                animationDuration: `${o.dur}s`,
-                animationDelay: `${o.delay}s`,
+                fontSize: '2vmin',
               }}
             />
           ))}
-          {BUBBLES.map((b, i) => (
+          {SPRINKLE.map((b, i) => (
             <span
-              key={`b${i}`}
-              className="osmo-orb osmo-bubble"
-              style={{
-                left: `${b.left}%`,
-                width: b.size,
-                height: b.size,
-                animationDuration: `${b.duration}s`,
-                animationDelay: `${b.delay}s`,
-                ['--drift' as string]: `${b.drift}px`,
-              }}
-            />
-          ))}
-          {FIZZ.map((b, i) => (
-            <span
-              key={`f${i}`}
-              className="osmo-orb osmo-bubble osmo-fizz"
-              style={{
-                left: `${b.left}%`,
-                width: b.size,
-                height: b.size,
-                animationDuration: `${b.duration}s`,
-                animationDelay: `${b.delay}s`,
-                ['--drift' as string]: `${b.drift}px`,
-              }}
+              key={`s${i}`}
+              className="osmo-orb"
+              style={{ left: `${b.left}%`, top: `${b.top}%`, width: b.size, height: b.size, fontSize: b.size > 30 ? 6 : 3 }}
             />
           ))}
         </div>
