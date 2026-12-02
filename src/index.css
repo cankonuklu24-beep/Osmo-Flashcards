@@ -2750,3 +2750,8 @@ html.dark[data-va-theme="frutiger-aero"] .osmo-course::after {
   pointer-events: none;
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.35) 0%, rgba(255, 255, 255, 0.08) 45%, transparent 50%);
 }
+/* Aero deep glass: keep small grey text readable on dark blue */
+html.dark[data-va-theme="frutiger-aero"] main .text-slate-500,
+html.dark[data-va-theme="frutiger-aero"] main .text-slate-400 {
+  color: #a9c8e6;
+}

@@ -454,7 +454,7 @@ export function SettingsView({
               {t(uiLang, 'Settings', 'Ayarlar')}
             </h1>
             <p className="text-sm text-slate-600 dark:text-slate-300">
-              {t(uiLang, 'Pick a theme. Everything else is under More options.', 'Bir tema seç. Geri kalan her şey Daha fazla seçenek altında.')}
+              {t(uiLang, 'Your goal, language and look.', 'Hedefin, dilin ve görünüm.')}
             </p>
           </div>
 
