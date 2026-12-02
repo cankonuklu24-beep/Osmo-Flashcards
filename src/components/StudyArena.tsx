@@ -855,9 +855,9 @@ export function StudyArena({
 
           {/* Word Information & SRS Inspector Side Panel */}
           <aside className={`lg:col-span-4 space-y-4 ${infoHeld || infoToggled ? '' : 'hidden'} lg:block`}>
-            <div className="va-card p-6">
+            <div className={showInfoPanel ? 'va-card p-6' : ''}>
               <div className="flex items-center justify-between">
-                <h3 className="flex items-center gap-2 text-slate-500" aria-label={t(uiLang, 'Word details', 'Kelime ayrıntıları')}>
+                <h3 className={`items-center gap-2 text-slate-500 ${showInfoPanel ? 'flex' : 'hidden'}`} aria-label={t(uiLang, 'Word details', 'Kelime ayrıntıları')}>
                   <Info className="h-5 w-5" aria-hidden="true" />
                 </h3>
                 <button
@@ -865,9 +865,13 @@ export function StudyArena({
                   onClick={() => setInfoToggled((prev) => !prev)}
                   aria-label={showInfoPanel ? t(uiLang, 'Hide details', 'Ayrıntıları gizle') : t(uiLang, 'Show details (I)', 'Ayrıntıları göster (I)')}
                   title={showInfoPanel ? t(uiLang, 'Hide details', 'Ayrıntıları gizle') : t(uiLang, 'Show details (I)', 'Ayrıntıları göster (I)')}
-                  className="va-accent-text inline-flex h-9 w-9 items-center justify-center rounded-full hover:bg-slate-200/50 cursor-pointer dark:hover:bg-slate-700/50"
+                  className={`inline-flex items-center justify-center rounded-full cursor-pointer ${
+                    showInfoPanel
+                      ? 'va-accent-text h-9 w-9 hover:bg-slate-200/50 dark:hover:bg-slate-700/50'
+                      : 'va-btn-secondary h-11 w-11'
+                  }`}
                 >
-                  {showInfoPanel ? <EyeOff className="h-5 w-5" aria-hidden="true" /> : <Eye className="h-5 w-5" aria-hidden="true" />}
+                  {showInfoPanel ? <EyeOff className="h-5 w-5" aria-hidden="true" /> : <Info className="h-5 w-5" aria-hidden="true" />}
                 </button>
               </div>
 
@@ -1073,12 +1077,7 @@ export function StudyArena({
                     </p>
                   ) : null}
                 </div>
-              ) : (
-                <p className="mt-3 flex items-center gap-2 text-slate-400" aria-hidden="true">
-                  <Eye className="h-4 w-4" />
-                  <kbd className="rounded border border-current px-1 text-[10px] font-bold leading-4">I</kbd>
-                </p>
-              )}
+              ) : null}
             </div>
 
           </aside>

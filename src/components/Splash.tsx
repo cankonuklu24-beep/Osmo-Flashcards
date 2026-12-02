@@ -20,7 +20,7 @@ const DROPS = [
   { glyph: '部', bg: '#86E3D2', ink: '#0B4A42', angle: -95 },
   { glyph: 'ü', bg: '#FFD6A0', ink: '#6B3A0B', angle: -150 },
 ];
-const RADIUS = 170;
+const RADIUS = 210;
 const ABSORB_START = 0.25;
 const STAGGER = 0.09;
 const TRAVEL = 0.55;
@@ -73,8 +73,8 @@ export function Splash() {
                 return (
                   <motion.span
                     key={d.glyph}
-                    className="absolute left-1/2 top-1/2 flex h-12 w-12 items-center justify-center rounded-2xl text-xl font-black"
-                    style={{ backgroundColor: d.bg, color: d.ink, marginLeft: -24, marginTop: -24, fontFamily: "'Nunito', 'Noto Sans JP', sans-serif" }}
+                    className="absolute left-1/2 top-1/2 flex h-14 w-14 items-center justify-center rounded-2xl text-2xl font-black shadow-lg"
+                    style={{ backgroundColor: d.bg, color: d.ink, marginLeft: -28, marginTop: -28, fontFamily: "'Nunito', 'Noto Sans JP', sans-serif" }}
                     initial={{ x, y, scale: 0.6, opacity: 0 }}
                     animate={{
                       x: [x, x * 0.92, 0],

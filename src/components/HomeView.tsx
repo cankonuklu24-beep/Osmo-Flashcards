@@ -422,7 +422,7 @@ export function HomeView({
         className="va-btn-primary mt-4 inline-flex w-full items-center justify-center gap-2 px-4 py-3 text-sm font-black uppercase tracking-wide sm:hidden cursor-pointer"
       >
         <Play className="h-4 w-4" fill="currentColor" aria-hidden="true" />
-        {uniqueToday > 0 ? t(uiLang, 'Keep going', 'Devam et') : t(uiLang, 'Start learning', 'Öğrenmeye başla')}
+        {uniqueToday > 0 ? t(uiLang, 'Keep going', 'Devam et') : t(uiLang, 'Start', 'Başla')}
       </button>
     </section>
   );
