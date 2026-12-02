@@ -106,11 +106,11 @@ export function FeaturedLibrary({ uiLang, decks, onImportCommunityDeck, onStartD
         {g.items.map((f) => {
           const added = decks.find((d) => d.id === `community-${f.id}`);
           return (
-            <article key={f.id} className="va-card flex flex-col overflow-hidden p-0">
-              <div className="flex h-28 items-center justify-center">
-                <img src={iconUrl(f.icon ?? '1f4da')} alt="" loading="lazy" className="h-16 w-16" />
+            <article key={f.id} className="va-card flex flex-row items-center overflow-hidden p-0 sm:flex-col sm:items-stretch">
+              <div className="flex shrink-0 items-center justify-center pl-4 sm:h-28 sm:pl-0">
+                <img src={iconUrl(f.icon ?? '1f4da')} alt="" loading="lazy" className="h-10 w-10 sm:h-16 sm:w-16" />
               </div>
-              <div className="flex flex-1 items-center gap-3 p-4">
+              <div className="flex min-w-0 flex-1 items-center gap-3 p-3 sm:p-4">
                 <div className="min-w-0 flex-1">
                   <h3 className="truncate text-base font-bold text-slate-900 dark:text-slate-100" title={f.description}>
                     {f.title}
