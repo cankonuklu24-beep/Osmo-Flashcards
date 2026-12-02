@@ -10,7 +10,11 @@ import {
   Lock,
   Flame,
   Info,
+  Keyboard,
   RotateCcw,
+  Sparkles,
+  Target,
+  TrendingUp,
   SlidersHorizontal,
   Trophy,
   Volume2,
@@ -21,7 +25,9 @@ import {
 import type {
   CefrLevel,
   DailyStat,
+  MasteryStage,
   MultipleChoiceOption,
+  QuestionMode,
   SrsStateRecord,
   StudyCard,
   StudyDirection,
@@ -33,6 +39,21 @@ import type {
 import { isSpeechSupported, loadAutoSpeak, saveAutoSpeak, speak } from '../lib/speech';
 import { buildMultipleChoiceOptions, requeueMissedCard } from '../lib/distractors';
 import { formatIntervalLabel } from '../lib/fsrs';
+import { gradeTypedAnswer, type TypedGrade } from '../lib/answerCheck';
+import {
+  buildCurriculum,
+  cardTypable,
+  computeProgress,
+  formatSetLabel,
+  isSecure,
+  levelOf,
+  masteryStage,
+  nextMilestonePct,
+  pickQuestionMode,
+  securePct,
+  STAGE_LABELS,
+  stageRank,
+} from '../lib/mastery';
 import { DIRECTION_LABELS, t } from '../lib/i18n';
 import { formatSpanishWithArticle } from '../lib/vocabLoader';
 import { getStreakRequirement } from '../lib/xp';
@@ -56,6 +77,17 @@ const HUD_DIRECTIONS: StudyDirection[] = [
 ];
 
 const FOREIGN_LANGS: VocabLanguage[] = ['es', 'fr', 'ja'];
+
+/** What happened to one word during this session (for the summary screen). */
+interface SessionWordLog {
+  card: StudyCard;
+  isNew: boolean;
+  stageBefore: MasteryStage;
+  stageAfter: MasteryStage;
+  wrong: boolean;
+}
+
+const TYPED_WRONG_ID = '__typed_wrong__';
 
 /** The language being learned on this card (the one worth hearing pronounced). */
 function learningLanguageOf(card: StudyCard): VocabLanguage {
@@ -102,6 +134,7 @@ interface StudyArenaProps {
     selectedSenseId: string,
     responseMs: number,
     isRetry: boolean,
+    answer?: { mode: QuestionMode; nearMiss?: boolean },
   ) => Promise<AnswerSubmissionResult>;
   onCompleteSession: (summary: {
     totalUnique: number;
@@ -150,6 +183,15 @@ export function StudyArena({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [autoSpeak, setAutoSpeak] = useState<boolean>(() => loadAutoSpeak());
   const speechOk = isSpeechSupported();
+  // Adaptive learning: new-word introductions, typed questions, session log
+  const [introduced, setIntroduced] = useState<Set<string>>(new Set());
+  const [typedValue, setTypedValue] = useState('');
+  const [typedGrade, setTypedGrade] = useState<(TypedGrade & { otherSense?: boolean }) | null>(null);
+  const [answerCounts, setAnswerCounts] = useState({ total: 0, correct: 0, wrong: 0 });
+  const modeHistoryRef = useRef<QuestionMode[]>([]);
+  const typedStatsRef = useRef({ asked: 0, right: 0 });
+  const sessionLogRef = useRef<Map<string, SessionWordLog>>(new Map());
+  const typedInputRef = useRef<HTMLInputElement>(null);
 
   const cardStartRef = useRef<number>(Date.now());
   const sessionStartRef = useRef<number>(Date.now());
@@ -166,12 +208,51 @@ export function StudyArena({
     setUniqueAttempted(new Set());
     setSessionFinished(false);
     setErrorMsg(null);
+    setIntroduced(new Set());
+    setTypedValue('');
+    setTypedGrade(null);
+    setAnswerCounts({ total: 0, correct: 0, wrong: 0 });
+    modeHistoryRef.current = [];
+    typedStatsRef.current = { asked: 0, right: 0 };
+    sessionLogRef.current = new Map();
     cardStartRef.current = Date.now();
     sessionStartRef.current = Date.now();
   }, [sessionQueueInitial, profile.preferred_direction, levelFilter, activeDeck?.id]);
 
   const currentCard = queue[0] ?? null;
   const isCurrentRetry = currentCard ? retrySet.has(currentCard.senseId) : false;
+  const currentState = currentCard ? srsMap[`${currentCard.direction}:${currentCard.senseId}`] : undefined;
+  // Brand-new words are shown with their meaning first (not in scored friend challenges)
+  const needsIntro = Boolean(
+    currentCard &&
+      !currentState &&
+      !activeChallengeId &&
+      !isCurrentRetry &&
+      !selectedOption &&
+      !introduced.has(currentCard.senseId),
+  );
+
+  // Mostly multiple choice; words already answered right are sometimes asked as typed recall
+  const questionMode: QuestionMode = useMemo(() => {
+    if (!currentCard || activeChallengeId) return 'choice';
+    return pickQuestionMode(currentCard, currentState, {
+      previousModes: modeHistoryRef.current,
+      typedAsked: typedStatsRef.current.asked,
+      typedRight: typedStatsRef.current.right,
+      isRetry: isCurrentRetry,
+    });
+    // Decide once per question (not again when the answer updates the card's state)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentCard?.senseId, queue.length, isCurrentRetry, activeChallengeId]);
+
+  // Other meanings of the same word (e.g. banco = bank / bench): typing one of those isn't "wrong"
+  const siblingAnswers = useMemo(() => {
+    if (!currentCard) return [];
+    return allCardsForDirection
+      .filter((c) => c.promptWord === currentCard.promptWord && c.senseId !== currentCard.senseId)
+      .map((c) => c.correctTranslation);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentCard?.senseId, allCardsForDirection]);
 
   const promptSpokenText = currentCard
     ? currentCard.spanishSide === 'prompt'
@@ -214,6 +295,29 @@ export function StudyArena({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentCard?.senseId, queue.length, allCardsForDirection]);
 
+  function logAnswer(
+    card: StudyCard,
+    res: AnswerSubmissionResult,
+    mode: QuestionMode,
+    stateBefore: SrsStateRecord | undefined,
+  ) {
+    modeHistoryRef.current = [...modeHistoryRef.current, mode].slice(-4);
+    setAnswerCounts((c) => ({
+      total: c.total + 1,
+      correct: c.correct + (res.isCorrect ? 1 : 0),
+      wrong: c.wrong + (res.isCorrect ? 0 : 1),
+    }));
+    const typable = cardTypable(card);
+    const prev = sessionLogRef.current.get(card.senseId);
+    sessionLogRef.current.set(card.senseId, {
+      card,
+      isNew: prev ? prev.isNew : !stateBefore,
+      stageBefore: prev ? prev.stageBefore : masteryStage(stateBefore, typable),
+      stageAfter: masteryStage(res.nextSrs, typable),
+      wrong: (prev?.wrong ?? false) || !res.isCorrect,
+    });
+  }
+
   const handleSelectOption = useCallback(
     async (opt: MultipleChoiceOption) => {
       if (!currentCard || selectedOption || isSubmitting) return;
@@ -222,10 +326,11 @@ export function StudyArena({
       const responseMs = Math.max(150, Date.now() - cardStartRef.current);
 
       try {
-        const res = await onSubmitAnswer(currentCard, opt.senseId, responseMs, isCurrentRetry);
+        const res = await onSubmitAnswer(currentCard, opt.senseId, responseMs, isCurrentRetry, { mode: 'choice' });
         setSelectedOption(opt);
         setAnswerResult(res);
         setSessionXp((prev) => prev + res.xpAwarded);
+        logAnswer(currentCard, res, 'choice', currentState);
 
         if (!isCurrentRetry) {
           setUniqueAttempted((prev) => new Set(prev).add(currentCard.senseId));
@@ -243,8 +348,94 @@ export function StudyArena({
         setIsSubmitting(false);
       }
     },
-    [currentCard, selectedOption, isSubmitting, onSubmitAnswer, isCurrentRetry, uiLang],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [currentCard, selectedOption, isSubmitting, onSubmitAnswer, isCurrentRetry, uiLang, currentState],
   );
+
+  const handleSubmitTyped = useCallback(
+    async (giveUp = false) => {
+      if (!currentCard || selectedOption || isSubmitting) return;
+      const raw = giveUp ? '' : typedValue;
+      if (!giveUp && !raw.trim()) return;
+      setIsSubmitting(true);
+      setErrorMsg(null);
+      const responseMs = Math.max(150, Date.now() - cardStartRef.current);
+
+      let grade: TypedGrade & { otherSense?: boolean } = gradeTypedAnswer(raw, currentCard.correctTranslation, {
+        otherAnswers: options.filter((o) => !o.isCorrect).map((o) => o.translationText),
+      });
+      if (grade.verdict === 'wrong' && raw.trim()) {
+        for (const sib of siblingAnswers) {
+          if (gradeTypedAnswer(raw, sib).verdict !== 'wrong') {
+            grade = { verdict: 'near', expected: grade.expected, otherSense: true };
+            break;
+          }
+        }
+      }
+      const ok = grade.verdict !== 'wrong';
+      const chosenId = ok ? currentCard.senseId : TYPED_WRONG_ID;
+
+      try {
+        const res = await onSubmitAnswer(currentCard, chosenId, responseMs, isCurrentRetry, {
+          mode: 'typed',
+          nearMiss: grade.verdict === 'near',
+        });
+        typedStatsRef.current = {
+          asked: typedStatsRef.current.asked + 1,
+          right: typedStatsRef.current.right + (ok ? 1 : 0),
+        };
+        setTypedGrade(grade);
+        setSelectedOption({
+          senseId: chosenId,
+          label: '',
+          translationText: raw,
+          promptWord: '',
+          spanishArticle: null,
+          spanishSide: null,
+          isCorrect: ok,
+        });
+        setAnswerResult(res);
+        setSessionXp((prev) => prev + res.xpAwarded);
+        logAnswer(currentCard, res, 'typed', currentState);
+        typedInputRef.current?.blur();
+        if (!isCurrentRetry) {
+          setUniqueAttempted((prev) => new Set(prev).add(currentCard.senseId));
+          if (res.isCorrect) setFirstAttemptCorrect((prev) => prev + 1);
+        }
+      } catch (err) {
+        setErrorMsg(
+          err instanceof Error
+            ? err.message
+            : t(uiLang, 'Unable to record answer. Please retry.', 'Yanıt kaydedilemedi. Tekrar deneyin.'),
+        );
+      } finally {
+        setIsSubmitting(false);
+      }
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [currentCard, selectedOption, isSubmitting, typedValue, options, siblingAnswers, onSubmitAnswer, isCurrentRetry, uiLang, currentState],
+  );
+
+  /** "Got it" on a new word: it is quizzed after a couple of other cards. */
+  const handleIntroDone = useCallback(() => {
+    if (!currentCard) return;
+    setIntroduced((prev) => new Set(prev).add(currentCard.senseId));
+    setQueue((q) => {
+      if (q.length <= 1) return q;
+      const [first, ...rest] = q;
+      const at = Math.min(2, rest.length);
+      return [...rest.slice(0, at), first, ...rest.slice(at)];
+    });
+    cardStartRef.current = Date.now();
+  }, [currentCard]);
+
+  // Put the cursor in the answer box for typed questions
+  useEffect(() => {
+    if (questionMode === 'typed' && !selectedOption && !needsIntro) {
+      const id = window.setTimeout(() => typedInputRef.current?.focus(), 60);
+      return () => window.clearTimeout(id);
+    }
+  }, [questionMode, selectedOption, needsIntro, currentCard?.senseId, queue.length]);
 
   const handleContinue = useCallback(() => {
     if (!currentCard || !selectedOption || !answerResult) return;
@@ -252,8 +443,9 @@ export function StudyArena({
     const rest = queue.slice(1);
     let nextQueue = rest;
 
-    if (!answerResult.isCorrect) {
-      // Missed words return after 3 intervening questions in the current session
+    if (!answerResult.isCorrect && !isCurrentRetry) {
+      // Missed words return once, after 3 other questions. A second miss is left to the
+      // scheduler (it comes back in a later session), so a session can never loop forever.
       nextQueue = requeueMissedCard(rest, currentCard, 3);
       setRetrySet((prev) => new Set(prev).add(currentCard.senseId));
     } else if (isCurrentRetry) {
@@ -266,6 +458,8 @@ export function StudyArena({
 
     setSelectedOption(null);
     setAnswerResult(null);
+    setTypedValue('');
+    setTypedGrade(null);
     setInfoHeld(false);
     setInfoToggled(false);
     cardStartRef.current = Date.now();
@@ -330,6 +524,16 @@ export function StudyArena({
         return;
       }
 
+      if (needsIntro) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          handleIntroDone();
+        }
+        return;
+      }
+
+      if (questionMode === 'typed') return;
+
       const keyMap: Record<string, number> = {
         '1': 0,
         a: 0,
@@ -349,7 +553,7 @@ export function StudyArena({
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [selectedOption, options, handleContinue, handleSelectOption, speakPrompt, speakLearningWord]);
+  }, [selectedOption, options, handleContinue, handleSelectOption, speakPrompt, speakLearningWord, needsIntro, handleIntroDone, questionMode]);
 
   const cardImage = useImage(currentCard?.imageRef);
   const dailyThreshold = getStreakRequirement(profile.daily_goal);
@@ -383,9 +587,13 @@ export function StudyArena({
                     )}
                     <div>
                       <div className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                        {answerResult.isCorrect
-                          ? t(uiLang, 'Correct', 'Doğru')
-                          : t(uiLang, 'Incorrect — Returning shortly', 'Yanlış — Kısa süre sonra tekrar sorulacak')}
+                        {typedGrade?.otherSense
+                          ? t(uiLang, `That's another meaning — here: ${typedGrade.expected}`, `Bu başka bir anlamı — burada: ${typedGrade.expected}`)
+                          : typedGrade?.verdict === 'near'
+                            ? t(uiLang, `Almost — it's spelled “${typedGrade.expected}”`, `Neredeyse — doğrusu “${typedGrade.expected}”`)
+                            : answerResult.isCorrect
+                              ? t(uiLang, 'Correct', 'Doğru')
+                              : t(uiLang, 'Incorrect — Returning shortly', 'Yanlış — Kısa süre sonra tekrar sorulacak')}
                       </div>
                       <div className="text-xs text-slate-600 dark:text-slate-400 tabular-nums">
                         {t(uiLang, 'Next review', 'Sonraki tekrar')}:{' '}
@@ -415,6 +623,77 @@ export function StudyArena({
   };
 
   const sessionPct = Math.min(100, Math.round((completedCount / Math.max(1, totalUniqueSession)) * 100));
+
+  // End-of-session summary (computed once, from what actually happened)
+  const summary = useMemo(() => {
+    if (!sessionFinished) return null;
+    const logs = Array.from(sessionLogRef.current.values());
+    const introducedCount = logs.filter((l) => l.isNew).length;
+    const weakWords = logs.filter((l) => l.wrong).map((l) => l.card);
+    const promoted = logs.filter(
+      (l) => stageRank(l.stageAfter) > stageRank(l.stageBefore) && stageRank(l.stageAfter) >= stageRank('developing'),
+    ).length;
+    const newlySecured = logs.filter((l) => isSecure(l.stageAfter) && !isSecure(l.stageBefore)).length;
+    const direction = logs[0]?.card.direction;
+
+    let scope: {
+      name: string;
+      total: number;
+      secure: number;
+      pct: number;
+      setLabel: string | null;
+      setPct: number;
+      isLevel: boolean;
+    } | null = null;
+
+    if (direction) {
+      let scopeCards: StudyCard[];
+      let name: string;
+      let isLevel = true;
+      if (activeDeck) {
+        const ids = new Set(activeDeck.sense_ids);
+        scopeCards = allCardsForDirection.filter((c) => ids.has(c.senseId));
+        name = activeDeck.title;
+        isLevel = false;
+      } else {
+        const tally = new Map<string, number>();
+        for (const l of logs) tally.set(levelOf(l.card), (tally.get(levelOf(l.card)) ?? 0) + 1);
+        name = Array.from(tally.entries()).sort((a, b) => b[1] - a[1])[0][0];
+        scopeCards = allCardsForDirection.filter((c) => levelOf(c) === name);
+      }
+      if (scopeCards.length) {
+        const byId = new Map(scopeCards.map((c) => [c.senseId, c]));
+        const progress = computeProgress(buildCurriculum(scopeCards), byId, srsMap, direction);
+        const total = progress.reduce((n, p) => n + p.counts.total, 0);
+        const secure = progress.reduce((n, p) => n + p.counts.secure, 0);
+        const cur = progress.find((p) => p.currentSet)?.currentSet ?? null;
+        scope = {
+          name,
+          total,
+          secure,
+          pct: total ? (secure / total) * 100 : 0,
+          setLabel: cur ? formatSetLabel(cur.set, uiLang) : null,
+          setPct: cur
+            ? Math.round(
+                ((cur.counts.developing + cur.counts.familiar + cur.counts.secure) / Math.max(1, cur.counts.total)) * 100,
+              )
+            : 100,
+          isLevel,
+        };
+      }
+    }
+
+    return {
+      introducedCount,
+      reviewedCount: logs.length - introducedCount,
+      weakWords,
+      promoted,
+      newlySecured,
+      scope,
+      minutes: Math.max(1, Math.round((Date.now() - sessionStartRef.current) / 60000)),
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sessionFinished]);
 
   return (
     <div className={`mx-auto max-w-5xl space-y-4 lg:space-y-6 ${selectedOption ? 'pb-28 lg:pb-0' : ''}`}>
@@ -571,43 +850,129 @@ export function StudyArena({
           <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100 text-balance">
             {t(uiLang, 'Session Complete', 'Oturum Tamamlandı')}
           </h2>
-          <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
-            {t(
-              uiLang,
-              'Your spaced-repetition intervals and daily statistics have been saved.',
-              'Aralıklı tekrar aralıkların ve günlük istatistiklerin kaydedildi.',
-            )}
-          </p>
+          {summary && (
+            <>
+              <div className="mx-auto mt-6 grid max-w-xl grid-cols-3 gap-4 border-y border-slate-200 py-5 sm:grid-cols-6 dark:border-slate-800">
+                {[
+                  { v: summary.introducedCount, en: 'New words', tr: 'Yeni kelime' },
+                  { v: summary.reviewedCount, en: 'Reviewed', tr: 'Tekrar' },
+                  { v: answerCounts.correct, en: 'Correct', tr: 'Doğru' },
+                  { v: summary.weakWords.length, en: 'Need practice', tr: 'Çalışılacak' },
+                  { v: summary.promoted, en: 'Moved up', tr: 'Seviye atladı' },
+                  { v: `+${sessionXp}`, en: 'XP', tr: 'XP', accent: true },
+                ].map((stat) => (
+                  <div key={stat.en}>
+                    <div
+                      className={`text-2xl font-bold tabular-nums ${
+                        stat.accent ? 'text-amber-600 dark:text-amber-400' : 'text-slate-900 dark:text-slate-100'
+                      }`}
+                    >
+                      {stat.v}
+                    </div>
+                    <div className="text-xs text-slate-500 dark:text-slate-400">{t(uiLang, stat.en, stat.tr)}</div>
+                  </div>
+                ))}
+              </div>
 
-          <div className="mx-auto mt-6 grid max-w-lg grid-cols-3 gap-4 border-y border-slate-200 py-5 dark:border-slate-800">
-            <div>
-              <div className="text-2xl font-bold text-slate-900 dark:text-slate-100 tabular-nums">
-                {uniqueAttempted.size}
-              </div>
-              <div className="text-xs text-slate-500 dark:text-slate-400">
-                {t(uiLang, 'Words Reviewed', 'Çalışılan Kelime')}
-              </div>
-            </div>
-            <div>
-              <div className="text-2xl font-bold va-accent-text tabular-nums">
-                {uniqueAttempted.size > 0
-                  ? Math.round((firstAttemptCorrect / uniqueAttempted.size) * 100)
-                  : 100}
-                %
-              </div>
-              <div className="text-xs text-slate-500 dark:text-slate-400">
-                {t(uiLang, 'First-Try Accuracy', 'İlk Deneme Doğruluğu')}
-              </div>
-            </div>
-            <div>
-              <div className="text-2xl font-bold text-amber-600 dark:text-amber-400 tabular-nums">
-                +{sessionXp}
-              </div>
-              <div className="text-xs text-slate-500 dark:text-slate-400">
-                {t(uiLang, 'XP Earned', 'Kazanılan XP')}
-              </div>
-            </div>
-          </div>
+              <p className="mt-3 text-xs text-slate-500 tabular-nums dark:text-slate-400">
+                {t(
+                  uiLang,
+                  `${answerCounts.total} questions · ${answerCounts.wrong} missed · ${summary.minutes} min`,
+                  `${answerCounts.total} soru · ${answerCounts.wrong} yanlış · ${summary.minutes} dk`,
+                )}
+              </p>
+
+              {summary.scope && (
+                <div className="va-inset mx-auto mt-5 max-w-xl p-4 text-left">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-slate-100">
+                      <TrendingUp className="h-4 w-4 va-accent-text" aria-hidden="true" />
+                      {summary.scope.isLevel
+                        ? t(uiLang, `${summary.scope.name} vocabulary`, `${summary.scope.name} kelimeleri`)
+                        : summary.scope.name}
+                    </div>
+                    <div className="text-sm font-extrabold tabular-nums text-slate-700 dark:text-slate-200">
+                      {summary.scope.pct.toFixed(1)}%
+                    </div>
+                  </div>
+                  <div className="mt-2 h-3 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
+                    <div
+                      className="va-accent-bg h-full rounded-full transition-[width] duration-1000 ease-out"
+                      style={{ width: `${Math.max(1, summary.scope.pct)}%` }}
+                    />
+                  </div>
+                  <div className="mt-1.5 flex flex-wrap justify-between gap-2 text-xs text-slate-600 tabular-nums dark:text-slate-400">
+                    <span>
+                      {t(
+                        uiLang,
+                        `${summary.scope.secure} / ${summary.scope.total} securely learned`,
+                        `${summary.scope.secure} / ${summary.scope.total} kalıcı öğrenildi`,
+                      )}
+                    </span>
+                    {summary.newlySecured > 0 && (
+                      <span className="font-semibold text-emerald-700 dark:text-emerald-400">
+                        {t(uiLang, `+${summary.newlySecured} newly secured`, `+${summary.newlySecured} yeni kalıcı`)}
+                      </span>
+                    )}
+                  </div>
+
+                  {summary.scope.setLabel && (
+                    <div className="mt-3 border-t border-slate-200 pt-3 dark:border-slate-700">
+                      <div className="flex items-center justify-between text-xs font-semibold text-slate-600 dark:text-slate-300">
+                        <span>{summary.scope.setLabel}</span>
+                        <span className="tabular-nums">{summary.scope.setPct}%</span>
+                      </div>
+                      <div className="mt-1 h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
+                        <div
+                          className="h-full rounded-full bg-emerald-500 transition-[width] duration-1000 ease-out"
+                          style={{ width: `${Math.max(2, summary.scope.setPct)}%` }}
+                        />
+                      </div>
+                      <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                        {t(uiLang, 'Next set opens at 80%', 'Sonraki set %80’de açılır')}
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="mt-3 flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200">
+                    <Target className="h-4 w-4 text-amber-500" aria-hidden="true" />
+                    {t(
+                      uiLang,
+                      `Next milestone: ${nextMilestonePct(summary.scope.pct)}% of ${summary.scope.name}`,
+                      `Sonraki hedef: ${summary.scope.name} için %${nextMilestonePct(summary.scope.pct)}`,
+                    )}
+                  </div>
+                  {summary.scope.isLevel && (
+                    <p className="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
+                      {t(
+                        uiLang,
+                        'Progress through this word list — not an official CEFR result.',
+                        'Bu kelime listesindeki ilerleme — resmi bir CEFR sonucu değildir.',
+                      )}
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {summary.weakWords.length > 0 && (
+                <div className="mx-auto mt-4 max-w-xl text-left">
+                  <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                    {t(uiLang, 'Coming back soon for more practice', 'Yakında tekrar sorulacak')}
+                  </div>
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    {summary.weakWords.slice(0, 10).map((c) => (
+                      <span
+                        key={c.senseId}
+                        className="rounded-full bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-800 dark:bg-rose-950/50 dark:text-rose-200"
+                      >
+                        {c.promptWord} = {c.correctTranslation}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </>
+          )}
 
           <div className="mt-6 flex justify-center gap-3">
             <button
@@ -658,6 +1023,12 @@ export function StudyArena({
                     <span className="font-semibold text-amber-600 dark:text-amber-400">
                       {t(uiLang, 'Retry in session (0 XP)', 'Oturum tekrarı (0 XP)')}
                     </span>
+                  </>
+                )}
+                {currentState && !isCurrentRetry && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span>{STAGE_LABELS[masteryStage(currentState, cardTypable(currentCard))][uiLang]}</span>
                   </>
                 )}
               </div>
@@ -748,7 +1119,89 @@ export function StudyArena({
               )}
             </div>
 
-            {/* 4 Multiple-Choice Answers */}
+            {needsIntro ? (
+              /* New word: meaning first, quiz a little later */
+              <div className="va-inset mx-auto max-w-xl p-5 text-center">
+                <div className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-xs font-extrabold uppercase tracking-wide text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                  {t(uiLang, 'New word', 'Yeni kelime')}
+                </div>
+                <div className="text-2xl font-black text-slate-900 sm:text-3xl dark:text-slate-50">
+                  {currentCard.spanishSide === 'target'
+                    ? formatSpanishWithArticle(currentCard.correctTranslation, currentCard.spanishArticle, true)
+                    : currentCard.correctTranslation}
+                </div>
+                {currentCard.exampleSentence && (
+                  <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">
+                    {currentCard.exampleSentence}
+                    {currentCard.exampleTranslation && (
+                      <span className="mt-1 block text-slate-500 dark:text-slate-400">{currentCard.exampleTranslation}</span>
+                    )}
+                  </p>
+                )}
+                <button
+                  type="button"
+                  onClick={handleIntroDone}
+                  className="va-btn-primary mt-5 inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-extrabold uppercase tracking-wide cursor-pointer"
+                >
+                  {t(uiLang, 'Got it', 'Anladım')}
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+            ) : questionMode === 'typed' ? (
+              /* Typed recall */
+              <form
+                className="mx-auto max-w-xl"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void handleSubmitTyped();
+                }}
+              >
+                <label htmlFor="osmo-typed-answer" className="mb-2 flex items-center justify-center gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                  <Keyboard className="h-4 w-4" aria-hidden="true" />
+                  {t(uiLang, 'Type the answer', 'Cevabı yaz')}
+                </label>
+                <input
+                  id="osmo-typed-answer"
+                  ref={typedInputRef}
+                  value={typedValue}
+                  onChange={(e) => setTypedValue(e.target.value)}
+                  disabled={Boolean(selectedOption) || isSubmitting}
+                  autoComplete="off"
+                  autoCorrect="off"
+                  autoCapitalize="off"
+                  spellCheck={false}
+                  lang={currentCard.targetLanguage}
+                  className={`va-subcard w-full border-2 border-b-4 px-4 py-3 text-center text-lg font-bold text-slate-900 outline-none focus:border-[var(--va-accent)] dark:text-slate-100 va-radius-sm ${
+                    selectedOption
+                      ? selectedOption.isCorrect
+                        ? 'border-emerald-600 bg-emerald-50 dark:border-emerald-500 dark:bg-emerald-950/50'
+                        : 'border-rose-600 bg-rose-50 dark:border-rose-500 dark:bg-rose-950/50'
+                      : ''
+                  }`}
+                />
+                {!selectedOption && (
+                  <div className="mt-3 flex items-center justify-between gap-3">
+                    <button
+                      type="button"
+                      onClick={() => void handleSubmitTyped(true)}
+                      disabled={isSubmitting}
+                      className="text-sm font-semibold text-slate-500 underline-offset-2 hover:underline cursor-pointer"
+                    >
+                      {t(uiLang, "I don't know", 'Bilmiyorum')}
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={isSubmitting || !typedValue.trim()}
+                      className="va-btn-primary inline-flex items-center gap-2 px-6 py-2.5 text-sm font-extrabold uppercase tracking-wide cursor-pointer disabled:opacity-50"
+                    >
+                      {t(uiLang, 'Check', 'Kontrol et')}
+                    </button>
+                  </div>
+                )}
+              </form>
+            ) : (
+            /* 4 Multiple-Choice Answers */
             <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
               {options.map((opt) => {
                 const isSelected = selectedOption?.senseId === opt.senseId;
@@ -799,6 +1252,7 @@ export function StudyArena({
                 );
               })}
             </div>
+            )}
 
             {errorMsg && (
               <p className="mt-4 text-sm font-medium text-rose-600 dark:text-rose-400" role="alert">
@@ -812,7 +1266,24 @@ export function StudyArena({
                 {createPortal(<div className="lg:hidden">{renderResultBar(true)}</div>, document.body)}
                 <div className="mb-4 hidden lg:block">{renderResultBar(false)}</div>
 
-                {/* Translation of ALL 4 Options in Opposite Language */}
+                {questionMode === 'typed' ? (
+                  <div className="va-inset p-4 lg:mt-4 text-center">
+                    <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                      {t(uiLang, 'Answer', 'Cevap')}
+                    </div>
+                    <div className="mt-1 text-lg font-extrabold text-emerald-800 dark:text-emerald-300">
+                      {currentCard.spanishSide === 'target'
+                        ? formatSpanishWithArticle(currentCard.correctTranslation, currentCard.spanishArticle, true)
+                        : currentCard.correctTranslation}
+                    </div>
+                    {selectedOption.translationText && !selectedOption.isCorrect && (
+                      <div className="mt-1 text-sm text-slate-500 line-through dark:text-slate-400">
+                        {selectedOption.translationText}
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                /* Translation of ALL 4 Options in Opposite Language */
                 <div className="va-inset p-4 lg:mt-4">
                   <div className="mb-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
                     {t(uiLang, 'All four choices translated', 'Dört şıkkın karşılıkları')}
@@ -862,6 +1333,7 @@ export function StudyArena({
                     })}
                   </div>
                 </div>
+                )}
               </div>
             )}
           </section>

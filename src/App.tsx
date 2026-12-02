@@ -28,8 +28,10 @@ import {
   defaultPrivacy,
   loadLocalWorkspace,
   saveLocalWorkspace,
+  mergeSrsMaps,
   selectSessionCards,
   submitLocalAnswer,
+  type SubmitAnswerOptions,
   todayDateKey,
   liveStreak,
   type AnswerSubmissionResult,
@@ -212,7 +214,13 @@ export default function App() {
         const remote = await pullWorkspace(session.user.id);
         if (cancelled) return;
         if (remote && typeof remote === 'object' && 'profiles' in remote) {
-          setWorkspace(remote as LocalWorkspaceState);
+          // Keep answers made on this device while offline: per card, the newer review wins
+          const remoteWs = remote as LocalWorkspaceState;
+          const mergedSrs: LocalWorkspaceState['srsByUser'] = { ...remoteWs.srsByUser };
+          for (const [uid, localMap] of Object.entries(workspace.srsByUser ?? {})) {
+            if (mergedSrs[uid]) mergedSrs[uid] = mergeSrsMaps(mergedSrs[uid], localMap);
+          }
+          setWorkspace({ ...remoteWs, srsByUser: mergedSrs });
         } else {
           await pushWorkspace(session.user.id, workspace);
         }
@@ -511,6 +519,7 @@ export default function App() {
     selectedSenseId: string,
     responseMs: number,
     isRetry: boolean,
+    answer?: SubmitAnswerOptions,
   ): Promise<AnswerSubmissionResult> => {
     const { workspace: nextWs, result } = submitLocalAnswer(
       workspace,
@@ -518,6 +527,7 @@ export default function App() {
       selectedSenseId,
       responseMs,
       isRetry,
+      answer,
     );
     setWorkspace(nextWs);
     return result;
@@ -1296,6 +1306,8 @@ export default function App() {
             profile={activeProfile}
             uiLang={uiLang}
             srsMap={activeSrsMap}
+            courseCards={courseCards}
+            direction={activeDirection}
             dailyStats={activeDailyStats}
             achievements={BUILTIN_ACHIEVEMENTS}
             unlockedAchievementCodes={activeAchievements}
