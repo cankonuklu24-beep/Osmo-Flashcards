@@ -88,6 +88,8 @@ interface LanguagesViewProps {
   onSaveLanguageDataset: (dataset: StoredLanguageDataset) => Promise<void>;
   onClearLanguageDataset: (language: 'fr' | 'ja') => Promise<void>;
   onOpenAdmin?: () => void;
+  /** Opens the hub on a specific course (e.g. from the Home screen). */
+  initialTrackOverride?: 'spanish' | 'english' | 'french' | 'japanese';
 }
 
 export function LanguagesView({
@@ -109,9 +111,11 @@ export function LanguagesView({
   onSaveLanguageDataset,
   onClearLanguageDataset,
   onOpenAdmin,
+  initialTrackOverride,
 }: LanguagesViewProps) {
-  const initialTrack: LanguageHubTrack =
-    profile.preferred_direction === 'en-tr' || profile.preferred_direction === 'tr-en'
+  const initialTrack: LanguageHubTrack = initialTrackOverride
+    ? initialTrackOverride
+    : profile.preferred_direction === 'en-tr' || profile.preferred_direction === 'tr-en'
       ? 'english'
       : 'spanish';
 

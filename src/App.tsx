@@ -40,6 +40,7 @@ import { ProgressView } from './components/ProgressView';
 import { AdminView } from './components/AdminView';
 import { AuthProfileModal } from './components/AuthProfileModal';
 import { SettingsView } from './components/SettingsView';
+import { HomeView, type CourseId } from './components/HomeView';
 import { ThemeBackdrop } from './components/ThemeBackdrop';
 import { useThemeCustomization } from './context/ThemeContext';
 import {
@@ -56,13 +57,16 @@ import {
   buildJapaneseLevelDecks,
   clearLanguageDatasetFromIdb,
   loadLanguageDatasetFromIdb,
+  parseFrenchCsv,
+  parseJapaneseCsv,
   saveLanguageDatasetToIdb,
   type StoredLanguageDataset,
 } from './lib/languageCsvImport';
 
-type AppTab = 'study' | 'languages' | 'decks' | 'social' | 'progress' | 'settings' | 'admin';
+type AppTab = 'home' | 'study' | 'languages' | 'decks' | 'social' | 'progress' | 'settings' | 'admin';
 
 const VALID_TABS = new Set<AppTab>([
+  'home',
   'study',
   'languages',
   'decks',
@@ -73,9 +77,9 @@ const VALID_TABS = new Set<AppTab>([
 ]);
 
 function readTabFromHash(): AppTab {
-  if (typeof window === 'undefined') return 'study';
+  if (typeof window === 'undefined') return 'home';
   const raw = window.location.hash.replace(/^#\/?/, '').toLowerCase() as AppTab;
-  return VALID_TABS.has(raw) ? raw : 'study';
+  return VALID_TABS.has(raw) ? raw : 'home';
 }
 
 export default function App() {
@@ -94,6 +98,8 @@ export default function App() {
   const [spanishCorpusSourceName, setSpanishCorpusSourceName] = useState<string | null>(null);
   const [frenchDataset, setFrenchDataset] = useState<StoredLanguageDataset | null>(null);
   const [japaneseDataset, setJapaneseDataset] = useState<StoredLanguageDataset | null>(null);
+  const [loadingCourses, setLoadingCourses] = useState<CourseId[]>(['fr', 'ja']);
+  const [browseTrack, setBrowseTrack] = useState<CourseId | null>(null);
 
   const activeProfile: UserProfile = workspace.profiles[workspace.activeUserId];
   const uiLang: UiLanguage = activeProfile.ui_language;
@@ -155,10 +161,47 @@ export default function App() {
         loadLanguageDatasetFromIdb('fr'),
         loadLanguageDatasetFromIdb('ja'),
       ]);
-      if (!cancelled) {
-        if (fr) setFrenchDataset(fr);
-        if (ja) setJapaneseDataset(ja);
-      }
+      if (cancelled) return;
+      if (fr) setFrenchDataset(fr);
+      if (ja) setJapaneseDataset(ja);
+
+      // Preloaded courses: if nothing was imported yet, load the bundled French and
+      // Japanese/Kanji word lists so every course works out of the box.
+      const preload = async (
+        lang: 'fr' | 'ja',
+        url: string,
+        fileName: string,
+      ): Promise<StoredLanguageDataset | null> => {
+        try {
+          const res = await fetch(url);
+          if (!res.ok) return null;
+          const raw = await res.text();
+          const parsed = lang === 'fr' ? parseFrenchCsv(raw, fileName) : parseJapaneseCsv(raw, fileName);
+          if (parsed.entries.length === 0) return null;
+          const dataset: StoredLanguageDataset = {
+            language: lang,
+            fileName,
+            uploadedAt: new Date().toISOString(),
+            byteSize: parsed.byteSize,
+            detectedDelimiter: parsed.detectedDelimiter,
+            originalCsv: parsed.originalCsv,
+            entries: parsed.entries,
+          };
+          await saveLanguageDatasetToIdb(dataset).catch(() => undefined);
+          return dataset;
+        } catch {
+          return null;
+        }
+      };
+
+      const [frLoaded, jaLoaded] = await Promise.all([
+        fr ? Promise.resolve(null) : preload('fr', '/assets/aistudio/french-15k_779fc026.csv', 'french-15k.csv'),
+        ja ? Promise.resolve(null) : preload('ja', '/assets/aistudio/kanji-n1_56f41f84.csv', 'kanji-n1.csv'),
+      ]);
+      if (cancelled) return;
+      if (frLoaded) setFrenchDataset(frLoaded);
+      if (jaLoaded) setJapaneseDataset(jaLoaded);
+      setLoadingCourses([]);
     })();
     return () => {
       cancelled = true;
@@ -307,6 +350,8 @@ export default function App() {
   const handleChangeDirection = async (dir: StudyDirection) => {
     setActiveDeck(null);
     setActiveChallengeId(null);
+    // Japanese uses JLPT levels, not CEFR, so a CEFR filter would hide every card
+    if (dir.includes('ja')) setLevelFilter('ALL');
     setWorkspace((prev) => ({
       ...prev,
       profiles: {
@@ -473,6 +518,7 @@ export default function App() {
   };
 
   const navItems: Array<{ id: AppTab; label: string }> = [
+    { id: 'home', label: t(uiLang, 'Home', 'Ana Sayfa') },
     { id: 'study', label: t(uiLang, 'Study', 'Çalış') },
     { id: 'languages', label: t(uiLang, 'Languages', 'Diller') },
     { id: 'decks', label: t(uiLang, 'Decks', 'Desteler') },
@@ -488,10 +534,10 @@ export default function App() {
       <header className="va-header sticky top-0 z-30">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3 sm:px-6 md:flex-nowrap">
           <a
-            href="#study"
+            href="#home"
             onClick={(e) => {
               e.preventDefault();
-              navigateTab('study');
+              navigateTab('home');
             }}
             className="font-display text-lg font-extrabold tracking-tight text-slate-900 dark:text-slate-50 whitespace-nowrap shrink-0"
           >
@@ -585,7 +631,33 @@ export default function App() {
           </div>
         )}
 
-        {activeTab === 'study' ? (
+        {activeTab === 'home' ? (
+          <HomeView
+            profile={activeProfile}
+            uiLang={uiLang}
+            entries={mergedEntries}
+            srsMap={activeSrsMap}
+            todayStat={activeDailyStats[todayDateKey()]}
+            loadingCourses={loadingCourses}
+            onStartCourse={(dir) => {
+              void handleChangeDirection(dir);
+              setLevelFilter('ALL');
+              navigateTab('study');
+              setSessionSeed((s) => s + 1);
+            }}
+            onBrowseCourse={(id) => {
+              setBrowseTrack(id);
+              navigateTab('languages');
+            }}
+            onContinue={() => {
+              navigateTab('study');
+              setSessionSeed((s) => s + 1);
+            }}
+            onOpenDecks={() => navigateTab('decks')}
+            onOpenSocial={() => navigateTab('social')}
+            onOpenProgress={() => navigateTab('progress')}
+          />
+        ) : activeTab === 'study' ? (
           <StudyArena
             profile={activeProfile}
             uiLang={uiLang}
@@ -608,6 +680,18 @@ export default function App() {
           />
         ) : activeTab === 'languages' ? (
           <LanguagesView
+            key={browseTrack ?? 'default'}
+            initialTrackOverride={
+              browseTrack === 'es'
+                ? 'spanish'
+                : browseTrack === 'en'
+                  ? 'english'
+                  : browseTrack === 'fr'
+                    ? 'french'
+                    : browseTrack === 'ja'
+                      ? 'japanese'
+                      : undefined
+            }
             profile={activeProfile}
             uiLang={uiLang}
             spanishEntries={spanishEntries}
@@ -811,7 +895,7 @@ export default function App() {
                 privacy_settings: activeProfile.privacy_settings,
               })
             }
-            onBackToApp={() => navigateTab('study')}
+            onBackToApp={() => navigateTab('home')}
           />
         ) : (
           <AdminView

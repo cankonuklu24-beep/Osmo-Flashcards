@@ -4,6 +4,10 @@ const CEFR_ORDER = ['A0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'C3'];
 const JLPT_ORDER = ['Beginner', 'JLPT N5', 'JLPT N4', 'JLPT N3', 'JLPT N2', 'JLPT N1'];
 const OPTION_LABELS = ['A', 'B', 'C', 'D'];
 
+// Remember recently shown wrong answers so the same decoys don't keep reappearing.
+const RECENT_DISTRACTOR_MEMORY = 36;
+const recentDistractors: string[] = [];
+
 function normalize(text: string): string {
   return text.trim().toLowerCase().replace(/^to\s+/, '');
 }
@@ -115,10 +119,11 @@ export function buildMultipleChoiceOptions(
   const fallbackPool = sampleArray(eligible, 32, rng);
 
   const chosen: StudyCard[] = [];
-  const tryPick = (list: StudyCard[], maxCount: number) => {
+  const tryPick = (list: StudyCard[], maxCount: number, allowRecent: boolean) => {
     let picked = 0;
     for (const item of list) {
       if (chosen.length >= 3 || picked >= maxCount) break;
+      if (!allowRecent && recentDistractors.includes(item.senseId)) continue;
       const tNorm = normalize(item.correctTranslation);
       const pNorm = normalize(item.promptWord);
       if (seenTranslations.has(tNorm) || seenPrompts.has(pNorm)) continue;
@@ -129,10 +134,27 @@ export function buildMultipleChoiceOptions(
     }
   };
 
-  tryPick(semanticRelated, 1);
-  tryPick(posRelated, 1);
-  tryPick(unrelatedMixed, 2);
-  tryPick(fallbackPool, 3);
+  // Vary the mix of distractor types every question so there is no fixed
+  // "one similar, one same-type, one random" pattern a learner can exploit.
+  const buckets = shuffleArray(
+    [
+      { list: semanticRelated, max: rng() < 0.5 ? 1 : 2 },
+      { list: posRelated, max: rng() < 0.5 ? 1 : 2 },
+      { list: unrelatedMixed, max: rng() < 0.5 ? 1 : 2 },
+    ],
+    rng,
+  );
+  for (const b of buckets) tryPick(b.list, b.max, false);
+  tryPick(fallbackPool, 3, false);
+  // Small pools: allow recently used distractors rather than showing fewer than 4 options
+  tryPick(fallbackPool, 3, true);
+
+  for (const c of chosen) {
+    recentDistractors.push(c.senseId);
+  }
+  if (recentDistractors.length > RECENT_DISTRACTOR_MEMORY) {
+    recentDistractors.splice(0, recentDistractors.length - RECENT_DISTRACTOR_MEMORY);
+  }
 
   const combined = shuffleArray([target, ...chosen], rng);
 
