@@ -17,7 +17,6 @@ import {
   VolumeX,
   X,
   XCircle,
-  Zap,
 } from 'lucide-react';
 import type {
   CefrLevel,
@@ -28,15 +27,16 @@ import type {
   StudyDirection,
   UiLanguage,
   UserProfile,
+  VocabLanguage,
   VocabularyDeck,
 } from '../types/vocab';
+import { isSpeechSupported, loadAutoSpeak, saveAutoSpeak, speak } from '../lib/speech';
 import { buildMultipleChoiceOptions, requeueMissedCard } from '../lib/distractors';
 import { formatIntervalLabel } from '../lib/fsrs';
 import { DIRECTION_LABELS, t } from '../lib/i18n';
-import { SPANISH_LEVELS } from '../lib/spanishCorpus';
 import { formatSpanishWithArticle } from '../lib/vocabLoader';
-import { getComboMultiplier, isComboBlueOverdrive } from '../lib/xp';
-import { getCourseDirectionPair, type AnswerSubmissionResult } from '../services/vocabStore';
+import { getStreakRequirement } from '../lib/xp';
+import type { AnswerSubmissionResult } from '../services/vocabStore';
 import { HudDropdown, type HudDropdownOption } from './HudDropdown';
 
 const ALL_LEVELS: Array<CefrLevel | 'ALL'> = ['ALL', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
@@ -55,33 +55,14 @@ const HUD_DIRECTIONS: StudyDirection[] = [
   'tr-ja',
 ];
 
-type StudyCourseValue = 'es-en' | 'fr-en' | 'ja-en' | 'en-tr';
+const FOREIGN_LANGS: VocabLanguage[] = ['es', 'fr', 'ja'];
 
-const COURSE_PAIR_LABELS: Record<
-  'es' | 'fr' | 'ja' | 'en',
-  { name: { en: string; tr: string }; pair: { en: string; tr: string }; value: StudyCourseValue }
-> = {
-  es: {
-    value: 'es-en',
-    name: { en: 'Spanish', tr: 'İspanyolca' },
-    pair: { en: 'Spanish ↔ English', tr: 'İspanyolca ↔ İngilizce' },
-  },
-  fr: {
-    value: 'fr-en',
-    name: { en: 'French', tr: 'Fransızca' },
-    pair: { en: 'French ↔ English', tr: 'Fransızca ↔ İngilizce' },
-  },
-  ja: {
-    value: 'ja-en',
-    name: { en: 'Japanese', tr: 'Japonca' },
-    pair: { en: 'Japanese ↔ English', tr: 'Japonca ↔ İngilizce' },
-  },
-  en: {
-    value: 'en-tr',
-    name: { en: 'English', tr: 'İngilizce' },
-    pair: { en: 'English ↔ Turkish', tr: 'İngilizce ↔ Türkçe' },
-  },
-};
+/** The language being learned on this card (the one worth hearing pronounced). */
+function learningLanguageOf(card: StudyCard): VocabLanguage {
+  if (FOREIGN_LANGS.includes(card.promptLanguage)) return card.promptLanguage;
+  if (FOREIGN_LANGS.includes(card.targetLanguage)) return card.targetLanguage;
+  return card.promptLanguage === 'en' ? 'en' : card.targetLanguage;
+}
 
 /** Text to pronounce for a card's word in the learning language. */
 function spokenWordFor(card: StudyCard): string {
@@ -121,7 +102,6 @@ interface StudyArenaProps {
     selectedSenseId: string,
     responseMs: number,
     isRetry: boolean,
-    comboCount: number,
   ) => Promise<AnswerSubmissionResult>;
   onCompleteSession: (summary: {
     totalUnique: number;
@@ -142,6 +122,7 @@ export function StudyArena({
   allCardsForDirection,
   sessionQueueInitial,
   srsMap,
+  todayStat,
   activeDeck,
   activeChallengeId,
   levelFilter,
@@ -163,12 +144,12 @@ export function StudyArena({
   // Phone: lesson settings (direction, audio, level) stay tucked away until asked for
   const [showSettings, setShowSettings] = useState(false);
   const [sessionXp, setSessionXp] = useState(0);
-  const [comboCount, setComboCount] = useState(0);
-  const [bestCombo, setBestCombo] = useState(0);
   const [firstAttemptCorrect, setFirstAttemptCorrect] = useState(0);
   const [uniqueAttempted, setUniqueAttempted] = useState<Set<string>>(new Set());
   const [sessionFinished, setSessionFinished] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [autoSpeak, setAutoSpeak] = useState<boolean>(() => loadAutoSpeak());
+  const speechOk = isSpeechSupported();
 
   const cardStartRef = useRef<number>(Date.now());
   const sessionStartRef = useRef<number>(Date.now());
@@ -181,8 +162,6 @@ export function StudyArena({
     setInfoHeld(false);
     setInfoToggled(false);
     setSessionXp(0);
-    setComboCount(0);
-    setBestCombo(0);
     setFirstAttemptCorrect(0);
     setUniqueAttempted(new Set());
     setSessionFinished(false);
@@ -194,12 +173,46 @@ export function StudyArena({
   const currentCard = queue[0] ?? null;
   const isCurrentRetry = currentCard ? retrySet.has(currentCard.senseId) : false;
 
+  const promptSpokenText = currentCard
+    ? currentCard.spanishSide === 'prompt'
+      ? formatSpanishWithArticle(currentCard.promptWord, currentCard.spanishArticle, true)
+      : currentCard.promptWord
+    : '';
+
+  const speakPrompt = useCallback(() => {
+    if (!currentCard) return;
+    speak(promptSpokenText, currentCard.promptLanguage);
+  }, [currentCard, promptSpokenText]);
+
+  const speakLearningWord = useCallback(() => {
+    if (!currentCard) return;
+    speak(spokenWordFor(currentCard), learningLanguageOf(currentCard));
+  }, [currentCard]);
+
+  // Auto-pronounce new prompts (only when the prompt itself is in the language being learned,
+  // so audio never gives away the answer).
+  useEffect(() => {
+    if (!autoSpeak || !currentCard || sessionFinished) return;
+    if (currentCard.promptLanguage !== learningLanguageOf(currentCard)) return;
+    const id = window.setTimeout(speakPrompt, 250);
+    return () => window.clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentCard?.senseId, queue.length, autoSpeak, sessionFinished]);
+
+  // After answering a card whose prompt was in the learner's own language, say the answer aloud.
+  useEffect(() => {
+    if (!autoSpeak || !currentCard || !selectedOption) return;
+    if (currentCard.promptLanguage === learningLanguageOf(currentCard)) return;
+    speakLearningWord();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedOption]);
+
   const options = useMemo(() => {
     if (!currentCard) return [];
-    return buildMultipleChoiceOptions(currentCard, allCardsForDirection, Math.random, srsMap);
-    // Recompute only when the current card id/direction or retry turn changes
+    return buildMultipleChoiceOptions(currentCard, allCardsForDirection);
+    // Recompute only when the current card index/id or retry turn changes
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentCard?.senseId, currentCard?.direction, queue.length, allCardsForDirection]);
+  }, [currentCard?.senseId, queue.length, allCardsForDirection]);
 
   const handleSelectOption = useCallback(
     async (opt: MultipleChoiceOption) => {
@@ -207,23 +220,12 @@ export function StudyArena({
       setIsSubmitting(true);
       setErrorMsg(null);
       const responseMs = Math.max(150, Date.now() - cardStartRef.current);
-      const nextCombo = opt.isCorrect ? comboCount + 1 : 0;
 
       try {
-        const res = await onSubmitAnswer(
-          currentCard,
-          opt.senseId,
-          responseMs,
-          isCurrentRetry,
-          nextCombo,
-        );
+        const res = await onSubmitAnswer(currentCard, opt.senseId, responseMs, isCurrentRetry);
         setSelectedOption(opt);
         setAnswerResult(res);
         setSessionXp((prev) => prev + res.xpAwarded);
-        setComboCount(nextCombo);
-        if (nextCombo > bestCombo) {
-          setBestCombo(nextCombo);
-        }
 
         if (!isCurrentRetry) {
           setUniqueAttempted((prev) => new Set(prev).add(currentCard.senseId));
@@ -241,16 +243,7 @@ export function StudyArena({
         setIsSubmitting(false);
       }
     },
-    [
-      currentCard,
-      selectedOption,
-      isSubmitting,
-      comboCount,
-      bestCombo,
-      onSubmitAnswer,
-      isCurrentRetry,
-      uiLang,
-    ],
+    [currentCard, selectedOption, isSubmitting, onSubmitAnswer, isCurrentRetry, uiLang],
   );
 
   const handleContinue = useCallback(() => {
@@ -322,6 +315,13 @@ export function StudyArena({
         return;
       }
 
+      if (e.key.toLowerCase() === 'p') {
+        e.preventDefault();
+        if (selectedOption) speakLearningWord();
+        else speakPrompt();
+        return;
+      }
+
       if (selectedOption) {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
@@ -349,7 +349,7 @@ export function StudyArena({
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [selectedOption, options, handleContinue, handleSelectOption]);
+  }, [selectedOption, options, handleContinue, handleSelectOption, speakPrompt, speakLearningWord]);
 
   const cardImage = useImage(currentCard?.imageRef);
   const dailyThreshold = getStreakRequirement(profile.daily_goal);
@@ -359,34 +359,6 @@ export function StudyArena({
 
   const totalUniqueSession = Math.max(sessionQueueInitial.length, uniqueAttempted.size);
   const completedCount = Math.max(0, totalUniqueSession - queue.length);
-  const activeCourse = getCourseDirectionPair(
-    activeDeck ? activeDeck.direction : profile.preferred_direction,
-  );
-  const activeCourseMeta = COURSE_PAIR_LABELS[activeCourse.courseId];
-  const levelOptions =
-    activeCourse.courseId === 'es' ? SPANISH_STUDY_LEVELS : ALL_LEVELS;
-  const effectiveLevelValue: CefrLevel | 'ALL' =
-    activeCourse.courseId === 'es' && (levelFilter === 'A0' || levelFilter === 'C3')
-      ? levelFilter === 'A0'
-        ? 'A1'
-        : 'C2'
-      : levelFilter;
-
-  const comboMultiplier = getComboMultiplier(comboCount);
-  const isBlueCombo = isComboBlueOverdrive(comboCount);
-  const comboFillPct =
-    comboCount === 0
-      ? 0
-      : isBlueCombo
-        ? 100
-        : Math.min(100, Math.round((comboCount / 11) * 100));
-  const comboFillClass = isBlueCombo
-    ? 'va-combo-fill-blue'
-    : comboCount >= 10
-      ? 'va-combo-fill-hot'
-      : comboCount >= 5
-        ? 'va-combo-fill-warm'
-        : '';
 
   // Result + Continue. On phones it is portalled to <body> and pinned to the bottom of the
   // screen (glass cards create their own containing block, so position: fixed can't live inside them).
@@ -482,25 +454,49 @@ export function StudyArena({
       <section className={`va-card p-4 ${showSettings ? '' : 'hidden'}`}>
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap items-center gap-2">
-            <HudDropdown<StudyCourseValue>
-              ariaLabel={t(uiLang, 'Course', 'Kurs')}
-              triggerPrefix={t(uiLang, 'Course', 'Kurs')}
-              value={activeCourseMeta.value}
-              options={COURSE_ORDER.map<HudDropdownOption<StudyCourseValue>>((id) => ({
-                value: COURSE_PAIR_LABELS[id].value,
-                label: COURSE_PAIR_LABELS[id].name[uiLang],
-                subtitle: COURSE_PAIR_LABELS[id].pair[uiLang],
+            <HudDropdown<StudyDirection>
+              ariaLabel={t(uiLang, 'Language Direction', 'Dil Yönü')}
+              triggerPrefix={t(uiLang, 'Direction', 'Yön')}
+              value={activeDeck ? activeDeck.direction : profile.preferred_direction}
+              options={HUD_DIRECTIONS.map<HudDropdownOption<StudyDirection>>((dir) => ({
+                value: dir,
+                label: DIRECTION_LABELS[dir].short,
+                subtitle: DIRECTION_LABELS[dir][uiLang],
               }))}
               onSelect={(dir) => onChangeDirection(dir)}
               minMenuWidthClass="min-w-[196px]"
             />
 
-            {!activeDeck && activeCourse.courseId !== 'ja' && (
+            {speechOk && (
+              <button
+                type="button"
+                onClick={() => {
+                  setAutoSpeak((prev) => {
+                    saveAutoSpeak(!prev);
+                    return !prev;
+                  });
+                }}
+                aria-pressed={autoSpeak}
+                title={t(uiLang, 'Auto-pronounce words (P to play)', 'Kelimeleri otomatik seslendir (P ile çal)')}
+                className={`va-radius-sm inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold whitespace-nowrap cursor-pointer ${
+                  autoSpeak ? 'va-btn-primary' : 'va-btn-secondary'
+                }`}
+              >
+                {autoSpeak ? (
+                  <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
+                ) : (
+                  <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+                {t(uiLang, 'Audio', 'Ses')}
+              </button>
+            )}
+
+            {!activeDeck && !profile.preferred_direction.includes('ja') && (
               <HudDropdown<CefrLevel | 'ALL'>
                 ariaLabel={t(uiLang, 'Level Filter', 'Seviye Filtresi')}
                 triggerPrefix={t(uiLang, 'Level', 'Düzey')}
-                value={effectiveLevelValue}
-                options={levelOptions.map<HudDropdownOption<CefrLevel | 'ALL'>>((lvl) => ({
+                value={levelFilter}
+                options={ALL_LEVELS.map<HudDropdownOption<CefrLevel | 'ALL'>>((lvl) => ({
                   value: lvl,
                   label: lvl === 'ALL' ? t(uiLang, 'All', 'Tümü') : lvl,
                 }))}
@@ -510,80 +506,30 @@ export function StudyArena({
             )}
           </div>
 
-          {/* Live Combo Multiplier Meter */}
-          <div
-            className="flex min-w-[230px] flex-1 flex-col gap-1.5 sm:max-w-xs md:flex-initial md:w-72"
-            aria-live="polite"
-            data-combo-blue={isBlueCombo ? 'true' : 'false'}
-          >
-            <div className="flex items-center justify-between gap-2 text-xs tabular-nums">
-              <div className="flex items-center gap-1.5 font-bold">
-                {isBlueCombo ? (
-                  <Zap
-                    className="h-3.5 w-3.5 text-blue-600 dark:text-sky-400 fill-current"
-                    aria-hidden="true"
-                  />
-                ) : (
-                  <Flame
-                    className={`h-3.5 w-3.5 ${
-                      comboCount >= 5
-                        ? 'text-amber-500 fill-current'
-                        : 'text-slate-400 dark:text-slate-500'
-                    }`}
-                    aria-hidden="true"
-                  />
-                )}
-                <span
-                  className={
-                    isBlueCombo
-                      ? 'text-blue-700 dark:text-sky-300'
-                      : comboCount >= 5
-                        ? 'text-amber-700 dark:text-amber-300'
-                        : 'text-slate-700 dark:text-slate-200'
-                  }
-                >
-                  {comboCount}x {t(uiLang, 'Combo', 'Kombo')}
-                </span>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <span
-                  className={`font-mono text-[11px] font-bold ${
-                    isBlueCombo
-                      ? 'text-blue-700 dark:text-sky-300'
-                      : comboMultiplier >= 2
-                        ? 'text-orange-600 dark:text-amber-300'
-                        : comboMultiplier >= 1.5
-                          ? 'text-amber-700 dark:text-amber-300'
-                          : 'text-slate-500 dark:text-slate-400'
-                  }`}
-                >
-                  {comboMultiplier}× XP
-                </span>
-                <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                  {isBlueCombo
-                    ? t(uiLang, 'Blue Overdrive', 'Mavi Aşırı Hız')
-                    : comboCount >= 10
-                      ? t(uiLang, '1 more for Blue!', 'Mavi için 1 daha!')
-                      : comboCount >= 5
-                        ? t(uiLang, `${10 - comboCount} to 2×`, `2× için ${10 - comboCount}`)
-                        : t(uiLang, `${5 - comboCount} to 1.5×`, `1.5× için ${5 - comboCount}`)}
-                </span>
-              </div>
+          <div className="flex items-center gap-4 text-xs text-slate-600 dark:text-slate-400">
+            <div className="flex items-center gap-1.5 font-semibold text-amber-600 dark:text-amber-400 tabular-nums">
+              <Flame className="h-4 w-4" aria-hidden="true" />
+              <span>
+                {profile.streak_count} {t(uiLang, 'day streak', 'gün seri')}
+              </span>
             </div>
-
-            <div
-              className="va-combo-track"
-              role="progressbar"
-              aria-valuenow={comboCount}
-              aria-valuemin={0}
-              aria-valuemax={11}
-              aria-label={t(uiLang, 'Combo Multiplier Meter', 'Kombo Çarpan Göstergesi')}
-            >
-              <div
-                className={`va-combo-fill ${comboFillClass}`}
-                style={{ width: `${comboFillPct}%` }}
-              />
+            <span aria-hidden="true">·</span>
+            <div className="flex items-center gap-2 tabular-nums">
+              <span>
+                {t(uiLang, 'Daily goal', 'Günlük hedef')}:{' '}
+                <strong className="text-slate-900 dark:text-slate-100">
+                  {uniqueToday}/{dailyThreshold}
+                </strong>
+                {profile.daily_goal === 0
+                  ? ` (${t(uiLang, 'Unlimited · 10 for streak', 'Sınırsız · seri için 10')})`
+                  : ''}
+              </span>
+              <div className="h-2 w-20 overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-800">
+                <div
+                  className="va-accent-bg h-full transition-transform duration-200"
+                  style={{ width: `${dailyPct}%` }}
+                />
+              </div>
             </div>
           </div>
         </div>
@@ -595,7 +541,7 @@ export function StudyArena({
                 {activeDeck.title}
               </span>
               <span className="mx-2" aria-hidden="true">·</span>
-              <span>{activeCourseMeta.pair[uiLang]}</span>
+              <span>{DIRECTION_LABELS[activeDeck.direction][uiLang]}</span>
               {activeChallengeId && (
                 <>
                   <span className="mx-2" aria-hidden="true">·</span>
@@ -633,7 +579,7 @@ export function StudyArena({
             )}
           </p>
 
-          <div className="mx-auto mt-6 grid max-w-xl grid-cols-2 gap-4 border-y border-slate-200 py-5 sm:grid-cols-4 dark:border-slate-800">
+          <div className="mx-auto mt-6 grid max-w-lg grid-cols-3 gap-4 border-y border-slate-200 py-5 dark:border-slate-800">
             <div>
               <div className="text-2xl font-bold text-slate-900 dark:text-slate-100 tabular-nums">
                 {uniqueAttempted.size}
@@ -651,20 +597,6 @@ export function StudyArena({
               </div>
               <div className="text-xs text-slate-500 dark:text-slate-400">
                 {t(uiLang, 'First-Try Accuracy', 'İlk Deneme Doğruluğu')}
-              </div>
-            </div>
-            <div>
-              <div
-                className={`text-2xl font-bold tabular-nums ${
-                  isComboBlueOverdrive(bestCombo)
-                    ? 'text-blue-600 dark:text-sky-400'
-                    : 'text-slate-900 dark:text-slate-100'
-                }`}
-              >
-                {bestCombo}x
-              </div>
-              <div className="text-xs text-slate-500 dark:text-slate-400">
-                {t(uiLang, 'Best Combo', 'En İyi Kombo')}
               </div>
             </div>
             <div>
@@ -906,7 +838,25 @@ export function StudyArena({
                         >
                           <span>{leftWord}</span>
                           <span className="text-slate-400" aria-hidden="true">=</span>
-                          <span>{rightWord}</span>
+                          <span className="inline-flex items-center gap-1.5">
+                            {rightWord}
+                            {speechOk && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const lang = learningLanguageOf(currentCard);
+                                  speak(
+                                    lang === currentCard.promptLanguage ? rightWord : leftWord,
+                                    lang,
+                                  );
+                                }}
+                                aria-label={t(uiLang, 'Play pronunciation', 'Telaffuzu dinle')}
+                                className="opacity-60 hover:opacity-100 cursor-pointer"
+                              >
+                                <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
+                              </button>
+                            )}
+                          </span>
                         </div>
                       );
                     })}

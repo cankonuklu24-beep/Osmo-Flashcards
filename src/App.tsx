@@ -26,10 +26,9 @@ import {
   buildStudyCardsForDirection,
   currentWeekKey,
   defaultPrivacy,
-  getCourseDirectionPair,
   loadLocalWorkspace,
   saveLocalWorkspace,
-  selectMixedDirectionSessionCards,
+  selectSessionCards,
   submitLocalAnswer,
   todayDateKey,
   liveStreak,
@@ -66,14 +65,9 @@ import {
   fetchStaticSpanishLevel,
   fetchStaticSpanishManifest,
   loadSpanishCorpusFromIdb,
-  normalizeSpanishEntry,
   saveSpanishCorpusToIdb,
   type SpanishSplitResult,
 } from './lib/spanishCorpus';
-import {
-  loadSavedActiveSpanishNodeId,
-  saveActiveSpanishNodeId,
-} from './lib/spanishNodes';
 import {
   buildFrenchLevelDecks,
   buildJapaneseLevelDecks,
@@ -112,9 +106,9 @@ const VALID_TABS = new Set<AppTab>([
 ]);
 
 function readTabFromHash(): AppTab {
-  if (typeof window === 'undefined') return 'study';
+  if (typeof window === 'undefined') return 'home';
   const raw = window.location.hash.replace(/^#\/?/, '').toLowerCase() as AppTab;
-  return VALID_TABS.has(raw) ? raw : 'study';
+  return VALID_TABS.has(raw) ? raw : 'home';
 }
 
 export default function App() {
@@ -218,7 +212,7 @@ export default function App() {
     (async () => {
       const idb = await loadSpanishCorpusFromIdb();
       if (!cancelled && idb && idb.entries.length > 0) {
-        setSpanishCorpusEntries(idb.entries.map(normalizeSpanishEntry));
+        setSpanishCorpusEntries(idb.entries);
         setSpanishCorpusSourceName(idb.manifest.sourceName);
         return;
       }
@@ -226,7 +220,7 @@ export default function App() {
       if (!cancelled && staticManifest && staticManifest.totalEntries > 0) {
         const shards = await Promise.all(CEFR_LEVELS.map((lvl) => fetchStaticSpanishLevel(lvl)));
         if (!cancelled) {
-          setSpanishCorpusEntries(shards.flat().map(normalizeSpanishEntry));
+          setSpanishCorpusEntries(shards.flat());
           setSpanishCorpusSourceName(staticManifest.sourceName);
         }
       }
@@ -377,21 +371,19 @@ export default function App() {
   const japaneseEntries = useMemo(() => japaneseDataset?.entries ?? [], [japaneseDataset]);
 
   const mergedEntries = useMemo(() => {
-    const normalizedActive = activeEntries.map(normalizeSpanishEntry);
     const seen = new Set(
-      normalizedActive.map(
+      activeEntries.map(
         (e) => `${e.language}:${e.canonical_word.trim().toLowerCase()}:${e.part_of_speech}`,
       ),
     );
     const extras: RawVocabEntry[] = [];
-    for (const raw of spanishCorpusEntries) {
-      const e = normalizeSpanishEntry(raw);
+    for (const e of spanishCorpusEntries) {
       const key = `${e.language}:${e.canonical_word.trim().toLowerCase()}:${e.part_of_speech}`;
       if (seen.has(key)) continue;
       seen.add(key);
       extras.push(e);
     }
-    return [...normalizedActive, ...extras, ...frenchEntries, ...japaneseEntries];
+    return [...activeEntries, ...extras, ...frenchEntries, ...japaneseEntries];
   }, [activeEntries, spanishCorpusEntries, frenchEntries, japaneseEntries]);
 
   const spanishEntries = useMemo(
@@ -439,9 +431,10 @@ export default function App() {
   const activeDeckChallenges = workspace.deckChallenges;
 
   const activeDirection = activeDeck ? activeDeck.direction : activeProfile.preferred_direction;
-  const activeCoursePair = useMemo(
-    () => getCourseDirectionPair(activeDirection),
-    [activeDirection],
+
+  const allCardsForDirection = useMemo(
+    () => buildStudyCardsForDirection(mergedEntries, activeDirection),
+    [mergedEntries, activeDirection],
   );
   // The Japanese course itself is words only; kanji and radicals have their own courses (decks)
   const courseCards = useMemo(() => {
@@ -449,12 +442,6 @@ export default function App() {
     const words = allCardsForDirection.filter((c) => (c.entryKind ?? 'vocab') === 'vocab');
     return words.length > 0 ? words : allCardsForDirection;
   }, [allCardsForDirection, activeDeck, activeDirection]);
-
-  const allCardsForDirection = useMemo(() => {
-    const forwardCards = buildStudyCardsForDirection(mergedEntries, activeCoursePair.forward);
-    const reverseCards = buildStudyCardsForDirection(mergedEntries, activeCoursePair.reverse);
-    return [...forwardCards, ...reverseCards];
-  }, [mergedEntries, activeCoursePair.forward, activeCoursePair.reverse]);
 
   const sessionQueueInitial = useMemo(
     () =>
@@ -466,7 +453,7 @@ export default function App() {
         activeProfile.daily_goal,
         activeDeck?.sense_ids,
       ),
-    // Rebuild queue only when explicitly starting a new session, changing course, level, or deck
+    // Rebuild queue only when explicitly starting a new session, changing direction, level, or deck
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [courseCards, activeDirection, levelFilter, activeDeck?.id, sessionSeed],
   );
@@ -480,11 +467,7 @@ export default function App() {
     setActiveDeck(null);
     setActiveChallengeId(null);
     // Japanese uses JLPT levels, not CEFR, so a CEFR filter would hide every card
-    if (dir.includes('ja')) {
-      setLevelFilter('ALL');
-    } else if (dir === 'es-en' || dir === 'en-es') {
-      setLevelFilter((prev) => (prev === 'A0' ? 'A1' : prev === 'C3' ? 'C2' : prev));
-    }
+    if (dir.includes('ja')) setLevelFilter('ALL');
     setWorkspace((prev) => ({
       ...prev,
       profiles: {
@@ -499,7 +482,6 @@ export default function App() {
     selectedSenseId: string,
     responseMs: number,
     isRetry: boolean,
-    comboCount = 0,
   ): Promise<AnswerSubmissionResult> => {
     const { workspace: nextWs, result } = submitLocalAnswer(
       workspace,
@@ -507,7 +489,6 @@ export default function App() {
       selectedSenseId,
       responseMs,
       isRetry,
-      comboCount,
     );
     setWorkspace(nextWs);
     return result;
@@ -1076,7 +1057,7 @@ export default function App() {
               }
               if (batchSenseIds && batchSenseIds.length > 0) {
                 setActiveDeck({
-                  id: spanishNodeId ?? `lang-batch-${dir}-${level}-${Date.now()}`,
+                  id: `lang-batch-${dir}-${level}-${Date.now()}`,
                   owner_id: activeProfile.id,
                   title: batchLabel ?? `${dir.toUpperCase()} ${level} Practice`,
                   description: `${level} focused study batch`,
@@ -1099,9 +1080,8 @@ export default function App() {
               await handleCreateDeck(deck);
             }}
             onLoadSplitSpanishCorpus={async (result: SpanishSplitResult) => {
-              const normalizedEntries = result.entries.map(normalizeSpanishEntry);
-              await saveSpanishCorpusToIdb(normalizedEntries, result.manifest);
-              setSpanishCorpusEntries(normalizedEntries);
+              await saveSpanishCorpusToIdb(result.entries, result.manifest);
+              setSpanishCorpusEntries(result.entries);
               setSpanishCorpusSourceName(result.manifest.sourceName);
             }}
             onResetUploadedCorpus={async () => {
