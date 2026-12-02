@@ -592,12 +592,15 @@ export function BlocksGame({ uiLang, deckId, cards }: { uiLang: UiLanguage; deck
         {tray.map((p, idx) => (
           <div
             key={p?.id ?? `empty-${idx}`}
-            className={`va-subcard flex h-28 items-center justify-center ${selected === idx ? 'ring-4 ring-sky-400' : ''}`}
+            onPointerDown={p ? (e) => onPiecePointerDown(e, idx) : undefined}
+            className={`va-subcard flex h-28 select-none items-center justify-center ${p ? 'cursor-grab active:cursor-grabbing' : ''} ${
+              selected === idx ? 'ring-4 ring-sky-400' : ''
+            }`}
+            style={p ? { touchAction: 'none' } : undefined}
           >
             {p && (
               <div
-                onPointerDown={(e) => onPiecePointerDown(e, idx)}
-                className={`grid cursor-grab gap-[2px] active:cursor-grabbing ${drag?.idx === idx ? 'opacity-25' : ''} ${
+                className={`pointer-events-none grid gap-[2px] ${drag?.idx === idx ? 'opacity-25' : ''} ${
                   !fitsAnywhere(grid, p) ? 'opacity-40 grayscale' : ''
                 }`}
                 style={{ gridTemplateColumns: `repeat(${p.w}, 18px)`, gridTemplateRows: `repeat(${p.h}, 18px)`, touchAction: 'none' }}

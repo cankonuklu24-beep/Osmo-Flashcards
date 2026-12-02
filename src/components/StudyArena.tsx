@@ -10,6 +10,7 @@ import {
   Lock,
   Flame,
   Info,
+  Keyboard,
   RotateCcw,
   SlidersHorizontal,
   Trophy,
@@ -36,6 +37,7 @@ import { formatIntervalLabel } from '../lib/fsrs';
 import { DIRECTION_LABELS, t } from '../lib/i18n';
 import { formatSpanishWithArticle } from '../lib/vocabLoader';
 import { getStreakRequirement } from '../lib/xp';
+import { ACCENT_KEYS, gradeTyped, type TypedVerdict } from '../lib/typedAnswer';
 import type { AnswerSubmissionResult } from '../services/vocabStore';
 import { HudDropdown, type HudDropdownOption } from './HudDropdown';
 
@@ -82,6 +84,53 @@ function spokenWordFor(card: StudyCard): string {
   return card.spanishSide === 'target'
     ? formatSpanishWithArticle(card.correctTranslation, card.spanishArticle, true)
     : card.correctTranslation;
+}
+
+const TYPING_KEY = 'osmo_typing_questions_v1';
+const TYPING_LANGS: VocabLanguage[] = ['es', 'fr'];
+const LANGUAGE_NAMES: Record<string, [string, string]> = {
+  es: ['Spanish', 'İspanyolca'],
+  fr: ['French', 'Fransızca'],
+};
+
+function loadTypingOn(): boolean {
+  try {
+    return localStorage.getItem(TYPING_KEY) !== '0';
+  } catch {
+    return true;
+  }
+}
+
+function hashString(s: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+
+/** A "write it" question: show the learner's own language, type the Spanish/French word. */
+interface TypingQuestion {
+  lang: VocabLanguage;
+  /** What's shown (the learner's own language). */
+  cue: string;
+  /** What should be typed (the word being learned, with its article if it has one). */
+  expected: string;
+}
+
+function typingQuestionFor(card: StudyCard): TypingQuestion | null {
+  if ((card.entryKind ?? 'vocab') !== 'vocab') return null;
+  const lang = learningLanguageOf(card);
+  if (!TYPING_LANGS.includes(lang)) return null;
+  const promptIsLearning = card.promptLanguage === lang;
+  const expected = promptIsLearning
+    ? card.spanishSide === 'prompt'
+      ? formatSpanishWithArticle(card.promptWord, card.spanishArticle, true)
+      : card.promptWord
+    : card.spanishSide === 'target'
+      ? formatSpanishWithArticle(card.correctTranslation, card.spanishArticle, true)
+      : card.correctTranslation;
+  const cue = promptIsLearning ? card.correctTranslation : card.promptWord;
+  if (!expected.trim() || !cue.trim() || expected.length > 40) return null;
+  return { lang, cue, expected };
 }
 
 interface StudyArenaProps {
@@ -149,6 +198,10 @@ export function StudyArena({
   const [sessionFinished, setSessionFinished] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [autoSpeak, setAutoSpeak] = useState<boolean>(() => loadAutoSpeak());
+  const [typingOn, setTypingOn] = useState<boolean>(() => loadTypingOn());
+  const [typed, setTyped] = useState('');
+  const [typedResult, setTypedResult] = useState<{ verdict: TypedVerdict; best: string } | null>(null);
+  const typedInputRef = useRef<HTMLInputElement>(null);
   const speechOk = isSpeechSupported();
 
   const cardStartRef = useRef<number>(Date.now());
@@ -159,6 +212,8 @@ export function StudyArena({
     setRetrySet(new Set());
     setSelectedOption(null);
     setAnswerResult(null);
+    setTyped('');
+    setTypedResult(null);
     setInfoHeld(false);
     setInfoToggled(false);
     setSessionXp(0);
@@ -172,6 +227,19 @@ export function StudyArena({
 
   const currentCard = queue[0] ?? null;
   const isCurrentRetry = currentCard ? retrySet.has(currentCard.senseId) : false;
+
+  // About 1 in 5 Spanish/French questions are typed instead of multiple choice,
+  // once the word has been seen before (brand-new words always start as multiple choice).
+  const typingQ = useMemo<TypingQuestion | null>(() => {
+    if (!typingOn || !currentCard) return null;
+    const seen =
+      (srsMap[`${currentCard.direction}:${currentCard.senseId}`]?.reps ?? 0) > 0 || uniqueAttempted.has(currentCard.senseId);
+    if (!seen) return null;
+    if (hashString(`${currentCard.senseId}:${queue.length}:${sessionStartRef.current}`) % 5 !== 0) return null;
+    return typingQuestionFor(currentCard);
+    // Decided once per question
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentCard?.senseId, queue.length, typingOn]);
 
   const promptSpokenText = currentCard
     ? currentCard.spanishSide === 'prompt'
@@ -192,7 +260,7 @@ export function StudyArena({
   // Auto-pronounce new prompts (only when the prompt itself is in the language being learned,
   // so audio never gives away the answer).
   useEffect(() => {
-    if (!autoSpeak || !currentCard || sessionFinished) return;
+    if (!autoSpeak || !currentCard || sessionFinished || typingQ) return;
     if (currentCard.promptLanguage !== learningLanguageOf(currentCard)) return;
     const id = window.setTimeout(speakPrompt, 250);
     return () => window.clearTimeout(id);
@@ -202,7 +270,7 @@ export function StudyArena({
   // After answering a card whose prompt was in the learner's own language, say the answer aloud.
   useEffect(() => {
     if (!autoSpeak || !currentCard || !selectedOption) return;
-    if (currentCard.promptLanguage === learningLanguageOf(currentCard)) return;
+    if (currentCard.promptLanguage === learningLanguageOf(currentCard) && !typingQ) return;
     speakLearningWord();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedOption]);
@@ -246,6 +314,30 @@ export function StudyArena({
     [currentCard, selectedOption, isSubmitting, onSubmitAnswer, isCurrentRetry, uiLang],
   );
 
+  const handleTypedSubmit = useCallback(() => {
+    if (!typingQ || selectedOption || isSubmitting || !typed.trim()) return;
+    const result = gradeTyped(typed, typingQ.expected, typingQ.lang);
+    setTypedResult(result);
+    typedInputRef.current?.blur();
+    const correct = result.verdict !== 'wrong';
+    const pick =
+      (correct ? options.find((o) => o.isCorrect) : undefined) ??
+      ({
+        senseId: correct && currentCard ? currentCard.senseId : '__typed_wrong__',
+        label: '',
+        translationText: typed,
+        promptWord: '',
+        spanishArticle: null,
+        spanishSide: null,
+        isCorrect: correct,
+      } satisfies MultipleChoiceOption);
+    void handleSelectOption(pick);
+  }, [typingQ, selectedOption, isSubmitting, typed, options, currentCard, handleSelectOption]);
+
+  useEffect(() => {
+    if (typingQ && !selectedOption) typedInputRef.current?.focus();
+  }, [typingQ, selectedOption]);
+
   const handleContinue = useCallback(() => {
     if (!currentCard || !selectedOption || !answerResult) return;
 
@@ -266,6 +358,8 @@ export function StudyArena({
 
     setSelectedOption(null);
     setAnswerResult(null);
+    setTyped('');
+    setTypedResult(null);
     setInfoHeld(false);
     setInfoToggled(false);
     cardStartRef.current = Date.now();
@@ -317,6 +411,7 @@ export function StudyArena({
 
       if (e.key.toLowerCase() === 'p') {
         e.preventDefault();
+        if (typingQ && !selectedOption) return;
         if (selectedOption) speakLearningWord();
         else speakPrompt();
         return;
@@ -341,6 +436,7 @@ export function StudyArena({
         d: 3,
       };
       const idx = keyMap[e.key.toLowerCase()];
+      if (typingQ) return;
       if (idx !== undefined && options[idx]) {
         e.preventDefault();
         void handleSelectOption(options[idx]);
@@ -349,7 +445,7 @@ export function StudyArena({
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [selectedOption, options, handleContinue, handleSelectOption, speakPrompt, speakLearningWord]);
+  }, [selectedOption, options, handleContinue, handleSelectOption, speakPrompt, speakLearningWord, typingQ]);
 
   const cardImage = useImage(currentCard?.imageRef);
   const dailyThreshold = getStreakRequirement(profile.daily_goal);
@@ -384,7 +480,11 @@ export function StudyArena({
                     <div>
                       <div className="text-sm font-bold text-slate-900 dark:text-slate-100">
                         {answerResult.isCorrect
-                          ? t(uiLang, 'Correct', 'Doğru')
+                          ? typedResult?.verdict === 'accents'
+                            ? t(uiLang, 'Correct — mind the accents', 'Doğru — aksanlara dikkat')
+                            : typedResult?.verdict === 'typo'
+                              ? t(uiLang, 'Almost — small typo', 'Neredeyse — küçük yazım hatası')
+                              : t(uiLang, 'Correct', 'Doğru')
                           : t(uiLang, 'Incorrect — Returning shortly', 'Yanlış — Kısa süre sonra tekrar sorulacak')}
                       </div>
                       <div className="text-xs text-slate-600 dark:text-slate-400 tabular-nums">
@@ -490,6 +590,28 @@ export function StudyArena({
                 {t(uiLang, 'Audio', 'Ses')}
               </button>
             )}
+
+            <button
+              type="button"
+              onClick={() => {
+                setTypingOn((prev) => {
+                  try {
+                    localStorage.setItem(TYPING_KEY, prev ? '0' : '1');
+                  } catch {
+                    /* private mode */
+                  }
+                  return !prev;
+                });
+              }}
+              aria-pressed={typingOn}
+              title={t(uiLang, 'Some Spanish and French questions ask you to type the answer', 'Bazı İspanyolca ve Fransızca sorularda cevabı yazarsın')}
+              className={`va-radius-sm inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold whitespace-nowrap cursor-pointer ${
+                typingOn ? 'va-btn-primary' : 'va-btn-secondary'
+              }`}
+            >
+              <Keyboard className="h-3.5 w-3.5" aria-hidden="true" />
+              {t(uiLang, 'Typing', 'Yazma')}
+            </button>
 
             {!activeDeck && !profile.preferred_direction.includes('ja') && (
               <HudDropdown<CefrLevel | 'ALL'>
@@ -721,8 +843,13 @@ export function StudyArena({
                       {currentCard.hiragana}
                     </span>
                   )}
+                {typingQ && (
+                  <span className="mb-1 block text-xs font-extrabold uppercase tracking-wider va-accent-text">
+                    {t(uiLang, `Write it in ${LANGUAGE_NAMES[typingQ.lang][0]}`, `${LANGUAGE_NAMES[typingQ.lang][1]} yaz`)}
+                  </span>
+                )}
                 <span className="block font-display text-4xl font-black tracking-tight text-slate-900 sm:text-5xl dark:text-slate-50">
-                  {currentCard.spanishSide === 'prompt'
+                  {typingQ ? typingQ.cue : currentCard.spanishSide === 'prompt'
                     ? formatSpanishWithArticle(
                         currentCard.promptWord,
                         currentCard.spanishArticle,
@@ -735,7 +862,7 @@ export function StudyArena({
                   <kbd className="hidden rounded border border-current px-1 text-[10px] font-bold leading-4 sm:inline">I</kbd>
                 </span>
               </button>
-              {speechOk && (
+              {speechOk && !typingQ && (
                 <button
                   type="button"
                   onClick={speakPrompt}
@@ -748,7 +875,119 @@ export function StudyArena({
               )}
             </div>
 
-            {/* 4 Multiple-Choice Answers */}
+            {typingQ ? (
+              <form
+                className="mx-auto max-w-md space-y-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  handleTypedSubmit();
+                }}
+              >
+                <input
+                  ref={typedInputRef}
+                  autoFocus
+                  value={typed}
+                  onChange={(e) => setTyped(e.target.value)}
+                  disabled={Boolean(selectedOption) || isSubmitting}
+                  lang={typingQ.lang}
+                  autoComplete="off"
+                  autoCorrect="off"
+                  autoCapitalize="off"
+                  spellCheck={false}
+                  placeholder={t(uiLang, 'Type the answer…', 'Cevabı yaz…')}
+                  aria-label={t(uiLang, 'Your answer', 'Cevabın')}
+                  className={`va-input w-full px-4 py-3 text-center text-lg font-bold ${
+                    typedResult
+                      ? typedResult.verdict === 'wrong'
+                        ? 'border-rose-500 text-rose-700 dark:text-rose-300'
+                        : 'border-emerald-500 text-emerald-700 dark:text-emerald-300'
+                      : ''
+                  }`}
+                />
+                {!selectedOption && (
+                  <>
+                    <div className="flex flex-wrap justify-center gap-1">
+                      {(ACCENT_KEYS[typingQ.lang] ?? []).map((ch) => (
+                        <button
+                          key={ch}
+                          type="button"
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => {
+                            const el = typedInputRef.current;
+                            const start = el?.selectionStart ?? typed.length;
+                            const end = el?.selectionEnd ?? typed.length;
+                            const next = typed.slice(0, start) + ch + typed.slice(end);
+                            setTyped(next);
+                            requestAnimationFrame(() => {
+                              el?.focus();
+                              el?.setSelectionRange(start + ch.length, start + ch.length);
+                            });
+                          }}
+                          className="va-btn-secondary h-9 min-w-9 px-2 text-base font-bold cursor-pointer"
+                        >
+                          {ch}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setTyped('');
+                          handleSelectOption({
+                            senseId: '__typed_wrong__',
+                            label: '',
+                            translationText: '',
+                            promptWord: '',
+                            spanishArticle: null,
+                            spanishSide: null,
+                            isCorrect: false,
+                          });
+                          setTypedResult({ verdict: 'wrong', best: typingQ.expected });
+                        }}
+                        className="text-xs font-semibold text-slate-500 underline-offset-2 hover:underline cursor-pointer"
+                      >
+                        {t(uiLang, 'I don’t know', 'Bilmiyorum')}
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={!typed.trim() || isSubmitting}
+                        className="va-btn-primary px-5 py-2.5 text-sm font-extrabold disabled:opacity-40 cursor-pointer"
+                      >
+                        {t(uiLang, 'Check', 'Kontrol et')}
+                      </button>
+                    </div>
+                  </>
+                )}
+                {selectedOption && typedResult && (
+                  <div
+                    className={`rounded-xl border-2 p-3 text-center ${
+                      typedResult.verdict === 'wrong'
+                        ? 'border-rose-200 bg-rose-50 dark:border-rose-900 dark:bg-rose-950/40'
+                        : 'border-emerald-200 bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950/40'
+                    }`}
+                  >
+                    <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                      {typedResult.verdict === 'exact' ? t(uiLang, 'Answer', 'Cevap') : t(uiLang, 'Correct spelling', 'Doğru yazılışı')}
+                    </div>
+                    <div className="mt-0.5 flex items-center justify-center gap-2 text-2xl font-black text-slate-900 dark:text-slate-50">
+                      {typingQ.expected}
+                      {speechOk && (
+                        <button
+                          type="button"
+                          onClick={() => speak(typingQ.expected, typingQ.lang)}
+                          aria-label={t(uiLang, 'Play pronunciation', 'Telaffuzu dinle')}
+                          className="opacity-60 hover:opacity-100 cursor-pointer"
+                        >
+                          <Volume2 className="h-5 w-5" aria-hidden="true" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </form>
+            ) : (
+            /* 4 Multiple-Choice Answers */
             <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
               {options.map((opt) => {
                 const isSelected = selectedOption?.senseId === opt.senseId;
@@ -799,6 +1038,7 @@ export function StudyArena({
                 );
               })}
             </div>
+            )}
 
             {errorMsg && (
               <p className="mt-4 text-sm font-medium text-rose-600 dark:text-rose-400" role="alert">
@@ -813,7 +1053,7 @@ export function StudyArena({
                 <div className="mb-4 hidden lg:block">{renderResultBar(false)}</div>
 
                 {/* Translation of ALL 4 Options in Opposite Language */}
-                <div className="va-inset p-4 lg:mt-4">
+                <div className={`va-inset p-4 lg:mt-4 ${typingQ ? 'hidden' : ''}`}>
                   <div className="mb-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
                     {t(uiLang, 'All four choices translated', 'Dört şıkkın karşılıkları')}
                   </div>
