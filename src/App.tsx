@@ -1059,7 +1059,7 @@ export default function App() {
               activeProfile.role === 'owner' ? () => navigateTab('admin') : undefined
             }
           />
-        ) : activeTab === 'decks' && game ? (
+        ) : (activeTab === 'decks' || activeTab === 'games') && game ? (
           <GamesView
             key={`${game.deck.id}-${game.kind}`}
             uiLang={uiLang}
