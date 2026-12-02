@@ -201,7 +201,7 @@ export const VISUAL_THEMES: ThemeMeta[] = [
     descriptionTr:
       'Gereksiz süslemelerden arındırılmış, bol boşluklu, yalın geometrik yapı ve yüksek okunabilirlik.',
     defaultFont: 'dm-sans',
-    defaultAccent: '#3f3f46',
+    defaultAccent: '#E4002B',
     defaultRadius: 6,
     supportsGlass: false,
     supportsGlow: false,
@@ -632,8 +632,11 @@ export function applyCustomizationToDom(
   const effectiveAnimations = settings.animationsEnabled && !systemReducedMotion;
 
   if (colorMode) {
-    // A chalkboard is always dark, whatever the light/dark switch says
-  root.classList.toggle('dark', colorMode === 'dark' || settings.visualTheme === 'chalkboard');
+    // Chalkboard and Neon are always dark, whatever the light/dark switch says
+  root.classList.toggle(
+      'dark',
+      colorMode === 'dark' || settings.visualTheme === 'chalkboard' || settings.visualTheme === 'neon',
+    );
   }
 
   root.setAttribute('data-va-theme', settings.visualTheme);
