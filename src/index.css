@@ -2233,3 +2233,15 @@ html.dark .osmo-riso-shape {
   opacity: 0.6;
   transform: translateY(calc(var(--drift, 20px) * -8));
 }
+
+/* Retro fixes: let title-bar buttons show on every window, and keep text readable on the teal desktop */
+[data-va-theme="retro"] .va-card {
+  overflow: visible;
+}
+[data-va-theme="retro"] main h1 + p {
+  display: inline-block;
+  margin-top: 0.35rem;
+  padding: 2px 8px;
+  background: #000080;
+  color: #ffffff;
+}
