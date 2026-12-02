@@ -12,6 +12,15 @@
  */
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
+function namedKey(envName: string): string | undefined {
+  try {
+    const keys = JSON.parse(Deno.env.get(envName) ?? '') as Record<string, string>;
+    return keys.default ?? Object.values(keys)[0];
+  } catch {
+    return undefined;
+  }
+}
+
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -131,8 +140,9 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return json({ error: 'Use POST.' }, 405);
 
   const url = Deno.env.get('SUPABASE_URL');
-  const anonKey = Deno.env.get('SUPABASE_ANON_KEY');
-  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+  // New projects get named publishable/secret keys as JSON; older ones get the legacy keys.
+  const anonKey = namedKey('SUPABASE_PUBLISHABLE_KEYS') ?? Deno.env.get('SUPABASE_ANON_KEY');
+  const serviceKey = namedKey('SUPABASE_SECRET_KEYS') ?? Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
   const geminiKey = Deno.env.get('GEMINI_API_KEY');
   if (!url || !anonKey || !serviceKey || !geminiKey) {
     return json({ error: 'The AI deck maker is not set up yet.' }, 503);
