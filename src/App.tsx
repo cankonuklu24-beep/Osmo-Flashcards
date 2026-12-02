@@ -665,6 +665,48 @@ export default function App() {
     setWorkspace((prev) => ({ ...prev, entries: [...prev.entries, ...entries], decks: [deck, ...prev.decks] }));
   };
 
+  // Library decks added before they had pictures pick them up once per visit
+  const pictureSyncDone = useRef(false);
+  useEffect(() => {
+    if (pictureSyncDone.current) return;
+    const ids = workspace.decks.filter((d) => d.id.startsWith('community-featured-')).map((d) => d.id);
+    if (!ids.length) return;
+    pictureSyncDone.current = true;
+    const base = `${import.meta.env.BASE_URL}data/community/`;
+    void (async () => {
+      try {
+        const index = (await (await fetch(`${base}index.json`)).json()) as { decks: Array<{ id: string; file: string }> };
+        const pics = new Map<string, Map<string, string>>();
+        for (const localId of ids) {
+          const meta = index.decks.find((m) => `community-${m.id}` === localId);
+          if (!meta) continue;
+          const data = (await (await fetch(base + meta.file)).json()) as { cards: Array<{ front: string; image?: string }> };
+          pics.set(
+            localId,
+            new Map(
+              data.cards
+                .filter((c) => c.image)
+                .map((c) => [c.front, /^https?:/.test(c.image!) ? c.image! : base + c.image!] as [string, string]),
+            ),
+          );
+        }
+        setWorkspace((prev) => {
+          let changed = false;
+          const entries = prev.entries.map((e) => {
+            const localId = ids.find((id) => e.id?.startsWith(`${id}-card-`));
+            const url = localId ? pics.get(localId)?.get(e.canonical_word) : undefined;
+            if (!url || e.image_ref === url) return e;
+            changed = true;
+            return { ...e, image_ref: url };
+          });
+          return changed ? { ...prev, entries } : prev;
+        });
+      } catch {
+        /* offline: try again next visit */
+      }
+    })();
+  }, [workspace.decks]);
+
   const handleChallengeFriend = async (deck: VocabularyDeck, friendId: string) => {
     const friend = workspace.profiles[friendId];
     const chId = `ch-${Date.now()}`;
