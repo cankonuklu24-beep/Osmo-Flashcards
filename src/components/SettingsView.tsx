@@ -2,14 +2,18 @@ import { useRef, useState } from 'react';
 import {
   ArrowLeft,
   Check,
+  Image as ImageIcon,
   ImagePlus,
+  Languages,
   Moon,
   Palette,
   RotateCcw,
   Sparkles,
   Sun,
+  Target,
   Trash2,
   Type,
+  UserRound,
   Volume2,
   Wand2,
 } from 'lucide-react';
@@ -442,20 +446,10 @@ export function SettingsView({
       <section className="va-card p-6">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div className="space-y-1.5">
-            <button
-              type="button"
-              onClick={onBackToApp}
-              className="va-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold cursor-pointer"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              {t(uiLang, 'Back to Study', 'Çalışmaya Dön')}
-            </button>
             <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl text-balance">
               {t(uiLang, 'Settings', 'Ayarlar')}
             </h1>
-            <p className="text-sm text-slate-600 dark:text-slate-300">
-              {t(uiLang, 'Your goal, language and look.', 'Hedefin, dilin ve görünüm.')}
-            </p>
+
           </div>
 
           <div className="flex flex-wrap items-center gap-3 shrink-0">
@@ -475,8 +469,7 @@ export function SettingsView({
                     : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
                 }`}
               >
-                <Sun className="h-3.5 w-3.5" aria-hidden="true" />
-                {t(uiLang, 'Light', 'Açık')}
+                <Sun className="h-4 w-4" aria-label={t(uiLang, 'Light', 'Açık')} />
               </button>
               <button
                 type="button"
@@ -488,18 +481,18 @@ export function SettingsView({
                     : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
                 }`}
               >
-                <Moon className="h-3.5 w-3.5" aria-hidden="true" />
-                {t(uiLang, 'Dark', 'Koyu')}
+                <Moon className="h-4 w-4" aria-label={t(uiLang, 'Dark', 'Koyu')} />
               </button>
             </div>
 
             <button
               type="button"
               onClick={() => void handleResetAll()}
-              className="va-btn-secondary inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold cursor-pointer"
+              aria-label={t(uiLang, 'Reset to defaults', 'Varsayılanlara sıfırla')}
+              title={t(uiLang, 'Reset to defaults', 'Varsayılanlara sıfırla')}
+              className="va-btn-secondary inline-flex h-9 w-9 items-center justify-center rounded-full cursor-pointer"
             >
-              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              {t(uiLang, 'Reset to Defaults', 'Varsayılanlara Sıfırla')}
+              <RotateCcw className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -524,14 +517,14 @@ export function SettingsView({
           [
             {
               label: t(uiLang, 'Daily goal', 'Günlük hedef'),
-              hint: t(uiLang, 'New words per day', 'Günde yeni kelime'),
+              icon: Target,
               value: dailyGoal,
               options: [10, 20, 30, 50].map((g) => ({ value: g, label: String(g) })),
               onPick: (v: number) => onChangeDailyGoal(v as DailyGoalOption),
             },
             {
-              label: t(uiLang, 'App language', 'Uygulama dili'),
-              hint: t(uiLang, 'Menus and buttons', 'Menüler ve düğmeler'),
+              label: t(uiLang, 'Language', 'Dil'),
+              icon: Languages,
               value: uiLang,
               options: [
                 { value: 'en', label: 'English' },
@@ -539,12 +532,12 @@ export function SettingsView({
               ],
               onPick: (v: string) => onChangeUiLang(v as UiLanguage),
             },
-          ] as Array<{ label: string; hint: string; value: string | number; options: Array<{ value: string | number; label: string }>; onPick: (v: never) => void }>
+          ] as Array<{ label: string; icon: typeof Target; value: string | number; options: Array<{ value: string | number; label: string }>; onPick: (v: never) => void }>
         ).map((row) => (
           <div key={row.label} className="flex items-center justify-between gap-3 px-5 py-4">
-            <div className="min-w-0">
-              <div className="font-bold text-slate-900 dark:text-slate-100">{row.label}</div>
-              <div className="text-xs text-slate-500">{row.hint}</div>
+            <div className="flex min-w-0 items-center gap-3 font-bold text-slate-900 dark:text-slate-100">
+              <row.icon className="h-5 w-5 shrink-0 va-accent-text" aria-hidden="true" />
+              {row.label}
             </div>
             <div className="va-inset inline-flex shrink-0 p-1" role="radiogroup" aria-label={row.label}>
               {row.options.map((opt) => (
@@ -565,11 +558,9 @@ export function SettingsView({
           </div>
         ))}
         <button type="button" onClick={onOpenAccount} className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left cursor-pointer">
-          <span>
-            <span className="block font-bold text-slate-900 dark:text-slate-100">{t(uiLang, 'Account', 'Hesap')}</span>
-            <span className="block text-xs text-slate-500">
-              {t(uiLang, 'Optional: sign in to keep progress on every device', 'İsteğe bağlı: ilerlemeni her cihazda tutmak için giriş yap')}
-            </span>
+          <span className="flex items-center gap-3 font-bold text-slate-900 dark:text-slate-100">
+            <UserRound className="h-5 w-5 shrink-0 va-accent-text" aria-hidden="true" />
+            {t(uiLang, 'Account', 'Hesap')}
           </span>
           <span className="text-xl font-black text-slate-400" aria-hidden="true">›</span>
         </button>
@@ -586,13 +577,7 @@ export function SettingsView({
               <Sparkles className="h-5 w-5 va-accent-text" aria-hidden="true" />
               {t(uiLang, 'Themes', 'Temalar')}
             </h2>
-            <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
-              {t(
-                uiLang,
-                'Pick a look. Each one works in light and dark mode.',
-                'Bir görünüm seç. Hepsi açık ve koyu modda çalışır.',
-              )}
-            </p>
+
           </div>
         </div>
 
@@ -619,9 +604,7 @@ export function SettingsView({
                       <h3 className="font-display text-base font-bold">
                         {uiLang === 'tr' ? themeItem.nameTr : themeItem.nameEn}
                       </h3>
-                      <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                        {uiLang === 'tr' ? themeItem.taglineTr : themeItem.taglineEn}
-                      </div>
+
                     </div>
 
                     {isSelected && (
@@ -645,8 +628,11 @@ export function SettingsView({
         <summary className="va-card flex cursor-pointer list-none items-center justify-between gap-3 p-4 font-extrabold [&::-webkit-details-marker]:hidden">
           <span>
             {t(uiLang, 'More options', 'Daha fazla seçenek')}
-            <span className="block text-sm font-semibold text-slate-500">
-              {t(uiLang, 'Course pictures, fonts, colours, wallpaper, animations', 'Kurs resimleri, yazı tipleri, renkler, duvar kağıdı, animasyonlar')}
+            <span className="mt-1 flex items-center gap-2 text-slate-400" aria-hidden="true">
+              <Type className="h-4 w-4" />
+              <Palette className="h-4 w-4" />
+              <ImageIcon className="h-4 w-4" />
+              <Sparkles className="h-4 w-4" />
             </span>
           </span>
           <span className="text-xl font-black text-slate-400 transition-transform group-open:rotate-90" aria-hidden="true">›</span>

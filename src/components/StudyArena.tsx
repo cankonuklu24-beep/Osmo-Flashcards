@@ -6,6 +6,8 @@ import {
   ArrowRight,
   CheckCircle2,
   Eye,
+  EyeOff,
+  Lock,
   Flame,
   Info,
   RotateCcw,
@@ -645,23 +647,11 @@ export function StudyArena({
             {/* Progress & Metadata Kicker */}
             <div className="hidden items-center justify-between gap-4 lg:flex">
               <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                <span>{DIRECTION_LABELS[currentCard.direction][uiLang]}</span>
+                <span>{DIRECTION_LABELS[currentCard.direction].short}</span>
                 <span aria-hidden="true">·</span>
                 <span className="font-semibold text-slate-700 dark:text-slate-200">
                   {currentCard.entryKind === 'radical' ? t(uiLang, 'Kanji building block', 'Kanji parçası') : currentCard.levelLabel}
                 </span>
-                {currentCard.entryKind && (
-                  <>
-                    <span aria-hidden="true">·</span>
-                    <span className="font-semibold text-slate-600 dark:text-slate-300">
-                      {currentCard.entryKind === 'kanji'
-                        ? t(uiLang, 'Kanji', 'Kanji')
-                        : currentCard.entryKind === 'radical'
-                          ? t(uiLang, 'Radical', 'Radikal')
-                          : t(uiLang, 'Word', 'Kelime')}
-                    </span>
-                  </>
-                )}
                 {isCurrentRetry && (
                   <>
                     <span aria-hidden="true">·</span>
@@ -727,16 +717,9 @@ export function StudyArena({
                       )
                     : currentCard.promptWord}
                 </span>
-                <span className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 group-hover:text-slate-700 sm:mt-3 dark:text-slate-400 dark:group-hover:text-slate-200">
-                  <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span className="sm:hidden">{t(uiLang, 'Tap the word for details', 'Ayrıntılar için kelimeye dokun')}</span>
-                  <span className="hidden sm:inline">
-                    {t(
-                      uiLang,
-                      'Hold word or press I for grammar & example',
-                      'Dilbilgisi ve örnek için kelimeye basılı tutun veya I tuşuna basın',
-                    )}
-                  </span>
+                <span className="mt-2 inline-flex items-center gap-1.5 text-slate-400 group-hover:text-slate-600 sm:mt-3 dark:group-hover:text-slate-200">
+                  <Eye className="h-4 w-4" aria-hidden="true" />
+                  <kbd className="hidden rounded border border-current px-1 text-[10px] font-bold leading-4 sm:inline">I</kbd>
                 </span>
               </button>
               {speechOk && (
@@ -745,10 +728,9 @@ export function StudyArena({
                   onClick={speakPrompt}
                   aria-label={t(uiLang, 'Play pronunciation', 'Telaffuzu dinle')}
                   title={t(uiLang, 'Play pronunciation (P)', 'Telaffuzu dinle (P)')}
-                  className="va-btn-secondary va-radius-sm mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold cursor-pointer"
+                  className="va-btn-secondary mt-2 inline-flex h-11 w-11 items-center justify-center rounded-full cursor-pointer"
                 >
-                  <Volume2 className="h-4 w-4" aria-hidden="true" />
-                  {t(uiLang, 'Listen', 'Dinle')}
+                  <Volume2 className="h-5 w-5" aria-hidden="true" />
                 </button>
               )}
             </div>
@@ -875,18 +857,17 @@ export function StudyArena({
           <aside className={`lg:col-span-4 space-y-4 ${infoHeld || infoToggled ? '' : 'hidden'} lg:block`}>
             <div className="va-card p-6">
               <div className="flex items-center justify-between">
-                <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-slate-100">
-                  <Info className="h-4 w-4 text-slate-500" aria-hidden="true" />
-                  {t(uiLang, 'Word Information', 'Kelime Bilgisi')}
+                <h3 className="flex items-center gap-2 text-slate-500" aria-label={t(uiLang, 'Word details', 'Kelime ayrıntıları')}>
+                  <Info className="h-5 w-5" aria-hidden="true" />
                 </h3>
                 <button
                   type="button"
                   onClick={() => setInfoToggled((prev) => !prev)}
-                  className="va-accent-text text-xs font-semibold hover:underline cursor-pointer"
+                  aria-label={showInfoPanel ? t(uiLang, 'Hide details', 'Ayrıntıları gizle') : t(uiLang, 'Show details (I)', 'Ayrıntıları göster (I)')}
+                  title={showInfoPanel ? t(uiLang, 'Hide details', 'Ayrıntıları gizle') : t(uiLang, 'Show details (I)', 'Ayrıntıları göster (I)')}
+                  className="va-accent-text inline-flex h-9 w-9 items-center justify-center rounded-full hover:bg-slate-200/50 cursor-pointer dark:hover:bg-slate-700/50"
                 >
-                  {showInfoPanel
-                    ? t(uiLang, 'Hide', 'Gizle')
-                    : t(uiLang, 'Reveal (I)', 'Göster (I)')}
+                  {showInfoPanel ? <EyeOff className="h-5 w-5" aria-hidden="true" /> : <Eye className="h-5 w-5" aria-hidden="true" />}
                 </button>
               </div>
 
@@ -1086,22 +1067,16 @@ export function StudyArena({
                       </p>
                     </div>
                   ) : !selectedOption ? (
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
-                      {t(
-                        uiLang,
-                        'Translation stays hidden until you submit an answer.',
-                        'Çeviri siz yanıt verene kadar gizli tutulur.',
-                      )}
+                    <p className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+                      <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                      {t(uiLang, 'Answer hidden', 'Cevap gizli')}
                     </p>
                   ) : null}
                 </div>
               ) : (
-                <p className="mt-4 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-                  {t(
-                    uiLang,
-                    'Hold the word (or press I) for hints. The answer stays hidden.',
-                    'İpucu için kelimeye basılı tut (veya I’ya bas). Cevap gizli kalır.',
-                  )}
+                <p className="mt-3 flex items-center gap-2 text-slate-400" aria-hidden="true">
+                  <Eye className="h-4 w-4" />
+                  <kbd className="rounded border border-current px-1 text-[10px] font-bold leading-4">I</kbd>
                 </p>
               )}
             </div>

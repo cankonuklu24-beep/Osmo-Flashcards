@@ -8,10 +8,12 @@ import {
   Gamepad2,
   Globe,
   ImagePlus,
+  LayoutGrid,
   Play,
   Plus,
   Rocket,
   Send,
+  Share2,
   Swords,
   Trash2,
   Users,
@@ -270,13 +272,6 @@ export function DecksView({
           <h1 className="font-display text-3xl text-slate-900 dark:text-slate-100">
             {t(uiLang, 'Decks', 'Desteler')}
           </h1>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-            {t(
-              uiLang,
-              'Study ready-made decks, make your own, or grab one somebody else made.',
-              'Hazır desteleri çalış, kendininkini yap ya da başkasının yaptığını al.',
-            )}
-          </p>
         </div>
 
         <button
@@ -833,8 +828,8 @@ export function DecksView({
             </div>
 
             <h3 className="font-display mt-2 text-lg text-slate-900 dark:text-slate-100">{deck.title}</h3>
-            {deck.description && (
-              <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{deck.description}</p>
+            {deck.description && !deck.is_official && (
+              <p className="mt-1 line-clamp-1 text-sm text-slate-600 dark:text-slate-400">{deck.description}</p>
             )}
           </div>
 
@@ -851,41 +846,45 @@ export function DecksView({
             <button
               type="button"
               onClick={() => handleCopyShareLink(deck)}
-              className="va-btn-secondary inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold whitespace-nowrap cursor-pointer"
+              aria-label={t(uiLang, 'Share link', 'Bağlantıyı paylaş')}
+              title={t(uiLang, 'Share link', 'Bağlantıyı paylaş')}
+              className="va-btn-secondary inline-flex h-9 w-9 items-center justify-center rounded-full cursor-pointer"
             >
               {copiedId === deck.id ? (
-                <Check className="h-3.5 w-3.5 va-accent-text" aria-hidden="true" />
+                <Check className="h-4 w-4 va-accent-text" aria-hidden="true" />
               ) : (
-                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                <Share2 className="h-4 w-4" aria-hidden="true" />
               )}
-              {copiedId === deck.id ? t(uiLang, 'Copied', 'Kopyalandı') : t(uiLang, 'Share', 'Paylaş')}
             </button>
 
             <button
               type="button"
               onClick={() => onPlayGame(deck, 'match')}
-              className="va-btn-secondary inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold whitespace-nowrap cursor-pointer"
+              aria-label={t(uiLang, 'Match game', 'Eşleştirme oyunu')}
+              title={t(uiLang, 'Match game', 'Eşleştirme oyunu')}
+              className="va-btn-secondary inline-flex h-9 w-9 items-center justify-center rounded-full cursor-pointer"
             >
-              <Gamepad2 className="h-3.5 w-3.5" aria-hidden="true" />
-              {t(uiLang, 'Match', 'Eşleştir')}
+              <LayoutGrid className="h-4 w-4" aria-hidden="true" />
             </button>
 
             <button
               type="button"
               onClick={() => onPlayGame(deck, 'meteor')}
-              className="va-btn-secondary inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold whitespace-nowrap cursor-pointer"
+              aria-label={t(uiLang, 'Meteor game', 'Meteor oyunu')}
+              title={t(uiLang, 'Meteor game', 'Meteor oyunu')}
+              className="va-btn-secondary inline-flex h-9 w-9 items-center justify-center rounded-full cursor-pointer"
             >
-              <Rocket className="h-3.5 w-3.5" aria-hidden="true" />
-              {t(uiLang, 'Meteor', 'Meteor')}
+              <Rocket className="h-4 w-4" aria-hidden="true" />
             </button>
 
             <button
               type="button"
               onClick={() => setChallengeDeckId((prev) => (prev === deck.id ? null : deck.id))}
-              className="va-btn-secondary inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold whitespace-nowrap cursor-pointer"
+              aria-label={t(uiLang, 'Challenge a friend', 'Arkadaşına meydan oku')}
+              title={t(uiLang, 'Challenge a friend', 'Arkadaşına meydan oku')}
+              className="va-btn-secondary inline-flex h-9 w-9 items-center justify-center rounded-full cursor-pointer"
             >
-              <Swords className="h-3.5 w-3.5" aria-hidden="true" />
-              {t(uiLang, 'Challenge', 'Meydan oku')}
+              <Swords className="h-4 w-4" aria-hidden="true" />
             </button>
 
             {!deck.is_official && cloudEnabled && (!deck.publish_status || deck.publish_status === 'private' || deck.publish_status === 'rejected') && (
@@ -903,10 +902,11 @@ export function DecksView({
                     setErrorMsg((err as Error).message);
                   }
                 }}
-                className="va-btn-secondary inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold whitespace-nowrap cursor-pointer"
+                aria-label={t(uiLang, 'Publish', 'Yayınla')}
+              title={t(uiLang, 'Publish', 'Yayınla')}
+              className="va-btn-secondary inline-flex h-9 w-9 items-center justify-center rounded-full cursor-pointer"
               >
-                <Send className="h-3.5 w-3.5" aria-hidden="true" />
-                {t(uiLang, 'Publish', 'Yayınla')}
+                <Send className="h-4 w-4" aria-hidden="true" />
               </button>
             )}
           </div>

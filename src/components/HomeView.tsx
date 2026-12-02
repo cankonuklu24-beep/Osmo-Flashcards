@@ -1,7 +1,10 @@
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { motion, useDragControls } from 'motion/react';
 import {
+  BicepsFlexed,
   Bone,
+  BookOpen,
+  GraduationCap,
   Check,
   ChevronRight,
   Eye,
@@ -342,18 +345,13 @@ export function HomeView({
             fill="currentColor"
             aria-hidden="true"
           />
-          <div>
-            <p className="text-2xl font-black leading-none text-slate-900 dark:text-slate-100 tabular-nums">
-              {streak} {streak === 1 ? t(uiLang, 'day', 'gün') : t(uiLang, 'days', 'gün')}
-            </p>
-            <p className="mt-1 text-sm font-bold text-slate-500">
-              {goalDoneToday
-                ? t(uiLang, 'Streak safe for today!', 'Bugünlük serin güvende!')
-                : streak > 0
-                  ? t(uiLang, 'Study today to keep it going', 'Devam etmesi için bugün çalış')
-                  : t(uiLang, 'Start a streak today', 'Bugün bir seri başlat')}
-            </p>
-          </div>
+          <p
+            className="text-3xl font-black leading-none text-slate-900 dark:text-slate-100 tabular-nums"
+            aria-label={t(uiLang, `${streak} day streak`, `${streak} günlük seri`)}
+          >
+            {streak}
+          </p>
+          {goalDoneToday && <Check className="ml-auto h-6 w-6 text-emerald-500" strokeWidth={3} aria-hidden="true" />}
         </div>
         <ol className="mt-4 flex justify-between" aria-label={t(uiLang, 'Last 7 days', 'Son 7 gün')}>
           {week.map((day) => (
@@ -393,10 +391,10 @@ export function HomeView({
           {current.glyph}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
-            {goalDoneToday ? t(uiLang, 'Goal done today', 'Bugünkü hedef tamam') : t(uiLang, 'Today', 'Bugün')}
+          <p className="flex items-center gap-2 truncate text-xl font-black text-slate-900 sm:text-3xl dark:text-slate-100">
+            {current.title[uiLang]}
+            {goalDoneToday && <Check className="h-6 w-6 shrink-0 text-emerald-500" strokeWidth={3} aria-hidden="true" />}
           </p>
-          <p className="truncate text-xl font-black text-slate-900 sm:text-3xl dark:text-slate-100">{current.title[uiLang]}</p>
           <div className="mt-2 flex items-center gap-3">
             <div className="h-3 flex-1 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
               <div
@@ -507,9 +505,7 @@ export function HomeView({
                         {loading
                           ? t(uiLang, 'Loading words…', 'Kelimeler yükleniyor…')
                           : count > 0
-                            ? `${count.toLocaleString(uiLang === 'tr' ? 'tr-TR' : 'en-US')} ${course.unit ? course.unit[uiLang] : t(uiLang, 'words', 'kelime')}${
-                                learned > 0 ? ` · ${learned.toLocaleString()} ${t(uiLang, 'seen', 'görüldü')}` : ''
-                              }`
+                            ? `${count.toLocaleString(uiLang === 'tr' ? 'tr-TR' : 'en-US')} ${course.unit ? course.unit[uiLang] : t(uiLang, 'words', 'kelime')}`
                             : course.tagline[uiLang]}
                       </span>
                     </span>
@@ -610,10 +606,12 @@ export function HomeView({
             </span>
             <span className="min-w-0 flex-1">
               <span className="block font-extrabold text-slate-900 dark:text-slate-100">
-                {t(uiLang, 'More in the Library', 'Kütüphanede daha fazlası')}
+                {t(uiLang, 'Library', 'Kütüphane')}
               </span>
-              <span className="block truncate text-sm text-slate-500">
-                {t(uiLang, 'Anatomy with pictures, exam words and more', 'Resimli anatomi, sınav kelimeleri ve daha fazlası')}
+              <span className="mt-0.5 flex items-center gap-2 text-slate-400" aria-hidden="true">
+                <BicepsFlexed className="h-4 w-4" />
+                <GraduationCap className="h-4 w-4" />
+                <BookOpen className="h-4 w-4" />
               </span>
             </span>
             <ChevronRight className="h-5 w-5 text-slate-400" aria-hidden="true" />

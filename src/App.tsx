@@ -40,6 +40,8 @@ import type { CustomCardInput } from './components/DecksView';
 import { AuthProfileModal } from './components/AuthProfileModal';
 import { COURSES, COURSE_GLYPH_FONT, courseIdForDirection, HomeView, type CourseId } from './components/HomeView';
 import { ThemeBackdrop } from './components/ThemeBackdrop';
+import { OsmoWordmark } from './components/OsmoLogo';
+import { Splash } from './components/Splash';
 import { DonateModal } from './components/DonateModal';
 import type { GameKind } from './components/GamesView';
 import { AddMenu } from './components/AddMenu';
@@ -771,6 +773,7 @@ export default function App() {
   return (
     <div className="relative min-h-screen text-slate-900 dark:text-slate-100">
       <ThemeBackdrop />
+      <Splash />
 
       <div className="flex min-h-screen">
         {/* Sidebar (tablet: icons only, desktop: icons + labels) */}
@@ -781,9 +784,10 @@ export default function App() {
               e.preventDefault();
               navigateTab('home');
             }}
-            className="osmo-wordmark mb-6 hidden px-3 text-[2rem] leading-none lg:block"
+            aria-label="Osmo"
+            className="mb-6 hidden px-3 text-[2rem] leading-none lg:block"
           >
-            osmo
+            <OsmoWordmark />
           </a>
           <nav aria-label={t(uiLang, 'Primary Navigation', 'Ana Gezinme')} className="flex flex-col gap-1.5">
             {navItems.map((item) => {
@@ -867,9 +871,10 @@ export default function App() {
                 e.preventDefault();
                 navigateTab('home');
               }}
-              className="osmo-wordmark text-2xl leading-none"
+              aria-label="Osmo"
+              className="text-2xl leading-none"
             >
-              osmo
+              <OsmoWordmark />
             </a>
             <div className="flex items-center gap-1">
               <button
@@ -1287,10 +1292,11 @@ export default function App() {
               type="button"
               onClick={() => navigateTab(item.id)}
               aria-current={activeTab === item.id ? 'page' : undefined}
+              aria-label={item.label}
+              title={item.label}
               className="osmo-tab cursor-pointer"
             >
-              <Icon className="h-6 w-6" strokeWidth={2.5} aria-hidden="true" />
-              {item.label}
+              <Icon className="h-7 w-7" strokeWidth={2.4} aria-hidden="true" />
             </button>
           );
         })}

@@ -2755,3 +2755,52 @@ html.dark[data-va-theme="frutiger-aero"] main .text-slate-500,
 html.dark[data-va-theme="frutiger-aero"] main .text-slate-400 {
   color: #a9c8e6;
 }
+
+/* Logo: the mark stands in for the last "o" */
+.osmo-wordmark-mark {
+  width: 0.6em;
+  height: 0.6em;
+  margin-left: 0.02em;
+  flex-shrink: 0;
+}
+[data-va-theme="neon"] .osmo-wordmark-mark,
+html.dark[data-va-theme="frutiger-aero"] .osmo-wordmark-mark {
+  filter: drop-shadow(0 0 6px rgba(110, 200, 255, 0.8));
+}
+
+/* Opening animation backdrop, matched to the theme */
+.osmo-splash {
+  background: #ffffff;
+  color: var(--va-accent);
+}
+html.dark .osmo-splash {
+  background: #111827;
+}
+html.dark[data-va-theme="frutiger-aero"] .osmo-splash {
+  background: linear-gradient(180deg, #010b22 0%, #03215a 45%, #0a4fa6 100%);
+  color: #ffffff;
+}
+[data-va-theme="neon"] .osmo-splash {
+  background: #070a1a;
+  color: #ffffff;
+}
+[data-va-theme="liquid-glass"] .osmo-splash {
+  background: linear-gradient(140deg, #dfe9ff 0%, #f6e8ff 45%, #e2fbf2 100%);
+}
+[data-va-theme="chalkboard"] .osmo-splash {
+  background: #2c4a3a;
+  color: #efece1;
+}
+[data-va-theme="retro"] .osmo-splash {
+  background: #008080;
+  color: #ffffff;
+}
+[data-va-theme="risograph"] .osmo-splash {
+  background: #f6efe3;
+}
+.osmo-splash .osmo-wordmark {
+  color: inherit;
+}
+.osmo-splash-mark {
+  filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.18));
+}

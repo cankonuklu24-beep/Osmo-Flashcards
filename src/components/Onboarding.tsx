@@ -5,6 +5,7 @@ import type { CefrLevel, DailyGoalOption, RawVocabEntry, StudyCard, StudyDirecti
 import { t } from '../lib/i18n';
 import { buildStudyCardsForDirection } from '../lib/vocabLoader';
 import { CEFR_LEVELS } from '../lib/levels';
+import { OsmoWordmark } from './OsmoLogo';
 import { COURSES, COURSE_GLYPH_FONT, type CourseId } from './HomeView';
 
 export const ONBOARDED_KEY = 'osmo_onboarded_v1';
@@ -170,7 +171,7 @@ export function Onboarding({ uiLang, entries, loadingCourses, onChangeUiLang, on
           >
             {step === 'welcome' && (
               <div className="flex flex-1 flex-col items-center justify-center text-center">
-                <span className="osmo-wordmark text-6xl">osmo</span>
+                <OsmoWordmark className="text-6xl" />
                 <h1 className="mt-6 text-2xl font-extrabold text-slate-900 dark:text-slate-100">
                   {t(uiLang, 'Learn 10,000 words, a few minutes a day.', 'Günde birkaç dakikayla 10.000 kelime öğren.')}
                 </h1>

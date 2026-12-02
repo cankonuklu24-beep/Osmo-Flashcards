@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, Copy, Play, Swords, UserCheck, UserPlus, X } from 'lucide-react';
+import { Check, Copy, Link2, Play, Swords, Trophy, UserCheck, UserPlus, X } from 'lucide-react';
 import type {
   DeckChallengeRecord,
   FriendshipRecord,
@@ -115,14 +115,7 @@ export function SocialView({
     <div className="mx-auto max-w-5xl space-y-6">
       {/* Library: extra courses you can pick (anatomy, exam words …); none of them are on by default */}
       <section>
-        <h1 className="text-2xl text-slate-900 dark:text-slate-100">{t(uiLang, 'Library', 'Kütüphane')}</h1>
-        <p className="mb-3 text-sm text-slate-600 dark:text-slate-400">
-          {t(
-            uiLang,
-            'Extra decks you can add: anatomy with pictures, exam words and more. Added decks show up in Decks.',
-            'Ekleyebileceğin ek desteler: resimli anatomi, sınav kelimeleri ve daha fazlası. Eklediklerin Desteler’de görünür.',
-          )}
-        </p>
+        <h1 className="mb-3 text-2xl text-slate-900 dark:text-slate-100">{t(uiLang, 'Library', 'Kütüphane')}</h1>
         <FeaturedLibrary uiLang={uiLang} decks={decks} onImportCommunityDeck={onImportCommunityDeck} onStartDeck={onStartDeck} />
       </section>
 
@@ -136,8 +129,10 @@ export function SocialView({
             <span className="block font-extrabold text-slate-900 dark:text-slate-100">
               {t(uiLang, 'Friends & leaderboard', 'Arkadaşlar ve sıralama')}
             </span>
-            <span className="block truncate text-sm text-slate-500">
-              {t(uiLang, 'Invite friends, compare XP, challenge them on a deck', 'Arkadaş davet et, XP karşılaştır, destede meydan oku')}
+            <span className="mt-0.5 flex items-center gap-2 text-slate-400" aria-hidden="true">
+              <Trophy className="h-4 w-4" />
+              <Swords className="h-4 w-4" />
+              <Link2 className="h-4 w-4" />
             </span>
           </span>
           <span className="text-xl font-black text-slate-400 transition-transform group-open:rotate-90" aria-hidden="true">›</span>

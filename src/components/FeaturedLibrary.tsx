@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Check, Plus, Play } from 'lucide-react';
+import { Check, Layers, Plus, Play } from 'lucide-react';
 import type { StudyDirection, UiLanguage, VocabularyDeck } from '../types/vocab';
 import { t } from '../lib/i18n';
 import type { CommunityDeck } from '../lib/cloud';
@@ -98,11 +98,15 @@ export function FeaturedLibrary({ uiLang, decks, onImportCommunityDeck, onStartD
               )}
               <div className="flex flex-1 items-center gap-3 p-4">
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs font-semibold text-slate-500">
-                    {f.level} · {f.count} {t(uiLang, 'cards', 'kart')}
+                  <h3 className="truncate text-base font-bold text-slate-900 dark:text-slate-100" title={f.description}>
+                    {f.title}
+                  </h3>
+                  <p className="flex items-center gap-1 text-xs font-semibold text-slate-500">
+                    <Layers className="h-3.5 w-3.5" aria-hidden="true" />
+                    {f.count}
+                    <span aria-hidden="true">·</span>
+                    {f.level}
                   </p>
-                  <h3 className="truncate text-base font-bold text-slate-900 dark:text-slate-100">{f.title}</h3>
-                  <p className="line-clamp-2 text-sm text-slate-600 dark:text-slate-400">{f.description}</p>
                 </div>
                 {added ? (
                   onStartDeck ? (
