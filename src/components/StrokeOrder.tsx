@@ -286,14 +286,34 @@ function WritingPractice({ data, uiLang, onExit }: { data: KanjiStrokes; uiLang:
   };
 
   const hint = misses >= 2 && !finished;
+  const startMatch = finished ? null : /^\s*M\s*(-?[\d.]+)[\s,]+(-?[\d.]+)/i.exec(data.s[done] ?? '');
+  const start = startMatch ? [Number(startMatch[1]), Number(startMatch[2])] : null;
+  const message = finished
+    ? totalMisses === 0
+      ? t(uiLang, 'Perfect! 🎉', 'Mükemmel! 🎉')
+      : t(uiLang, `Done, with ${totalMisses} slip${totalMisses > 1 ? 's' : ''}.`, `Bitti, ${totalMisses} hatayla.`)
+    : flash === 'reverse'
+      ? t(uiLang, 'Right place, wrong direction.', 'Yer doğru, yön yanlış.')
+      : flash === 'wrong'
+        ? t(uiLang, 'Not quite. Try again.', 'Tam değil. Tekrar dene.')
+        : hint
+          ? t(uiLang, 'Start at the dot, follow the line.', 'Noktadan başla, çizgiyi takip et.')
+          : t(uiLang, `Draw stroke ${done + 1}.`, `${done + 1}. çizgiyi çiz.`);
 
   return (
-    <div className="space-y-2">
-      <div className="flex items-start gap-3">
+    <div className="mx-auto w-full max-w-72 min-w-0 space-y-2">
+      <div className="flex items-baseline justify-between gap-2 text-sm">
+        <p className="shrink-0 font-semibold text-slate-900 tabular-nums dark:text-slate-100">
+          {Math.min(done, data.s.length)} / {data.s.length}
+        </p>
+        <p className="min-w-0 text-right text-slate-600 dark:text-slate-300" aria-live="polite">
+          {message}
+        </p>
+      </div>
         <svg
           ref={svgRef}
           viewBox="0 0 109 109"
-          className={`h-56 w-56 shrink-0 touch-none rounded-xl border-2 bg-white dark:bg-slate-950 ${
+          className={`block aspect-square w-full touch-none select-none rounded-xl border-2 bg-white dark:bg-slate-950 ${
             flash === 'wrong' || flash === 'reverse' ? 'border-rose-400' : flash === 'ok' ? 'border-emerald-400' : 'border-slate-200 dark:border-slate-700'
           }`}
           role="img"
@@ -334,7 +354,7 @@ function WritingPractice({ data, uiLang, onExit }: { data: KanjiStrokes; uiLang:
               opacity={hint ? 0.55 : 0}
             />
           )}
-          {hint && data.n[done] && <circle cx={data.n[done][0]} cy={data.n[done][1]} r="2.5" fill="var(--va-accent)" />}
+          {hint && start && <circle cx={start[0]} cy={start[1]} r="3" fill="var(--va-accent)" />}
           {drawing && drawing.length > 1 && (
             <polyline
               points={drawing.map((p) => p.join(',')).join(' ')}
@@ -346,24 +366,7 @@ function WritingPractice({ data, uiLang, onExit }: { data: KanjiStrokes; uiLang:
             />
           )}
         </svg>
-        <div className="min-w-0 space-y-2 text-sm">
-          <p className="font-semibold text-slate-900 tabular-nums dark:text-slate-100">
-            {Math.min(done, data.s.length)} / {data.s.length} {t(uiLang, 'strokes', 'çizgi')}
-          </p>
-          <p className="text-slate-600 dark:text-slate-300" aria-live="polite">
-            {finished
-              ? totalMisses === 0
-                ? t(uiLang, 'Perfect! 🎉', 'Mükemmel! 🎉')
-                : t(uiLang, `Done, with ${totalMisses} slip${totalMisses > 1 ? 's' : ''}.`, `Bitti, ${totalMisses} hatayla.`)
-              : flash === 'reverse'
-                ? t(uiLang, 'Right place, wrong direction.', 'Yer doğru, yön yanlış.')
-                : flash === 'wrong'
-                  ? t(uiLang, 'Not quite. Try again.', 'Tam değil. Tekrar dene.')
-                  : hint
-                    ? t(uiLang, 'Follow the dotted line from the dot.', 'Noktadan başlayıp kesikli çizgiyi takip et.')
-                    : t(uiLang, `Draw stroke ${done + 1}.`, `${done + 1}. çizgiyi çiz.`)}
-          </p>
-          <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap justify-center gap-1.5">
             <button
               type="button"
               onClick={() => {
@@ -379,9 +382,7 @@ function WritingPractice({ data, uiLang, onExit }: { data: KanjiStrokes; uiLang:
             <button type="button" onClick={onExit} className="va-btn-secondary px-3 py-1.5 text-xs font-bold cursor-pointer">
               {t(uiLang, 'Watch', 'İzle')}
             </button>
-          </div>
         </div>
-      </div>
     </div>
   );
 }
