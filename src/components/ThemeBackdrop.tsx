@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import { useThemeCustomization } from '../context/ThemeContext';
 import type { BackgroundPresetId, VisualThemeId } from '../lib/customization';
 
@@ -37,45 +36,12 @@ const ORBS: { top?: string; bottom?: string; left?: string; right?: string; size
   { top: '70%', left: '36%', size: 5, dur: 5.8, delay: -4 },
 ];
 
-/** Aero only: tapping anywhere lets a little puff of bubbles float up from your finger */
-function useBubbleTaps(on: boolean) {
-  useEffect(() => {
-    if (!on) return;
-    const layer = document.createElement('div');
-    layer.className = 'osmo-tap-layer';
-    document.body.appendChild(layer);
-    let n = 0;
-    const onDown = (e: PointerEvent) => {
-      for (let i = 0; i < 6; i += 1) {
-        const b = document.createElement('span');
-        const size = 8 + ((n * 7 + i * 11) % 20);
-        b.className = 'osmo-orb osmo-tap-bubble';
-        b.style.left = `${e.clientX - size / 2 + (i - 2.5) * 9}px`;
-        b.style.top = `${e.clientY - size / 2}px`;
-        b.style.width = `${size}px`;
-        b.style.height = `${size}px`;
-        b.style.setProperty('--dx', `${(i - 2.5) * 14 + ((n * 5) % 11) - 5}px`);
-        b.style.animationDelay = `${i * 45}ms`;
-        layer.appendChild(b);
-        window.setTimeout(() => b.remove(), 1600);
-      }
-      n += 1;
-    };
-    window.addEventListener('pointerdown', onDown, { passive: true });
-    return () => {
-      window.removeEventListener('pointerdown', onDown);
-      layer.remove();
-    };
-  }, [on]);
-}
-
 export function ThemeBackdrop() {
   const { settings, customBackgroundUrl } = useThemeCustomization();
   const isCustomActive = settings.backgroundPreset === 'custom-upload' && Boolean(customBackgroundUrl);
   const canvasClass = resolveCanvasClass(settings.visualTheme, settings.backgroundPreset);
   const showArt = !isCustomActive && settings.backgroundPreset === 'theme-default';
   const theme = settings.visualTheme;
-  useBubbleTaps(theme === 'frutiger-aero' && settings.animationsEnabled);
 
   return (
     <div aria-hidden="true" className="osmo-backdrop fixed inset-0 -z-10 overflow-hidden pointer-events-none select-none">

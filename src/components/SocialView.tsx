@@ -126,6 +126,23 @@ export function SocialView({
         <FeaturedLibrary uiLang={uiLang} decks={decks} onImportCommunityDeck={onImportCommunityDeck} onStartDeck={onStartDeck} />
       </section>
 
+      {/* Friends, leaderboard and challenges: folded away until you have friends here */}
+      <details className="group space-y-6" open={friendships.length > 0 || deckChallenges.length > 0}>
+        <summary className="va-card flex cursor-pointer list-none items-center gap-3 p-4 [&::-webkit-details-marker]:hidden">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-sky-200 text-sky-900">
+            <UserPlus className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-extrabold text-slate-900 dark:text-slate-100">
+              {t(uiLang, 'Friends & leaderboard', 'Arkadaşlar ve sıralama')}
+            </span>
+            <span className="block truncate text-sm text-slate-500">
+              {t(uiLang, 'Invite friends, compare XP, challenge them on a deck', 'Arkadaş davet et, XP karşılaştır, destede meydan oku')}
+            </span>
+          </span>
+          <span className="text-xl font-black text-slate-400 transition-transform group-open:rotate-90" aria-hidden="true">›</span>
+        </summary>
+        <div className="mt-6 space-y-6">
       {/* Header & Shareable Invite Link */}
       <section className="va-card p-6">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
@@ -448,6 +465,8 @@ export function SocialView({
           </section>
         </div>
       </div>
+        </div>
+      </details>
     </div>
   );
 }

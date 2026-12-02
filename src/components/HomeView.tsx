@@ -377,65 +377,62 @@ export function HomeView({
         </ol>
       </button>
 
-      {/* Daily goal */}
-      <div className="va-card p-4">
-        <div className="flex items-center justify-between">
-          <h2 className="flex items-center gap-2 text-base text-slate-900 dark:text-slate-100">
-            <Target className="h-5 w-5 text-sky-500" aria-hidden="true" />
-            {t(uiLang, 'Daily goal', 'Günlük hedef')}
-          </h2>
-          <span className="text-sm font-extrabold text-slate-500 tabular-nums">
-            {Math.min(uniqueToday, dailyThreshold)}/{dailyThreshold}
-          </span>
-        </div>
-        <div className="mt-3 h-4 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
-          <div
-            className="h-full rounded-full bg-sky-500 transition-[width] duration-500"
-            style={{ width: `${Math.max(dailyPct, 4)}%`, boxShadow: 'inset 0 -4px 0 rgba(0,0,0,0.12)' }}
-          />
+    </div>
+  );
+
+  // The one thing to do today: big, first, and the only bright button on the page
+  const current = COURSES.find((c) => c.id === courseIdForDirection(profile.preferred_direction)) ?? COURSES[0];
+  const hero = (
+    <section className="va-card p-4 sm:p-6">
+      <div className="flex items-center gap-4">
+        <span
+          className="osmo-course flex h-14 w-14 shrink-0 items-center justify-center text-2xl sm:h-20 sm:w-20 sm:text-4xl"
+          style={{ ...courseVars(current.bg, current.ink, current.shape), fontFamily: COURSE_GLYPH_FONT, fontWeight: 900 }}
+          aria-hidden="true"
+        >
+          {current.glyph}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
+            {goalDoneToday ? t(uiLang, 'Goal done today', 'Bugünkü hedef tamam') : t(uiLang, 'Today', 'Bugün')}
+          </p>
+          <p className="truncate text-xl font-black text-slate-900 sm:text-3xl dark:text-slate-100">{current.title[uiLang]}</p>
+          <div className="mt-2 flex items-center gap-3">
+            <div className="h-3 flex-1 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
+              <div
+                className="va-accent-bg h-full rounded-full transition-[width] duration-500"
+                style={{ width: `${Math.max(dailyPct, 4)}%` }}
+              />
+            </div>
+            <span className="shrink-0 text-sm font-extrabold text-slate-500 tabular-nums">
+              {Math.min(uniqueToday, dailyThreshold)}/{dailyThreshold}
+            </span>
+          </div>
         </div>
         <button
           type="button"
           onClick={onContinue}
-          className="va-btn-primary mt-4 inline-flex w-full items-center justify-center gap-2 px-4 py-3 text-sm uppercase tracking-wide cursor-pointer"
+          className="va-btn-primary hidden shrink-0 items-center justify-center gap-2 px-7 py-4 text-base font-black uppercase tracking-wide sm:inline-flex cursor-pointer"
         >
-          <Play className="h-4 w-4" fill="currentColor" aria-hidden="true" />
-          {uniqueToday > 0 ? t(uiLang, 'Keep going', 'Devam et') : t(uiLang, 'Start learning', 'Öğrenmeye başla')}
+          <Play className="h-5 w-5" fill="currentColor" aria-hidden="true" />
+          {uniqueToday > 0 ? t(uiLang, 'Keep going', 'Devam et') : t(uiLang, 'Start', 'Başla')}
         </button>
-      </div>
-    </div>
-  );
-
-  // Phone: one small card instead of the two big ones (the streak is already in the top bar)
-  const phoneGoal = (
-    <div className="va-card p-3 sm:hidden">
-      <div className="flex items-center gap-3">
-        <Target className="h-5 w-5 shrink-0 text-sky-500" aria-hidden="true" />
-        <div className="h-3 flex-1 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
-          <div
-            className="h-full rounded-full bg-sky-500 transition-[width] duration-500"
-            style={{ width: `${Math.max(dailyPct, 4)}%` }}
-          />
-        </div>
-        <span className="shrink-0 text-sm font-extrabold text-slate-500 tabular-nums">
-          {Math.min(uniqueToday, dailyThreshold)}/{dailyThreshold}
-        </span>
       </div>
       <button
         type="button"
         onClick={onContinue}
-        className="va-btn-primary mt-3 inline-flex w-full items-center justify-center gap-2 px-4 py-3 text-sm uppercase tracking-wide cursor-pointer"
+        className="va-btn-primary mt-4 inline-flex w-full items-center justify-center gap-2 px-4 py-3 text-sm font-black uppercase tracking-wide sm:hidden cursor-pointer"
       >
         <Play className="h-4 w-4" fill="currentColor" aria-hidden="true" />
         {uniqueToday > 0 ? t(uiLang, 'Keep going', 'Devam et') : t(uiLang, 'Start learning', 'Öğrenmeye başla')}
       </button>
-    </div>
+    </section>
   );
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
       <div className="min-w-0 space-y-4 sm:space-y-6">
-        {phoneGoal}
+        {hero}
         <div className="hidden sm:block lg:hidden">{sidePanel}</div>
 
         <div className="flex items-end justify-between gap-3">
@@ -464,7 +461,7 @@ export function HomeView({
                 <button
                   type="button"
                   onClick={onOpenAdd}
-                  className="va-btn-primary inline-flex items-center gap-1 px-3.5 py-1.5 text-sm cursor-pointer va-radius-sm"
+                  className="va-btn-secondary inline-flex items-center gap-1 px-3.5 py-1.5 text-sm cursor-pointer va-radius-sm"
                 >
                   <Plus className="h-4 w-4" strokeWidth={3} aria-hidden="true" />
                   {t(uiLang, 'Add', 'Ekle')}

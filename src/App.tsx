@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { Flame, Heart, House, Layers, Moon, Plus, Settings, Sun, Trophy, Users } from 'lucide-react';
 import type {
@@ -36,17 +36,12 @@ import {
   type LocalWorkspaceState,
 } from './services/vocabStore';
 import { StudyArena } from './components/StudyArena';
-import { LanguagesView } from './components/LanguagesView';
-import { DecksView, type CustomCardInput } from './components/DecksView';
-import { SocialView } from './components/SocialView';
-import { ProgressView } from './components/ProgressView';
-import { AdminView } from './components/AdminView';
+import type { CustomCardInput } from './components/DecksView';
 import { AuthProfileModal } from './components/AuthProfileModal';
-import { SettingsView } from './components/SettingsView';
 import { COURSES, COURSE_GLYPH_FONT, courseIdForDirection, HomeView, type CourseId } from './components/HomeView';
 import { ThemeBackdrop } from './components/ThemeBackdrop';
 import { DonateModal } from './components/DonateModal';
-import { GamesView, type GameKind } from './components/GamesView';
+import type { GameKind } from './components/GamesView';
 import { AddMenu } from './components/AddMenu';
 import { Onboarding, markOnboarded, needsOnboarding } from './components/Onboarding';
 import { newImageRef, putImage } from './lib/imageStore';
@@ -82,6 +77,15 @@ import {
   saveLanguageDatasetToIdb,
   type StoredLanguageDataset,
 } from './lib/languageCsvImport';
+
+// Pages other than Home and the lesson load on first visit, so the app opens faster
+const LanguagesView = lazy(() => import('./components/LanguagesView').then((m) => ({ default: m.LanguagesView })));
+const DecksView = lazy(() => import('./components/DecksView').then((m) => ({ default: m.DecksView })));
+const SocialView = lazy(() => import('./components/SocialView').then((m) => ({ default: m.SocialView })));
+const ProgressView = lazy(() => import('./components/ProgressView').then((m) => ({ default: m.ProgressView })));
+const AdminView = lazy(() => import('./components/AdminView').then((m) => ({ default: m.AdminView })));
+const SettingsView = lazy(() => import('./components/SettingsView').then((m) => ({ default: m.SettingsView })));
+const GamesView = lazy(() => import('./components/GamesView').then((m) => ({ default: m.GamesView })));
 
 type AppTab = 'home' | 'study' | 'languages' | 'decks' | 'social' | 'progress' | 'settings' | 'admin';
 
@@ -899,6 +903,7 @@ export default function App() {
           </header>
 
       <main className={`mx-auto max-w-5xl px-4 sm:px-6 md:pb-12 md:pt-8 ${immersive ? 'pb-6 pt-3' : 'pb-24 pt-4'}`}>
+        <Suspense fallback={<div className="py-16 text-center text-sm font-bold text-slate-400">…</div>}>
         {bannerInfo && (
           <div className="va-card mb-6 flex items-center justify-between px-4 py-3 text-sm">
             <span>{bannerInfo}</span>
@@ -1199,6 +1204,17 @@ export default function App() {
               })
             }
             onBackToApp={() => navigateTab('home')}
+            dailyGoal={activeProfile.daily_goal}
+            onChangeDailyGoal={(goal) => void handleChangeDailyGoal(goal)}
+            onChangeUiLang={(lang) =>
+              void handleUpdatePreferences({
+                display_name: activeProfile.display_name,
+                ui_language: lang,
+                theme,
+                privacy_settings: activeProfile.privacy_settings,
+              })
+            }
+            onOpenAccount={() => setAuthModalOpen(true)}
           />
         ) : (
           <AdminView
@@ -1253,6 +1269,7 @@ export default function App() {
             }}
           />
         )}
+        </Suspense>
       </main>
         </div>
       </div>
