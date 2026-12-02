@@ -46,6 +46,9 @@ import { SettingsView } from './components/SettingsView';
 import { COURSES, COURSE_GLYPH_FONT, courseIdForDirection, HomeView, type CourseId } from './components/HomeView';
 import { ThemeBackdrop } from './components/ThemeBackdrop';
 import { DonateModal } from './components/DonateModal';
+import { GamesView, type GameKind } from './components/GamesView';
+import { AddMenu } from './components/AddMenu';
+import { newImageRef, putImage } from './lib/imageStore';
 import {
   cloudEnabled,
   getSession,
@@ -114,6 +117,9 @@ export default function App() {
   const [loadingCourses, setLoadingCourses] = useState<CourseId[]>(['fr', 'ja']);
   const [browseTrack, setBrowseTrack] = useState<CourseId | null>(null);
   const [donateOpen, setDonateOpen] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
+  const [builderRequest, setBuilderRequest] = useState<{ n: number; mode: 'write' | 'paste' } | null>(null);
+  const [game, setGame] = useState<{ deck: VocabularyDeck; kind: GameKind } | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const syncReady = useRef(false);
 
@@ -123,6 +129,7 @@ export default function App() {
 
   const navigateTab = useCallback((next: AppTab) => {
     setActiveTab(next);
+    setGame(null);
     if (typeof window !== 'undefined') {
       const targetHash = `#${next}`;
       if (window.location.hash !== targetHash) {
@@ -512,8 +519,17 @@ export default function App() {
   ): RawVocabEntry[] => {
     const [promptLang, targetLang] = direction.split('-') as [RawVocabEntry['language'], RawVocabEntry['language']];
     const cefr = (CEFR_LEVELS as string[]).includes(level) ? (level as CefrLevel) : null;
-    return cards.map((c, i) => ({
+    return cards.map((c, i) => {
+      let imageRef: string | undefined;
+      if (c.image?.startsWith('data:')) {
+        imageRef = newImageRef();
+        void putImage(imageRef, c.image);
+      } else if (c.image) {
+        imageRef = c.image; // web address (community decks)
+      }
+      return {
       id: `${deckId}-card-${i + 1}`,
+      image_ref: imageRef,
       source_id: 'user-made',
       language: promptLang,
       target_language: targetLang,
@@ -526,7 +542,8 @@ export default function App() {
       level_label: (cefr ? undefined : level) as RawVocabEntry['level_label'],
       example_sentence: '',
       example_translation: '',
-    }));
+      };
+    });
   };
 
   const handleCreateDeck = async (
@@ -570,7 +587,12 @@ export default function App() {
     const localId = `community-${cd.id}`;
     if (workspace.decks.some((d) => d.id === localId)) return;
     const direction = cd.direction as StudyDirection;
-    const entries = buildCustomEntries(localId, direction, cd.level, cd.cards);
+    const entries = buildCustomEntries(
+      localId,
+      direction,
+      cd.level,
+      cd.cards.map((c) => ({ front: c.front, back: c.back, image: c.image_url ?? null })),
+    );
     const deck: VocabularyDeck = {
       id: localId,
       owner_id: cd.owner_id,
@@ -656,6 +678,8 @@ export default function App() {
   ];
 
   const activeCourseId = courseIdForDirection(activeDirection);
+  // Lessons and games take the whole phone screen (no top bar / tab bar), like Duolingo
+  const immersive = activeTab === 'study' || game !== null;
   const startCourse = (dir: StudyDirection) => {
     void handleChangeDirection(dir);
     setLevelFilter('ALL');
@@ -802,7 +826,7 @@ export default function App() {
           {/* Phone top bar */}
           <header
             className={`va-header sticky top-0 z-30 items-center justify-between gap-3 px-4 py-2 md:hidden ${
-              activeTab === 'study' ? 'hidden' : 'flex'
+              immersive ? 'hidden' : 'flex'
             }`}
           >
             <a
@@ -846,7 +870,7 @@ export default function App() {
             </div>
           </header>
 
-      <main className={`mx-auto max-w-5xl px-4 sm:px-6 md:pb-12 md:pt-8 ${activeTab === 'study' ? 'pb-6 pt-3' : 'pb-24 pt-4'}`}>
+      <main className={`mx-auto max-w-5xl px-4 sm:px-6 md:pb-12 md:pt-8 ${immersive ? 'pb-6 pt-3' : 'pb-24 pt-4'}`}>
         {bannerInfo && (
           <div className="va-card mb-6 flex items-center justify-between px-4 py-3 text-sm">
             <span>{bannerInfo}</span>
@@ -882,6 +906,7 @@ export default function App() {
             onOpenDecks={() => navigateTab('decks')}
             onOpenSocial={() => navigateTab('social')}
             onOpenProgress={() => navigateTab('progress')}
+            onOpenAdd={() => setAddOpen(true)}
           />
         ) : activeTab === 'study' ? (
           <StudyArena
@@ -993,6 +1018,19 @@ export default function App() {
               activeProfile.role === 'owner' ? () => navigateTab('admin') : undefined
             }
           />
+        ) : activeTab === 'decks' && game ? (
+          <GamesView
+            key={`${game.deck.id}-${game.kind}`}
+            uiLang={uiLang}
+            deck={game.deck}
+            kind={game.kind}
+            cards={buildStudyCardsForDirection(
+              mergedEntries.filter((e) => e.id && game.deck.sense_ids.includes(e.id)),
+              game.deck.direction,
+            )}
+            onSwitch={(kind) => setGame({ deck: game.deck, kind })}
+            onExit={() => setGame(null)}
+          />
         ) : activeTab === 'decks' ? (
           <DecksView
             profile={activeProfile}
@@ -1003,6 +1041,11 @@ export default function App() {
             signedIn={Boolean(session)}
             onPublishDeck={handlePublishDeck}
             onImportCommunityDeck={handleImportCommunityDeck}
+            onPlayGame={(deck, kind) => {
+              setGame({ deck, kind });
+              window.scrollTo({ top: 0 });
+            }}
+            builderRequest={builderRequest}
             onRequestSignIn={() => setAuthModalOpen(true)}
             onStartDeck={(deck) => {
               setActiveDeck(deck);
@@ -1181,7 +1224,7 @@ export default function App() {
       {/* Phone bottom tab bar */}
       <nav
         aria-label={t(uiLang, 'Primary Navigation', 'Ana Gezinme')}
-        className={`osmo-tabbar fixed inset-x-0 bottom-0 z-30 md:hidden ${activeTab === 'study' ? 'hidden' : 'flex'}`}
+        className={`osmo-tabbar fixed inset-x-0 bottom-0 z-30 md:hidden ${immersive ? 'hidden' : 'flex'}`}
       >
         {navItems.map((item) => {
           const Icon = item.icon;
@@ -1249,6 +1292,26 @@ export default function App() {
       />
 
       <DonateModal isOpen={donateOpen} onClose={() => setDonateOpen(false)} uiLang={uiLang} />
+
+      <AddMenu
+        isOpen={addOpen}
+        uiLang={uiLang}
+        onClose={() => setAddOpen(false)}
+        onCreateDeck={(mode) => {
+          setAddOpen(false);
+          navigateTab('decks');
+          setBuilderRequest((prev) => ({ n: (prev?.n ?? 0) + 1, mode }));
+        }}
+        onBrowseDecks={() => {
+          setAddOpen(false);
+          navigateTab('decks');
+        }}
+        onAllCourses={() => {
+          setAddOpen(false);
+          setBrowseTrack(null);
+          navigateTab('languages');
+        }}
+      />
     </div>
   );
 }

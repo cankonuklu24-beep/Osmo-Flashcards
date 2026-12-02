@@ -20,6 +20,8 @@ export const DIRECTION_LABELS: Record<StudyDirection, { en: string; tr: string; 
   'en-ja': { en: 'English → Japanese', tr: 'İngilizce → Japonca', short: 'EN → JA' },
   'ja-tr': { en: 'Japanese → Turkish', tr: 'Japonca → Türkçe', short: 'JA → TR' },
   'tr-ja': { en: 'Turkish → Japanese', tr: 'Türkçe → Japonca', short: 'TR → JA' },
+  'tr-tr': { en: 'Turkish (term → meaning)', tr: 'Türkçe (terim → anlam)', short: 'TR · TR' },
+  'en-en': { en: 'English (term → meaning)', tr: 'İngilizce (terim → anlam)', short: 'EN · EN' },
 };
 
 export const LEVEL_DESCRIPTIONS: Record<CefrLevel, { en: string; tr: string }> = {

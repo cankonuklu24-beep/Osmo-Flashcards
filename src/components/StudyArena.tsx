@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useImage } from '../lib/imageStore';
 import {
   ArrowRight,
   CheckCircle2,
@@ -344,6 +345,7 @@ export function StudyArena({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [selectedOption, options, handleContinue, handleSelectOption, speakPrompt, speakLearningWord]);
 
+  const cardImage = useImage(currentCard?.imageRef);
   const dailyThreshold = getStreakRequirement(profile.daily_goal);
   const uniqueToday = todayStat?.unique_words_studied ?? 0;
   const dailyPct = Math.min(100, Math.round((uniqueToday / dailyThreshold) * 100));
@@ -679,6 +681,13 @@ export function StudyArena({
 
             {/* Prompt Word + Hold-to-Reveal Trigger */}
             <div className="my-3 flex flex-col items-center text-center sm:my-8">
+              {cardImage && (
+                <img
+                  src={cardImage}
+                  alt=""
+                  className="mb-3 max-h-40 w-auto max-w-full rounded-xl object-contain sm:max-h-56"
+                />
+              )}
               <button
                 type="button"
                 onPointerDown={() => setInfoHeld(true)}

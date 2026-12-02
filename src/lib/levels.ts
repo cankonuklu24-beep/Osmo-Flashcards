@@ -14,7 +14,7 @@
  */
 import type { CefrLevel, JapaneseLevel } from '../types/vocab';
 
-export type LevelSystemId = 'cefr' | 'jlpt' | 'topik' | 'hsk' | 'stages';
+export type LevelSystemId = 'cefr' | 'jlpt' | 'topik' | 'hsk' | 'stages' | 'exam';
 
 export interface LevelSystem {
   id: LevelSystemId;
@@ -78,6 +78,22 @@ export const LEVEL_SYSTEMS: Record<LevelSystemId, LevelSystem> = {
       'HSK 6': { en: 'HSK 6 · Mastery', tr: 'HSK 6 · Ustalık' },
     },
   },
+  exam: {
+    id: 'exam',
+    name: 'Exam',
+    levels: ['TYT', 'AYT', 'YDT', 'KPSS', 'LGS', 'SAT', 'Gaokao', 'Zhongkao', 'General'],
+    labels: {
+      TYT: { en: 'TYT', tr: 'TYT' },
+      AYT: { en: 'AYT', tr: 'AYT' },
+      YDT: { en: 'YDT', tr: 'YDT' },
+      KPSS: { en: 'KPSS', tr: 'KPSS' },
+      LGS: { en: 'LGS', tr: 'LGS' },
+      SAT: { en: 'SAT', tr: 'SAT' },
+      Gaokao: { en: 'Gaokao (高考)', tr: 'Gaokao (高考)' },
+      Zhongkao: { en: 'Zhongkao (中考)', tr: 'Zhongkao (中考)' },
+      General: { en: 'General', tr: 'Genel' },
+    },
+  },
   stages: {
     id: 'stages',
     name: 'Stages',
@@ -104,6 +120,7 @@ export const COURSE_LEVEL_SYSTEM: Record<string, LevelSystemId> = {
   ko: 'topik',
   zh: 'hsk',
   egy: 'stages', // Ancient Egyptian (hieroglyphs)
+  exam: 'exam', // same-language exam decks (tr-tr, en-en)
   'anatomy-skeletal': 'stages', // human skeletal anatomy (bones)
   'anatomy-muscular': 'stages', // human muscular anatomy (muscles)
 };

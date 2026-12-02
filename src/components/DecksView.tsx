@@ -2,16 +2,20 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
   Copy,
+  ClipboardPaste,
   Download,
   Flag,
+  Gamepad2,
   Globe,
   ImagePlus,
   Play,
   Plus,
+  Rocket,
   Send,
   Swords,
   Trash2,
   Users,
+  X,
 } from 'lucide-react';
 import type {
   FriendshipRecord,
@@ -25,6 +29,7 @@ import { DIRECTION_LABELS, t } from '../lib/i18n';
 import { buildStudyCardsForDirection } from '../lib/vocabLoader';
 import { levelSystemFor } from '../lib/levels';
 import { resizeImageToDataUrl } from '../lib/images';
+import type { GameKind } from './GamesView';
 import { cloudEnabled, fetchCommunityDecks, reportDeck, type CommunityDeck } from '../lib/cloud';
 import { parseCustomCards, type CustomCardInput } from '../lib/customCards';
 
@@ -44,15 +49,41 @@ interface DecksViewProps {
   ) => Promise<VocabularyDeck>;
   onPublishDeck: (deck: VocabularyDeck) => Promise<void>;
   onImportCommunityDeck: (deck: CommunityDeck) => void;
+  onPlayGame: (deck: VocabularyDeck, game: GameKind) => void;
+  /** Bumped by the home "+ Add" menu to open the deck maker ('paste' opens the import box). */
+  builderRequest?: { n: number; mode: 'write' | 'paste' } | null;
   onRequestSignIn: () => void;
   onChallengeFriend: (deck: VocabularyDeck, friendId: string) => Promise<void>;
 }
 
-const DIRECTIONS: StudyDirection[] = ['es-en', 'en-es', 'fr-en', 'en-fr', 'ja-en', 'en-ja', 'en-tr', 'tr-en'];
+interface FeaturedDeckMeta {
+  id: string;
+  file: string;
+  title: string;
+  description: string;
+  direction: StudyDirection;
+  level: string;
+  author: string;
+  count: number;
+  cover?: string;
+}
+
+const DIRECTIONS: StudyDirection[] = ['es-en', 'en-es', 'fr-en', 'en-fr', 'ja-en', 'en-ja', 'en-tr', 'tr-en', 'tr-tr', 'en-en'];
+
+interface CardRow {
+  key: number;
+  front: string;
+  back: string;
+  image: string | null;
+}
+
+let rowKey = 0;
+const emptyRow = (): CardRow => ({ key: ++rowKey, front: '', back: '', image: null });
 
 /** The language a direction is "about" — used to pick its level scale. */
 function courseOf(direction: StudyDirection): string {
   const [a, b] = direction.split('-');
+  if (a === b) return 'exam'; // same-language decks: TYT, AYT, SAT …
   if ((a === 'en' && b === 'tr') || (a === 'tr' && b === 'en')) return 'en';
   return a === 'en' || a === 'tr' ? b : a;
 }
@@ -68,6 +99,8 @@ export function DecksView({
   onCreateDeck,
   onPublishDeck,
   onImportCommunityDeck,
+  onPlayGame,
+  builderRequest,
   onRequestSignIn,
   onChallengeFriend,
 }: DecksViewProps) {
@@ -85,12 +118,58 @@ export function DecksView({
   const levelSystem = levelSystemFor(courseOf(direction));
   const [level, setLevel] = useState<string>(levelSystem.levels[0]);
   const [source, setSource] = useState<'pick' | 'write'>('pick');
-  const [customText, setCustomText] = useState('');
+  const [rows, setRows] = useState<CardRow[]>(() => [emptyRow(), emptyRow(), emptyRow()]);
+  const [showPaste, setShowPaste] = useState(false);
+  const [pasteText, setPasteText] = useState('');
   const [isPublic, setIsPublic] = useState(true);
   const [publishAfterSave, setPublishAfterSave] = useState(false);
   const [coverImage, setCoverImage] = useState<string | null>(null);
   const [selectedSenseIds, setSelectedSenseIds] = useState<string[]>([]);
   const coverInputRef = useRef<HTMLInputElement>(null);
+
+  // Featured decks: hand-picked community decks shipped with the site (public/data/community)
+  const [featured, setFeatured] = useState<FeaturedDeckMeta[]>([]);
+  const [importingId, setImportingId] = useState<string | null>(null);
+  useEffect(() => {
+    fetch(`${import.meta.env.BASE_URL}data/community/index.json`)
+      .then((r) => (r.ok ? r.json() : { decks: [] }))
+      .then((data: { decks?: FeaturedDeckMeta[] }) => setFeatured(data.decks ?? []))
+      .catch(() => setFeatured([]));
+  }, []);
+
+  const importFeatured = async (meta: FeaturedDeckMeta) => {
+    setImportingId(meta.id);
+    try {
+      const res = await fetch(`${import.meta.env.BASE_URL}data/community/${meta.file}`);
+      if (!res.ok) throw new Error('Could not load that deck.');
+      const data = (await res.json()) as { cards: Array<{ front: string; back: string; image?: string }> };
+      const base = `${import.meta.env.BASE_URL}data/community/`;
+      const cards = data.cards.map((c) => ({
+        front: c.front,
+        back: c.back,
+        image_url: c.image ? (/^https?:/.test(c.image) ? c.image : base + c.image) : null,
+      }));
+      onImportCommunityDeck({
+        id: meta.id,
+        owner_id: 'featured',
+        owner_name: meta.author,
+        title: meta.title,
+        description: meta.description,
+        direction: meta.direction,
+        level: meta.level,
+        cover_url: meta.cover ? `${import.meta.env.BASE_URL}data/community/${meta.cover}` : null,
+        cards,
+        status: 'published',
+        report_count: 0,
+        created_at: new Date().toISOString(),
+      });
+      setStatusMsg(t(uiLang, `“${meta.title}” added to your decks.`, `“${meta.title}” destelerine eklendi.`));
+    } catch (err) {
+      setErrorMsg((err as Error).message);
+    } finally {
+      setImportingId(null);
+    }
+  };
 
   // Community decks (only when online features are set up)
   const [communityDecks, setCommunityDecks] = useState<CommunityDeck[]>([]);
@@ -119,7 +198,46 @@ export function DecksView({
     );
   }, [entries, direction, level]);
 
-  const customCards = useMemo(() => parseCustomCards(customText), [customText]);
+  const customCards = useMemo<CustomCardInput[]>(
+    () =>
+      rows
+        .filter((r) => r.front.trim() && r.back.trim())
+        .map((r) => ({ front: r.front.trim(), back: r.back.trim(), image: r.image })),
+    [rows],
+  );
+  const pastePreview = useMemo(() => parseCustomCards(pasteText), [pasteText]);
+
+  const updateRow = (key: number, patch: Partial<CardRow>) =>
+    setRows((prev) => prev.map((r) => (r.key === key ? { ...r, ...patch } : r)));
+
+  const addPastedRows = () => {
+    if (pastePreview.length === 0) return;
+    setRows((prev) => [
+      ...prev.filter((r) => r.front.trim() || r.back.trim() || r.image),
+      ...pastePreview.map((c) => ({ ...emptyRow(), front: c.front, back: c.back })),
+    ]);
+    setPasteText('');
+    setShowPaste(false);
+  };
+
+  const pickRowImage = async (key: number, file: File | undefined) => {
+    if (!file) return;
+    try {
+      // Small, so hundreds of cards still fit in the browser
+      updateRow(key, { image: await resizeImageToDataUrl(file, 360, 0.72) });
+    } catch (err) {
+      setErrorMsg((err as Error).message);
+    }
+  };
+
+  // Opened from the home "+ Add" menu
+  useEffect(() => {
+    if (!builderRequest) return;
+    setShowBuilder(true);
+    setSource('write');
+    setShowPaste(builderRequest.mode === 'paste');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [builderRequest]);
 
   const filteredDecks = useMemo(() => {
     if (filterDir === 'ALL') return decks;
@@ -188,7 +306,9 @@ export function DecksView({
     setTitle('');
     setDescription('');
     setSelectedSenseIds([]);
-    setCustomText('');
+    setRows([emptyRow(), emptyRow(), emptyRow()]);
+    setPasteText('');
+    setShowPaste(false);
     setCoverImage(null);
     setPublishAfterSave(false);
     setShowBuilder(false);
@@ -429,25 +549,129 @@ export function DecksView({
                 </div>
               </div>
             ) : (
-              <div className="mt-3">
-                <label htmlFor="deck-custom" className="block text-xs text-slate-600 dark:text-slate-400">
-                  {t(
-                    uiLang,
-                    'One card per line: front - back (you can also use | or a tab).',
-                    'Her satıra bir kart: ön - arka (| veya sekme de olur).',
-                  )}
-                </label>
-                <textarea
-                  id="deck-custom"
-                  rows={7}
-                  value={customText}
-                  onChange={(e) => setCustomText(e.target.value)}
-                  placeholder={'la cuchara - spoon\nel tenedor - fork\nel cuchillo - knife'}
-                  className="va-input mt-1.5 w-full px-3 py-2 font-mono text-sm"
-                />
-                <p className="mt-1 text-xs text-slate-500 tabular-nums">
-                  {customCards.length} {t(uiLang, 'cards', 'kart')}
-                </p>
+              <div className="mt-3 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-slate-500 tabular-nums">
+                    {customCards.length} {t(uiLang, 'cards ready', 'kart hazır')}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setShowPaste((v) => !v)}
+                    className="va-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold cursor-pointer"
+                  >
+                    <ClipboardPaste className="h-3.5 w-3.5" aria-hidden="true" />
+                    {t(uiLang, 'Paste from Quizlet / Anki', 'Quizlet / Anki’den yapıştır')}
+                  </button>
+                </div>
+
+                {showPaste && (
+                  <div className="va-inset space-y-2 p-3">
+                    <p className="text-xs text-slate-600 dark:text-slate-300">
+                      {t(
+                        uiLang,
+                        'Quizlet: open a set → ⋯ → Export → Copy text. Anki: File → Export → “Notes in plain text”. Or type one card per line as “front - back”.',
+                        'Quizlet: seti aç → ⋯ → Dışa aktar → Metni kopyala. Anki: Dosya → Dışa aktar → “Notes in plain text”. Ya da her satıra “ön - arka” yaz.',
+                      )}
+                    </p>
+                    <textarea
+                      rows={6}
+                      value={pasteText}
+                      onChange={(e) => setPasteText(e.target.value)}
+                      placeholder={'la cuchara\tspoon\nel tenedor - fork\nel cuchillo | knife'}
+                      className="va-input w-full px-3 py-2 text-sm"
+                      aria-label={t(uiLang, 'Pasted cards', 'Yapıştırılan kartlar')}
+                    />
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs text-slate-500 tabular-nums">
+                        {pastePreview.length} {t(uiLang, 'cards found', 'kart bulundu')}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={addPastedRows}
+                        disabled={pastePreview.length === 0}
+                        className="va-btn-primary px-3 py-1.5 text-xs font-semibold disabled:opacity-40 cursor-pointer"
+                      >
+                        {t(uiLang, 'Add these cards', 'Bu kartları ekle')}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                <ol className="space-y-2">
+                  {rows.map((row, i) => (
+                    <li key={row.key} className="va-inset flex items-start gap-2 p-2 sm:items-center">
+                      <span className="mt-2.5 w-5 shrink-0 text-center text-xs font-bold text-slate-400 tabular-nums sm:mt-0">
+                        {i + 1}
+                      </span>
+                      <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-2">
+                        <input
+                          data-row-front
+                          value={row.front}
+                          onChange={(e) => updateRow(row.key, { front: e.target.value })}
+                          placeholder={t(uiLang, 'Term', 'Terim')}
+                          aria-label={t(uiLang, `Card ${i + 1} term`, `Kart ${i + 1} terim`)}
+                          className="va-input w-full px-3 py-2 text-sm"
+                        />
+                        <input
+                          value={row.back}
+                          onChange={(e) => updateRow(row.key, { back: e.target.value })}
+                          onKeyDown={(e) => {
+                            // Tab/Enter on the last definition adds a new row, like Quizlet
+                            if ((e.key === 'Enter' || (e.key === 'Tab' && !e.shiftKey)) && i === rows.length - 1) {
+                              e.preventDefault();
+                              setRows((prev) => [...prev, emptyRow()]);
+                              setTimeout(() => {
+                                const inputs = document.querySelectorAll<HTMLInputElement>('[data-row-front]');
+                                inputs[inputs.length - 1]?.focus();
+                              }, 0);
+                            }
+                          }}
+                          placeholder={t(uiLang, 'Definition', 'Tanım')}
+                          aria-label={t(uiLang, `Card ${i + 1} definition`, `Kart ${i + 1} tanım`)}
+                          className="va-input w-full px-3 py-2 text-sm"
+                        />
+                      </div>
+                      <label
+                        className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-lg border-2 border-dashed border-slate-300 text-slate-400 hover:text-slate-600 dark:border-slate-600"
+                        title={t(uiLang, 'Add a picture', 'Resim ekle')}
+                      >
+                        {row.image ? (
+                          <img src={row.image} alt="" className="h-full w-full object-cover" />
+                        ) : (
+                          <ImagePlus className="h-4 w-4" aria-hidden="true" />
+                        )}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="sr-only"
+                          aria-label={t(uiLang, `Picture for card ${i + 1}`, `Kart ${i + 1} resmi`)}
+                          onChange={(e) => {
+                            void pickRowImage(row.key, e.target.files?.[0]);
+                            e.target.value = '';
+                          }}
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setRows((prev) => (prev.length > 1 ? prev.filter((r) => r.key !== row.key) : [emptyRow()]))
+                        }
+                        aria-label={t(uiLang, `Remove card ${i + 1}`, `Kart ${i + 1}’i sil`)}
+                        className="mt-2 shrink-0 text-slate-400 hover:text-rose-500 cursor-pointer sm:mt-0"
+                      >
+                        <X className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+                <button
+                  type="button"
+                  onClick={() => setRows((prev) => [...prev, emptyRow()])}
+                  className="va-btn-secondary inline-flex w-full items-center justify-center gap-1.5 px-3 py-2.5 text-sm font-semibold cursor-pointer"
+                >
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  {t(uiLang, 'Add card', 'Kart ekle')}
+                </button>
               </div>
             )}
           </div>
@@ -541,6 +765,45 @@ export function DecksView({
           curatedDecks.map((deck) => renderDeck(deck))
         )}
       </DeckSection>
+
+      {/* Featured community decks (shipped with the site) */}
+      <section>
+        <h2 className="mb-3 text-xl text-slate-900 dark:text-slate-100">
+          {t(uiLang, 'Featured decks', 'Öne çıkan desteler')}
+        </h2>
+        {featured.length === 0 ? (
+          <p className="text-sm text-slate-500">
+            {t(uiLang, 'Exam decks (TYT, AYT, SAT…) are on the way.', 'Sınav desteleri (TYT, AYT, SAT…) yolda.')}
+          </p>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2">
+            {featured
+              .filter((f) => filterDir === 'ALL' || f.direction === filterDir)
+              .map((f) => {
+                const added = decks.some((d) => d.id === `community-${f.id}`);
+                return (
+                  <article key={f.id} className="va-card flex items-center gap-3 p-4">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-semibold text-slate-500">
+                        {f.level} · {f.count} {t(uiLang, 'cards', 'kart')} · {f.author}
+                      </p>
+                      <h3 className="truncate text-base font-bold text-slate-900 dark:text-slate-100">{f.title}</h3>
+                      <p className="line-clamp-2 text-sm text-slate-600 dark:text-slate-400">{f.description}</p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={added || importingId === f.id}
+                      onClick={() => void importFeatured(f)}
+                      className="va-btn-primary shrink-0 px-3 py-2 text-xs font-semibold disabled:opacity-50 cursor-pointer"
+                    >
+                      {added ? t(uiLang, 'Added', 'Eklendi') : t(uiLang, 'Add', 'Ekle')}
+                    </button>
+                  </article>
+                );
+              })}
+          </div>
+        )}
+      </section>
 
       {/* Community decks */}
       <section>
@@ -676,6 +939,24 @@ export function DecksView({
                 <Copy className="h-3.5 w-3.5" aria-hidden="true" />
               )}
               {copiedId === deck.id ? t(uiLang, 'Copied', 'Kopyalandı') : t(uiLang, 'Share', 'Paylaş')}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onPlayGame(deck, 'match')}
+              className="va-btn-secondary inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold whitespace-nowrap cursor-pointer"
+            >
+              <Gamepad2 className="h-3.5 w-3.5" aria-hidden="true" />
+              {t(uiLang, 'Match', 'Eşleştir')}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onPlayGame(deck, 'meteor')}
+              className="va-btn-secondary inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold whitespace-nowrap cursor-pointer"
+            >
+              <Rocket className="h-3.5 w-3.5" aria-hidden="true" />
+              {t(uiLang, 'Meteor', 'Meteor')}
             </button>
 
             <button

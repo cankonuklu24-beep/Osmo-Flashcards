@@ -1,0 +1,14 @@
+{
+  "decks": [
+    {
+      "id": "featured-sat-starter",
+      "file": "sat-starter.json",
+      "title": "SAT words: starter 20",
+      "description": "Common SAT vocabulary with short plain-English definitions.",
+      "direction": "en-en",
+      "level": "SAT",
+      "author": "Osmo",
+      "count": 20
+    }
+  ]
+}

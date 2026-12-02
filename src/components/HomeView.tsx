@@ -11,6 +11,7 @@ import {
   Flame,
   Pencil,
   Play,
+  Plus,
   Target,
 } from 'lucide-react';
 import type {
@@ -39,6 +40,46 @@ export interface CourseDef {
   art: (shape: string) => ReactNode;
 }
 
+/**
+ * Card background: a loose scatter of the language's own letters (¿ ñ for Spanish,
+ * kana for Japanese …) instead of abstract shapes. Positions are fixed so it never jumps.
+ */
+const LETTER_SLOTS = [
+  { x: 250, y: 92, size: 86, rotate: -10 },
+  { x: 345, y: 70, size: 58, rotate: 12 },
+  { x: 300, y: 190, size: 74, rotate: 8 },
+  { x: 380, y: 160, size: 46, rotate: -14 },
+  { x: 190, y: 228, size: 44, rotate: 16 },
+  { x: 205, y: 40, size: 40, rotate: 6 },
+  { x: 378, y: 245, size: 50, rotate: -6 },
+];
+
+function letterArt(chars: string[]) {
+  return function LetterArt(shape: string) {
+    return (
+      <svg viewBox="0 0 400 260" className="absolute inset-0 h-full w-full" aria-hidden="true">
+        {chars.slice(0, LETTER_SLOTS.length).map((ch, i) => {
+          const slot = LETTER_SLOTS[i];
+          return (
+            <text
+              key={i}
+              x={slot.x}
+              y={slot.y}
+              fontSize={slot.size}
+              fontWeight={900}
+              textAnchor="middle"
+              transform={`rotate(${slot.rotate} ${slot.x} ${slot.y})`}
+              style={{ fill: shape, fontFamily: COURSE_GLYPH_FONT }}
+            >
+              {ch}
+            </text>
+          );
+        })}
+      </svg>
+    );
+  };
+}
+
 /** Big chunky glyphs; CJK falls back to the system's Japanese/Korean fonts. */
 export const COURSE_GLYPH_FONT =
   "'Nunito', 'Hiragino Sans', 'Noto Sans JP', 'Noto Sans KR', 'Apple SD Gothic Neo', system-ui, sans-serif";
@@ -54,13 +95,7 @@ export const COURSES: CourseDef[] = [
     ink: '#7A3A12',
     shape: '#F5AE45',
     direction: 'es-en',
-    art: (shape) => (
-      <svg viewBox="0 0 400 260" className="absolute inset-0 h-full w-full" aria-hidden="true">
-        {[0, 1, 2, 3].map((i) => (
-          <circle key={i} cx={130 + i * 46} cy={120} r={84} fill="none" strokeWidth={10} style={{ stroke: shape }} />
-        ))}
-      </svg>
-    ),
+    art: letterArt(['¿', 'á', '¡', 'é', 'ü', 'ó', 'll']),
   },
   {
     id: 'ja',
@@ -71,12 +106,7 @@ export const COURSES: CourseDef[] = [
     ink: '#7A1626',
     shape: '#F57F8A',
     direction: 'ja-en',
-    art: (shape) => (
-      <svg viewBox="0 0 400 260" className="absolute inset-0 h-full w-full" aria-hidden="true">
-        <circle cx={280} cy={88} r={80} style={{ fill: shape }} />
-        <polygon points="60,230 175,80 290,230" style={{ fill: shape }} />
-      </svg>
-    ),
+    art: letterArt(['あ', '語', 'カ', '本', 'ん', '字', 'ツ']),
   },
   {
     id: 'fr',
@@ -87,13 +117,7 @@ export const COURSES: CourseDef[] = [
     ink: '#0E3A73',
     shape: '#6DAEF5',
     direction: 'fr-en',
-    art: (shape) => (
-      <svg viewBox="0 0 400 260" className="absolute inset-0 h-full w-full" aria-hidden="true">
-        {[0, 1, 2].map((i) => (
-          <rect key={i} x={210 + i * 52} y={30} width={34} height={200} rx={17} style={{ fill: shape }} />
-        ))}
-      </svg>
-    ),
+    art: letterArt(['ç', 'è', 'œ', 'à', 'ê', 'ô', 'ï']),
   },
   {
     id: 'en',
@@ -104,11 +128,7 @@ export const COURSES: CourseDef[] = [
     ink: '#24520E',
     shape: '#8CD25E',
     direction: 'en-tr',
-    art: (shape) => (
-      <svg viewBox="0 0 400 260" className="absolute inset-0 h-full w-full" aria-hidden="true">
-        <rect x={220} y={40} width={150} height={150} rx={40} style={{ fill: shape }} transform="rotate(12 295 115)" />
-      </svg>
-    ),
+    art: letterArt(['W', 'th', 'Q', '&', 'k', 'y', 'sh']),
   },
 ];
 
@@ -177,6 +197,7 @@ interface HomeViewProps {
   onOpenDecks: () => void;
   onOpenSocial: () => void;
   onOpenProgress: () => void;
+  onOpenAdd: () => void;
 }
 
 export function HomeView({
@@ -192,6 +213,7 @@ export function HomeView({
   onBrowseCourse,
   onContinue,
   onOpenProgress,
+  onOpenAdd,
 }: HomeViewProps) {
   const [layout, setLayout] = useState<HomeLayout>(() => loadLayout());
   const [editing, setEditing] = useState(false);
@@ -373,17 +395,38 @@ export function HomeView({
 
         <div className="flex items-end justify-between gap-3">
           <h1 className="text-lg text-slate-900 sm:text-2xl dark:text-slate-100">{t(uiLang, 'Your courses', 'Kursların')}</h1>
-          <button
-            type="button"
-            onClick={() => setEditing((v) => !v)}
-            aria-pressed={editing}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs cursor-pointer va-radius-sm ${
-              editing ? 'va-btn-primary' : 'va-btn-secondary'
-            }`}
-          >
-            <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-            {editing ? t(uiLang, 'Done', 'Bitti') : t(uiLang, 'Edit', 'Düzenle')}
-          </button>
+          <div className="flex items-center gap-2">
+            {editing ? (
+              <button
+                type="button"
+                onClick={() => setEditing(false)}
+                className="va-btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs cursor-pointer va-radius-sm"
+              >
+                <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                {t(uiLang, 'Done', 'Bitti')}
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setEditing(true)}
+                  aria-label={t(uiLang, 'Reorder or hide courses', 'Kursları sırala veya gizle')}
+                  title={t(uiLang, 'Reorder or hide courses', 'Kursları sırala veya gizle')}
+                  className="flex h-8 w-8 items-center justify-center rounded-full text-slate-500 hover:bg-slate-200/60 dark:hover:bg-slate-800 cursor-pointer"
+                >
+                  <Pencil className="h-4 w-4" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={onOpenAdd}
+                  className="va-btn-primary inline-flex items-center gap-1 px-3.5 py-1.5 text-sm cursor-pointer va-radius-sm"
+                >
+                  <Plus className="h-4 w-4" strokeWidth={3} aria-hidden="true" />
+                  {t(uiLang, 'Add', 'Ekle')}
+                </button>
+              </>
+            )}
+          </div>
         </div>
 
         {orderedCourses.length === 0 && !editing && (

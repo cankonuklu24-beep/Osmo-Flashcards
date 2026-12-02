@@ -108,6 +108,7 @@ function buildCardBase(
     onyomiNote: e.onyomi_note,
     kunyomiNote: e.kunyomi_note,
     strokeCount: e.stroke_count ?? null,
+    imageRef: e.image_ref,
   };
 }
 
