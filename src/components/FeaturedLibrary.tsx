@@ -3,6 +3,7 @@ import { Check, Layers, Plus, Play } from 'lucide-react';
 import type { StudyDirection, UiLanguage, VocabularyDeck } from '../types/vocab';
 import { t } from '../lib/i18n';
 import type { CommunityDeck } from '../lib/cloud';
+import { iconUrl } from '../lib/pins';
 
 /** Hand-picked decks shipped with the site (public/data/community): exam words, anatomy … */
 export interface FeaturedDeckMeta {
@@ -15,6 +16,7 @@ export interface FeaturedDeckMeta {
   author: string;
   count: number;
   cover?: string;
+  icon?: string;
   category?: string;
 }
 
@@ -74,29 +76,41 @@ export function FeaturedLibrary({ uiLang, decks, onImportCommunityDeck, onStartD
   };
 
   if (featured === null) return null;
-  const list = featured.filter((f) => filterDir === 'ALL' || f.direction === filterDir);
+  // Once you add a deck it lives in your Decks, so the Library only shows what you haven't added
+  const list = featured.filter(
+    (f) => (filterDir === 'ALL' || f.direction === filterDir) && !decks.some((d) => d.id === `community-${f.id}`),
+  );
   if (list.length === 0) {
     return (
       <p className="text-sm text-slate-500">
-        {t(uiLang, 'Exam decks (TYT, AYT, SAT…) are on the way.', 'Sınav desteleri (TYT, AYT, SAT…) yolda.')}
+        {t(uiLang, 'You have added everything here. More is on the way.', 'Buradaki her şeyi ekledin. Daha fazlası yolda.')}
       </p>
     );
   }
 
+  const groups: Array<{ key: string; label: string; items: FeaturedDeckMeta[] }> = [
+    { key: 'anatomy', label: t(uiLang, 'Anatomy', 'Anatomi'), items: [] },
+    { key: 'biology', label: t(uiLang, 'Biology', 'Biyoloji'), items: [] },
+    { key: 'other', label: t(uiLang, 'More', 'Diğer'), items: [] },
+  ];
+  for (const f of list) (groups.find((g) => g.key === f.category) ?? groups[2]).items.push(f);
+  const shown = groups.filter((g) => g.items.length);
+
   return (
-    <div className="space-y-2">
+    <div className="space-y-4">
       {error && <p className="text-sm font-semibold text-rose-600">{error}</p>}
+      {shown.map((g) => (
+      <section key={g.key} className="space-y-2">
+      {shown.length > 1 && <h3 className="text-xs font-bold uppercase tracking-wide text-slate-500">{g.label}</h3>}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {list.map((f) => {
+        {g.items.map((f) => {
           const added = decks.find((d) => d.id === `community-${f.id}`);
           return (
-            <article key={f.id} className="va-card flex flex-col overflow-hidden p-0">
-              {f.cover && (
-                <div className="flex h-36 items-center justify-center overflow-hidden">
-                  <img src={BASE + f.cover} alt="" loading="lazy" className="h-full w-full object-cover object-top" />
-                </div>
-              )}
-              <div className="flex flex-1 items-center gap-3 p-4">
+            <article key={f.id} className="va-card flex flex-row items-center overflow-hidden p-0 sm:flex-col sm:items-stretch">
+              <div className="flex shrink-0 items-center justify-center pl-4 sm:h-28 sm:pl-0">
+                <img src={iconUrl(f.icon ?? '1f4da')} alt="" loading="lazy" className="h-10 w-10 sm:h-16 sm:w-16" />
+              </div>
+              <div className="flex min-w-0 flex-1 items-center gap-3 p-3 sm:p-4">
                 <div className="min-w-0 flex-1">
                   <h3 className="truncate text-base font-bold text-slate-900 dark:text-slate-100" title={f.description}>
                     {f.title}
@@ -140,6 +154,8 @@ export function FeaturedLibrary({ uiLang, decks, onImportCommunityDeck, onStartD
           );
         })}
       </div>
+      </section>
+      ))}
     </div>
   );
 }

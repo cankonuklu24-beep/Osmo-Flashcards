@@ -11,10 +11,12 @@ import {
   EyeOff,
   Flame,
   GripVertical,
+  Layers,
   Pencil,
   Play,
   Plus,
   Target,
+  X,
 } from 'lucide-react';
 import type {
   DailyStat,
@@ -23,12 +25,14 @@ import type {
   StudyDirection,
   UiLanguage,
   UserProfile,
+  VocabularyDeck,
 } from '../types/vocab';
 import { t } from '../lib/i18n';
 import { getStreakRequirement } from '../lib/xp';
 import { dateKey } from '../services/vocabStore';
 import { usePrefs } from '../lib/prefs';
 import { COURSE_POSTERS } from './CoursePosters';
+import { COURSE_ICON, deckIconUrl, iconUrl, pin, pinKey, unpin, usePins } from '../lib/pins';
 
 export type CourseId = 'es' | 'ja' | 'kanji' | 'radicals' | 'fr' | 'en';
 
@@ -205,7 +209,7 @@ function saveLayout(layout: HomeLayout) {
   }
 }
 
-function courseMatchesEntry(id: CourseId, e: RawVocabEntry): boolean {
+export function courseMatchesEntry(id: CourseId, e: RawVocabEntry): boolean {
   if (id === 'en') {
     return (e.language === 'en' && e.target_language === 'tr') || (e.language === 'tr' && e.target_language === 'en');
   }
@@ -237,6 +241,9 @@ interface HomeViewProps {
   onOpenSocial: () => void;
   onOpenProgress: () => void;
   onOpenAdd: () => void;
+  /** Your decks (made by you or added from Community) that can be pinned to Home */
+  decks: VocabularyDeck[];
+  onStartDeck: (deck: VocabularyDeck) => void;
 }
 
 export function HomeView({
@@ -254,7 +261,11 @@ export function HomeView({
   onOpenProgress,
   onOpenAdd,
   onOpenSocial,
+  decks,
+  onStartDeck,
 }: HomeViewProps) {
+  const pins = usePins();
+  const [picking, setPicking] = useState(false);
   const [layout, setLayout] = useState<HomeLayout>(() => loadLayout());
   const [editing, setEditing] = useState(false);
   const { courseArt } = usePrefs();
@@ -383,13 +394,7 @@ export function HomeView({
   const hero = (
     <section className="va-card p-4 sm:p-6">
       <div className="flex items-center gap-4">
-        <span
-          className="osmo-course flex h-14 w-14 shrink-0 items-center justify-center text-2xl sm:h-20 sm:w-20 sm:text-4xl"
-          style={{ ...courseVars(current.bg, current.ink, current.shape), fontFamily: COURSE_GLYPH_FONT, fontWeight: 900 }}
-          aria-hidden="true"
-        >
-          {current.glyph}
-        </span>
+        <img src={iconUrl(COURSE_ICON[current.id])} alt="" className="h-14 w-14 shrink-0 sm:h-20 sm:w-20" />
         <div className="min-w-0 flex-1">
           <p className="flex items-center gap-2 truncate text-xl font-black text-slate-900 sm:text-3xl dark:text-slate-100">
             {current.title[uiLang]}
@@ -427,197 +432,182 @@ export function HomeView({
     </section>
   );
 
+  // Home is only what you pinned: filled tiles start that course or deck, empty tiles add one
+  const pinnedItems = pins
+    .map((key) => {
+      const [kind, ...rest] = key.split(':');
+      const id = rest.join(':');
+      if (kind === 'course') {
+        const course = COURSES.find((c) => c.id === id);
+        return course ? { key, kind: 'course' as const, course } : null;
+      }
+      const deck = decks.find((d) => d.id === id);
+      return deck ? { key, kind: 'deck' as const, deck } : null;
+    })
+    .filter((x): x is NonNullable<typeof x> => Boolean(x));
+  const slotCount = Math.max(6, pinnedItems.length + 1 + ((pinnedItems.length + 1) % 2));
+  const unpinnedCourses = COURSES.filter((c) => !pins.includes(pinKey('course', c.id)));
+  const unpinnedDecks = decks.filter((d) => !pins.includes(pinKey('deck', d.id)));
+
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
       <div className="min-w-0 space-y-4 sm:space-y-6">
         {hero}
         <div className="hidden sm:block lg:hidden">{sidePanel}</div>
-
-        <div className="flex items-end justify-between gap-3">
+        <div className="flex items-center justify-between gap-3">
           <h1 className="text-lg text-slate-900 sm:text-2xl dark:text-slate-100">{t(uiLang, 'Your courses', 'Kursların')}</h1>
-          <div className="flex items-center gap-2">
-            {editing ? (
-              <button
-                type="button"
-                onClick={() => setEditing(false)}
-                className="va-btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs cursor-pointer va-radius-sm"
-              >
-                <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                {t(uiLang, 'Done', 'Bitti')}
-              </button>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  onClick={() => setEditing(true)}
-                  aria-label={t(uiLang, 'Reorder or hide courses', 'Kursları sırala veya gizle')}
-                  title={t(uiLang, 'Reorder or hide courses', 'Kursları sırala veya gizle')}
-                  className="flex h-8 w-8 items-center justify-center rounded-full text-slate-500 hover:bg-slate-200/60 dark:hover:bg-slate-800 cursor-pointer"
-                >
-                  <Pencil className="h-4 w-4" aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  onClick={onOpenAdd}
-                  className="va-btn-secondary inline-flex items-center gap-1 px-3.5 py-1.5 text-sm cursor-pointer va-radius-sm"
-                >
-                  <Plus className="h-4 w-4" strokeWidth={3} aria-hidden="true" />
-                  {t(uiLang, 'Add', 'Ekle')}
-                </button>
-              </>
-            )}
-          </div>
+          <button
+            type="button"
+            onClick={onOpenAdd}
+            className="va-btn-secondary inline-flex items-center gap-1 px-3.5 py-1.5 text-sm cursor-pointer va-radius-sm"
+          >
+            <Plus className="h-4 w-4" strokeWidth={3} aria-hidden="true" />
+            {t(uiLang, 'Add', 'Ekle')}
+          </button>
         </div>
-
-        {orderedCourses.length === 0 && !editing && (
-          <div className="va-card p-6 text-center text-sm font-bold text-slate-500">
-            {t(uiLang, 'All courses are hidden. Tap Edit to show some.', 'Tüm kurslar gizli. Göstermek için Düzenle’ye dokun.')}
-          </div>
-        )}
-
-        {/* Phone: compact rows, like Anki's deck list */}
-        {!editing && orderedCourses.length > 0 && (
-          <ul className="va-card divide-y divide-slate-200/70 overflow-hidden p-0 sm:hidden dark:divide-slate-700/70">
-            {orderedCourses.map((course) => {
-              const count = wordCounts[course.id];
-              const learned = learnedCounts[course.id];
-              const loading = loadingCourses.includes(course.id);
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+          {Array.from({ length: slotCount }, (_, i) => {
+            const item = pinnedItems[i];
+            if (!item) {
               return (
-                <li key={course.id} className="flex items-center">
-                  <button
-                    type="button"
-                    disabled={loading}
-                    onClick={() => onStartCourse(course.direction, course.deckId)}
-                    className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-left cursor-pointer"
-                  >
-                    <span
-                      className="osmo-course flex h-11 w-11 shrink-0 items-center justify-center text-xl"
-                      style={{ ...courseVars(course.bg, course.ink, course.shape), fontFamily: COURSE_GLYPH_FONT, fontWeight: 900 }}
-                      aria-hidden="true"
-                    >
-                      {course.glyph}
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block truncate font-extrabold text-slate-900 dark:text-slate-100">
-                        {course.title[uiLang]}
-                      </span>
-                      <span className="block truncate text-xs font-semibold text-slate-500">
-                        {loading
-                          ? t(uiLang, 'Loading words…', 'Kelimeler yükleniyor…')
-                          : count > 0
-                            ? `${count.toLocaleString(uiLang === 'tr' ? 'tr-TR' : 'en-US')} ${course.unit ? course.unit[uiLang] : t(uiLang, 'words', 'kelime')}`
-                            : course.tagline[uiLang]}
-                      </span>
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onBrowseCourse(course.id)}
-                    aria-label={t(uiLang, `${course.title.en} levels & decks`, `${course.title.tr} seviyeler ve desteler`)}
-                    className="flex h-full items-center px-3 py-4 text-slate-400 cursor-pointer"
-                  >
-                    <ChevronRight className="h-5 w-5" strokeWidth={2.5} aria-hidden="true" />
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-
-        <div className={`${editing ? 'grid' : 'hidden sm:grid'} gap-4 sm:grid-cols-2`}>
-          {orderedCourses.map((course, idx) => {
-            const hidden = layout.hidden.includes(course.id);
-            const loading = loadingCourses.includes(course.id);
-            const count = wordCounts[course.id];
-            const learned = learnedCounts[course.id];
-            const poster = courseArt === 'posters' ? COURSE_POSTERS[course.id]() : null;
-            const subtitle =
-              count > 0
-                ? `${count.toLocaleString(uiLang === 'tr' ? 'tr-TR' : 'en-US')} ${course.unit ? course.unit[uiLang] : t(uiLang, 'words', 'kelime')}`
-                : course.tagline[uiLang];
-
-            return (
-              <CourseTile
-                key={course.id}
-                id={course.id}
-                index={idx}
-                editing={editing}
-                hidden={hidden}
-                style={courseVars(course.bg, course.ink, course.shape)}
-                onDragOver={dragOver}
-                onDragEnd={dragEnd}
-                hideLabel={hidden ? t(uiLang, 'Show', 'Göster') : t(uiLang, 'Hide', 'Gizle')}
-                dragLabel={t(uiLang, `Drag to move ${course.title.en}`, `${course.title.tr} taşımak için sürükle`)}
-                onToggleHidden={() => toggleHidden(course.id)}
-                browseLabel={t(uiLang, 'Levels & decks', 'Seviyeler ve desteler')}
-                onBrowse={() => onBrowseCourse(course.id)}
-              >
                 <button
-                    type="button"
-                    disabled={editing || loading}
-                    onClick={() => onStartCourse(course.direction, course.deckId)}
-                    className="relative block aspect-[16/10] w-full text-left cursor-pointer disabled:cursor-default"
-                    style={{ containerType: 'inline-size' }}
-                    aria-label={t(uiLang, `Study ${course.title.en}`, `${course.title.tr} çalış`)}
-                  >
-                    {poster ? poster.art : courseArt === 'letters' ? course.art('var(--c-shape-eff)') : null}
-                    <span
-                      className={`absolute left-[7%] top-[5%] select-none leading-none ${poster ? 'hidden' : ''}`}
-                      style={{
-                        fontFamily: COURSE_GLYPH_FONT,
-                        fontWeight: 900,
-                        // sized to the card itself so the glyph never runs into the course name
-                        fontSize: course.glyph.length > 1 ? '21cqw' : '27cqw',
-                      }}
-                      aria-hidden="true"
-                    >
-                      {course.glyph}
-                    </span>
-                    <span
-                      className="absolute bottom-[7%] left-[6%] right-[5%] flex items-end justify-between gap-3"
-                      style={poster ? { color: poster.textColor } : undefined}
-                    >
-                      <span>
-                        <span className="block text-2xl font-black">{course.title[uiLang]}</span>
-                        <span className="block text-sm font-bold opacity-80">
-                          {loading ? t(uiLang, 'Loading words…', 'Kelimeler yükleniyor…') : subtitle}
-                        </span>
-                      </span>
-                      {learned > 0 && !editing && (
-                        <span className="rounded-full bg-white/60 px-2.5 py-1 text-xs font-extrabold tabular-nums dark:bg-black/30">
-                          {learned.toLocaleString()} {t(uiLang, 'seen', 'görüldü')}
-                        </span>
-                      )}
-                    </span>
-                  </button>
-              </CourseTile>
+                  key={`empty-${i}`}
+                  type="button"
+                  onClick={() => setPicking(true)}
+                  aria-label={t(uiLang, 'Add to Home', 'Ana sayfaya ekle')}
+                  className="osmo-slot flex aspect-square items-center justify-center rounded-3xl border-2 border-dashed border-slate-300/80 text-slate-400 transition-colors hover:border-[var(--va-accent)] hover:text-[var(--va-accent)] cursor-pointer dark:border-slate-600"
+                >
+                  <Plus className="h-10 w-10" strokeWidth={2.5} aria-hidden="true" />
+                </button>
+              );
+            }
+            const title = item.kind === 'course' ? item.course.title[uiLang] : item.deck.title;
+            const icon = item.kind === 'course' ? iconUrl(COURSE_ICON[item.course.id]) : deckIconUrl(item.deck.id);
+            const sub =
+              item.kind === 'course'
+                ? `${(wordCounts[item.course.id] ?? 0).toLocaleString(uiLang === 'tr' ? 'tr-TR' : 'en-US')}`
+                : `${item.deck.sense_ids.length}`;
+            const loading = item.kind === 'course' && loadingCourses.includes(item.course.id);
+            return (
+              <div key={item.key} className="group relative">
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={() =>
+                    item.kind === 'course' ? onStartCourse(item.course.direction, item.course.deckId) : onStartDeck(item.deck)
+                  }
+                  className="va-card flex aspect-square w-full flex-col items-center justify-center gap-2 p-3 text-center transition-transform hover:-translate-y-1 active:scale-95 cursor-pointer"
+                >
+                  <img src={icon} alt="" className="h-14 w-14 sm:h-16 sm:w-16" draggable={false} />
+                  <span className="line-clamp-2 text-base font-extrabold text-slate-900 sm:text-lg dark:text-slate-100">{title}</span>
+                  <span className="inline-flex items-center gap-1 text-xs font-bold text-slate-500">
+                    <Layers className="h-3.5 w-3.5" aria-hidden="true" />
+                    {loading ? '…' : sub}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => unpin(item.key)}
+                  aria-label={t(uiLang, `Remove ${title} from Home`, `${title} ana sayfadan kaldır`)}
+                  title={t(uiLang, 'Remove from Home', 'Ana sayfadan kaldır')}
+                  className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-slate-900/10 text-slate-500 opacity-70 transition-opacity hover:bg-rose-500 hover:text-white group-hover:opacity-100 cursor-pointer dark:bg-white/10"
+                >
+                  <X className="h-4 w-4" strokeWidth={3} aria-hidden="true" />
+                </button>
+              </div>
             );
           })}
         </div>
 
-        {!editing && (
-          <button
-            type="button"
-            onClick={onOpenSocial}
-            className="va-card flex w-full items-center gap-3 p-4 text-left cursor-pointer"
-          >
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-violet-200 text-violet-900">
-              <Bone className="h-6 w-6" strokeWidth={2.4} aria-hidden="true" />
+        <button
+          type="button"
+          onClick={onOpenSocial}
+          className="va-card flex w-full items-center gap-3 p-4 text-left cursor-pointer"
+        >
+          <img src={iconUrl('1f4da')} alt="" className="h-11 w-11 shrink-0" />
+          <span className="min-w-0 flex-1">
+            <span className="block font-extrabold text-slate-900 dark:text-slate-100">{t(uiLang, 'Library', 'Kütüphane')}</span>
+            <span className="mt-0.5 flex items-center gap-2" aria-hidden="true">
+              <img src={iconUrl('1f9b4')} alt="" className="h-4 w-4" />
+              <img src={iconUrl('1f4aa')} alt="" className="h-4 w-4" />
+              <img src={iconUrl('1f52c')} alt="" className="h-4 w-4" />
+              <img src={iconUrl('1f393')} alt="" className="h-4 w-4" />
             </span>
-            <span className="min-w-0 flex-1">
-              <span className="block font-extrabold text-slate-900 dark:text-slate-100">
-                {t(uiLang, 'Library', 'Kütüphane')}
-              </span>
-              <span className="mt-0.5 flex items-center gap-2 text-slate-400" aria-hidden="true">
-                <BicepsFlexed className="h-4 w-4" />
-                <GraduationCap className="h-4 w-4" />
-                <BookOpen className="h-4 w-4" />
-              </span>
-            </span>
-            <ChevronRight className="h-5 w-5 text-slate-400" aria-hidden="true" />
-          </button>
-        )}
+          </span>
+          <ChevronRight className="h-5 w-5 text-slate-400" aria-hidden="true" />
+        </button>
       </div>
+
+      {picking && (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 p-3 backdrop-blur-sm sm:items-center"
+          onClick={() => setPicking(false)}
+          role="presentation"
+        >
+          <div
+            role="dialog"
+            aria-label={t(uiLang, 'Add to Home', 'Ana sayfaya ekle')}
+            className="va-modal osmo-card-in max-h-[80dvh] w-full max-w-md overflow-y-auto p-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-3 flex items-center justify-between">
+              <Plus className="h-6 w-6 va-accent-text" strokeWidth={3} aria-hidden="true" />
+              <button
+                type="button"
+                onClick={() => setPicking(false)}
+                aria-label={t(uiLang, 'Close', 'Kapat')}
+                className="flex h-9 w-9 items-center justify-center rounded-full text-slate-500 hover:bg-slate-200/60 cursor-pointer dark:hover:bg-slate-800"
+              >
+                <X className="h-5 w-5" aria-hidden="true" />
+              </button>
+            </div>
+            <ul className="grid grid-cols-3 gap-2">
+              {[
+                ...unpinnedCourses.map((c) => ({ key: pinKey('course', c.id), title: c.title[uiLang], icon: iconUrl(COURSE_ICON[c.id]) })),
+                ...unpinnedDecks.map((d) => ({ key: pinKey('deck', d.id), title: d.title, icon: deckIconUrl(d.id) })),
+              ].map((opt) => (
+                <li key={opt.key}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      pin(opt.key);
+                      setPicking(false);
+                    }}
+                    className="va-subcard flex w-full flex-col items-center gap-1.5 p-3 text-center transition-transform active:scale-95 cursor-pointer"
+                  >
+                    <img src={opt.icon} alt="" className="h-10 w-10" />
+                    <span className="line-clamp-2 text-xs font-extrabold text-slate-900 dark:text-slate-100">{opt.title}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setPicking(false);
+                  onOpenSocial();
+                }}
+                className="va-btn-secondary inline-flex items-center justify-center gap-2 px-3 py-2.5 text-sm font-bold cursor-pointer"
+              >
+                <BookOpen className="h-4 w-4" aria-hidden="true" />
+                {t(uiLang, 'Library', 'Kütüphane')}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setPicking(false);
+                  onOpenAdd();
+                }}
+                className="va-btn-secondary inline-flex items-center justify-center gap-2 px-3 py-2.5 text-sm font-bold cursor-pointer"
+              >
+                <Pencil className="h-4 w-4" aria-hidden="true" />
+                {t(uiLang, 'Make a deck', 'Deste yap')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <aside className="hidden lg:block">
         <div className="sticky top-8">{sidePanel}</div>

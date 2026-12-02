@@ -678,11 +678,24 @@ export function StudyArena({
             {/* Prompt Word + Hold-to-Reveal Trigger */}
             <div className="my-3 flex flex-col items-center text-center sm:my-8">
               {cardImage && (
-                <img
-                  src={cardImage}
-                  alt=""
-                  className="mb-3 max-h-40 w-auto max-w-full rounded-xl object-contain sm:max-h-56"
-                />
+                <figure className="mb-3 flex flex-col items-center">
+                  <img
+                    src={cardImage}
+                    alt=""
+                    onError={(e) => {
+                      e.currentTarget.style.display = 'none';
+                    }}
+                    className="max-h-52 w-auto max-w-full rounded-xl bg-white object-contain sm:max-h-72"
+                  />
+                  {cardImage.includes('/servier/') && (
+                    <figcaption className="mt-1 text-[10px] opacity-60">
+                      <a href="https://smart.servier.com" target="_blank" rel="noreferrer" className="underline-offset-2 hover:underline">
+                        Servier Medical Art
+                      </a>{' '}
+                      · CC BY 4.0
+                    </figcaption>
+                  )}
+                </figure>
               )}
               <button
                 type="button"

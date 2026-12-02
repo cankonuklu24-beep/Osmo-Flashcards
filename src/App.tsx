@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { Flame, Heart, House, Layers, Moon, Plus, Settings, Sun, Trophy, Users } from 'lucide-react';
+import { Flame, Gamepad2, Heart, House, Layers, Moon, Plus, Settings, Sun, Trophy, Users } from 'lucide-react';
 import type {
   CefrLevel,
   ChallengeDef,
@@ -42,6 +42,7 @@ import { COURSES, COURSE_GLYPH_FONT, courseIdForDirection, HomeView, type Course
 import { ThemeBackdrop } from './components/ThemeBackdrop';
 import { OsmoWordmark } from './components/OsmoLogo';
 import { Splash } from './components/Splash';
+import { pin, pinKey } from './lib/pins';
 import { DonateModal } from './components/DonateModal';
 import type { GameKind } from './components/GamesView';
 import { AddMenu } from './components/AddMenu';
@@ -87,14 +88,16 @@ const SocialView = lazy(() => import('./components/SocialView').then((m) => ({ d
 const ProgressView = lazy(() => import('./components/ProgressView').then((m) => ({ default: m.ProgressView })));
 const AdminView = lazy(() => import('./components/AdminView').then((m) => ({ default: m.AdminView })));
 const SettingsView = lazy(() => import('./components/SettingsView').then((m) => ({ default: m.SettingsView })));
+const GamesHub = lazy(() => import('./components/GamesHub').then((m) => ({ default: m.GamesHub })));
 const GamesView = lazy(() => import('./components/GamesView').then((m) => ({ default: m.GamesView })));
 
-type AppTab = 'home' | 'study' | 'languages' | 'decks' | 'social' | 'progress' | 'settings' | 'admin';
+type AppTab = 'home' | 'study' | 'languages' | 'decks' | 'games' | 'social' | 'progress' | 'settings' | 'admin';
 
 const VALID_TABS = new Set<AppTab>([
   'home',
   'study',
   'languages',
+  'games',
   'decks',
   'social',
   'progress',
@@ -662,6 +665,48 @@ export default function App() {
     setWorkspace((prev) => ({ ...prev, entries: [...prev.entries, ...entries], decks: [deck, ...prev.decks] }));
   };
 
+  // Library decks added before they had pictures pick them up once per visit
+  const pictureSyncDone = useRef(false);
+  useEffect(() => {
+    if (pictureSyncDone.current) return;
+    const ids = workspace.decks.filter((d) => d.id.startsWith('community-featured-')).map((d) => d.id);
+    if (!ids.length) return;
+    pictureSyncDone.current = true;
+    const base = `${import.meta.env.BASE_URL}data/community/`;
+    void (async () => {
+      try {
+        const index = (await (await fetch(`${base}index.json`)).json()) as { decks: Array<{ id: string; file: string }> };
+        const pics = new Map<string, Map<string, string>>();
+        for (const localId of ids) {
+          const meta = index.decks.find((m) => `community-${m.id}` === localId);
+          if (!meta) continue;
+          const data = (await (await fetch(base + meta.file)).json()) as { cards: Array<{ front: string; image?: string }> };
+          pics.set(
+            localId,
+            new Map(
+              data.cards
+                .filter((c) => c.image)
+                .map((c) => [c.front, /^https?:/.test(c.image!) ? c.image! : base + c.image!] as [string, string]),
+            ),
+          );
+        }
+        setWorkspace((prev) => {
+          let changed = false;
+          const entries = prev.entries.map((e) => {
+            const localId = ids.find((id) => e.id?.startsWith(`${id}-card-`));
+            const url = localId ? pics.get(localId)?.get(e.canonical_word) : undefined;
+            if (!url || e.image_ref === url) return e;
+            changed = true;
+            return { ...e, image_ref: url };
+          });
+          return changed ? { ...prev, entries } : prev;
+        });
+      } catch {
+        /* offline: try again next visit */
+      }
+    })();
+  }, [workspace.decks]);
+
   const handleChallengeFriend = async (deck: VocabularyDeck, friendId: string) => {
     const friend = workspace.profiles[friendId];
     const chId = `ch-${Date.now()}`;
@@ -722,6 +767,7 @@ export default function App() {
   const navItems: Array<{ id: AppTab; label: string; icon: typeof House; color: string }> = [
     { id: 'home', label: t(uiLang, 'Learn', 'Öğren'), icon: House, color: '#F2552C' },
     { id: 'decks', label: t(uiLang, 'Decks', 'Desteler'), icon: Layers, color: '#2F9BFF' },
+    { id: 'games', label: t(uiLang, 'Games', 'Oyunlar'), icon: Gamepad2, color: '#22C55E' },
     { id: 'social', label: t(uiLang, 'Community', 'Topluluk'), icon: Users, color: '#8E5CF7' },
     { id: 'progress', label: t(uiLang, 'Progress', 'İlerleme'), icon: Trophy, color: '#F5A400' },
     { id: 'settings', label: t(uiLang, 'Settings', 'Ayarlar'), icon: Settings, color: '#80848E' },
@@ -945,6 +991,13 @@ export default function App() {
             onOpenSocial={() => navigateTab('social')}
             onOpenProgress={() => navigateTab('progress')}
             onOpenAdd={() => setAddOpen(true)}
+            decks={activeDecks.filter((d) => !d.is_official)}
+            onStartDeck={(deck) => {
+              setActiveDeck(deck);
+              setActiveChallengeId(null);
+              navigateTab('study');
+              setSessionSeed((s) => s + 1);
+            }}
           />
         ) : activeTab === 'study' ? (
           <StudyArena
@@ -1056,18 +1109,32 @@ export default function App() {
               activeProfile.role === 'owner' ? () => navigateTab('admin') : undefined
             }
           />
-        ) : activeTab === 'decks' && game ? (
+        ) : (activeTab === 'decks' || activeTab === 'games') && game ? (
           <GamesView
             key={`${game.deck.id}-${game.kind}`}
             uiLang={uiLang}
             deck={game.deck}
             kind={game.kind}
-            cards={buildStudyCardsForDirection(
-              mergedEntries.filter((e) => e.id && game.deck.sense_ids.includes(e.id)),
-              game.deck.direction,
-            )}
+            cards={(() => {
+              const ids = new Set(game.deck.sense_ids);
+              return buildStudyCardsForDirection(
+                mergedEntries.filter((e) => e.id && ids.has(e.id)),
+                game.deck.direction,
+              );
+            })()}
             onSwitch={(kind) => setGame({ deck: game.deck, kind })}
             onExit={() => setGame(null)}
+          />
+        ) : activeTab === 'games' ? (
+          <GamesHub
+            uiLang={uiLang}
+            entries={mergedEntries}
+            decks={activeDecks}
+            srsMap={activeSrsMap}
+            onPlay={(deck, kind) => {
+              setGame({ deck, kind });
+              window.scrollTo({ top: 0 });
+            }}
           />
         ) : activeTab === 'decks' ? (
           <DecksView
@@ -1093,6 +1160,7 @@ export default function App() {
             }}
             onCreateDeck={handleCreateDeck}
             onChallengeFriend={handleChallengeFriend}
+            onStartCourse={startCourse}
           />
         ) : activeTab === 'social' ? (
           <SocialView
@@ -1106,6 +1174,8 @@ export default function App() {
               navigateTab('study');
               setSessionSeed((s) => s + 1);
             }}
+            signedIn={Boolean(session)}
+            onRequestSignIn={() => setAuthModalOpen(true)}
             friendships={activeFriendships}
             deckChallenges={activeDeckChallenges}
             leaderboardPeriod={leaderboardPeriod}
@@ -1370,6 +1440,7 @@ export default function App() {
           }}
           onFinish={({ direction, level, dailyGoal }) => {
             setShowOnboarding(false);
+            pin(pinKey('course', courseIdForDirection(direction)));
             void handleChangeDirection(direction);
             void handleChangeDailyGoal(dailyGoal);
             setLevelFilter(level);

@@ -10,6 +10,7 @@ import type {
 } from '../types/vocab';
 import type { CommunityDeck } from '../lib/cloud';
 import { FeaturedLibrary } from './FeaturedLibrary';
+import { CommunityDecks } from './CommunityDecks';
 import { LEAGUE_LABELS, t } from '../lib/i18n';
 import { LeagueEmblem } from './LeagueEmblem';
 
@@ -31,6 +32,8 @@ interface SocialViewProps {
   decks: VocabularyDeck[];
   onImportCommunityDeck: (deck: CommunityDeck) => void;
   onStartDeck: (deck: VocabularyDeck) => void;
+  signedIn: boolean;
+  onRequestSignIn: () => void;
 }
 
 export function SocialView({
@@ -50,6 +53,8 @@ export function SocialView({
   decks,
   onImportCommunityDeck,
   onStartDeck,
+  signedIn,
+  onRequestSignIn,
   onPlayDeckChallenge,
 }: SocialViewProps) {
   const [friendUsername, setFriendUsername] = useState('');
@@ -117,6 +122,16 @@ export function SocialView({
       <section>
         <h1 className="mb-3 text-2xl text-slate-900 dark:text-slate-100">{t(uiLang, 'Library', 'Kütüphane')}</h1>
         <FeaturedLibrary uiLang={uiLang} decks={decks} onImportCommunityDeck={onImportCommunityDeck} onStartDeck={onStartDeck} />
+      </section>
+
+      <section>
+        <CommunityDecks
+          uiLang={uiLang}
+          decks={decks}
+          signedIn={signedIn}
+          onImportCommunityDeck={onImportCommunityDeck}
+          onRequestSignIn={onRequestSignIn}
+        />
       </section>
 
       {/* Friends, leaderboard and challenges: folded away until you have friends here */}
