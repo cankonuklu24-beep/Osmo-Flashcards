@@ -88,11 +88,22 @@ export function FeaturedLibrary({ uiLang, decks, onImportCommunityDeck, onStartD
     );
   }
 
+  const groups: Array<{ key: string; label: string; items: FeaturedDeckMeta[] }> = [
+    { key: 'anatomy', label: t(uiLang, 'Anatomy', 'Anatomi'), items: [] },
+    { key: 'biology', label: t(uiLang, 'Biology', 'Biyoloji'), items: [] },
+    { key: 'other', label: t(uiLang, 'More', 'Diğer'), items: [] },
+  ];
+  for (const f of list) (groups.find((g) => g.key === f.category) ?? groups[2]).items.push(f);
+  const shown = groups.filter((g) => g.items.length);
+
   return (
-    <div className="space-y-2">
+    <div className="space-y-4">
       {error && <p className="text-sm font-semibold text-rose-600">{error}</p>}
+      {shown.map((g) => (
+      <section key={g.key} className="space-y-2">
+      {shown.length > 1 && <h3 className="text-xs font-bold uppercase tracking-wide text-slate-500">{g.label}</h3>}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {list.map((f) => {
+        {g.items.map((f) => {
           const added = decks.find((d) => d.id === `community-${f.id}`);
           return (
             <article key={f.id} className="va-card flex flex-col overflow-hidden p-0">
@@ -143,6 +154,8 @@ export function FeaturedLibrary({ uiLang, decks, onImportCommunityDeck, onStartD
           );
         })}
       </div>
+      </section>
+      ))}
     </div>
   );
 }

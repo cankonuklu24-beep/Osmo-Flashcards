@@ -75,6 +75,16 @@ const DECK_ICON: Record<string, string> = {
   'community-featured-muscular-anatomy': '1f4aa',
   'community-featured-cell-biology': '1f52c',
   'community-featured-sat-starter': '1f393',
+  'community-featured-digestive-system': '1f37d',
+  'community-featured-nervous-system': '1f9e0',
+  'community-featured-heart-vessels': '1fac0',
+  'community-featured-eye-ear': '1f441',
+  'community-featured-respiratory-system': '1fac1',
+  'community-featured-urinary-system': '1f4a7',
+  'community-featured-blood-cells': '1fa78',
+  'community-featured-tissues-skin': '1f9eb',
+  'community-featured-reproductive-system': '1f9ec',
+  'community-featured-microbes': '1f9a0',
 };
 export function iconUrl(code: string) {
   return `${ICON_BASE}${code}.svg`;

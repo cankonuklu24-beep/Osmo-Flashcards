@@ -79,11 +79,13 @@
   },
   {
    "front": "Cilia",
-   "back": "Short hair-like parts that beat to move the cell or fluid past it"
+   "back": "Short hair-like parts that beat to move the cell or fluid past it",
+   "image": "servier/cell-cilia.webp"
   },
   {
    "front": "Flagellum",
-   "back": "Long whip-like tail that moves the cell"
+   "back": "Long whip-like tail that moves the cell",
+   "image": "servier/cell-flagellum.webp"
   },
   {
    "front": "Vesicle",

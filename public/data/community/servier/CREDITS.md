@@ -4,13 +4,13 @@ The card pictures in this folder are made from **Servier Medical Art** (SMART) d
 https://smart.servier.com, licensed under Creative Commons Attribution 4.0
 (https://creativecommons.org/licenses/by/4.0/).
 
-Changes made by Osmo: drawings were cut out of the SMART PowerPoint kits
-(Bones, Intracellular components, Cell membrane), cropped, resized, labels removed,
-and red rings added to point at the part each card asks about.
+Changes made by Osmo: drawings were taken from the SMART PowerPoint kits, cropped and resized,
+their text labels and pointer lines removed, and a red ring (or a highlight that fades the rest of
+the drawing) added to show the part each card asks about. Where SMART's own labels existed, the ring
+sits where SMART's label pointed.
 
-Kits used:
-- Bones (skeleton, skull, spine, rib cage, arm, pelvis, femur, foot)
-- Intracellular components ("Example: Animal cell", cytoskeleton)
-- Cell membrane (endocytosis)
+Kits used: Bones, Muscles, Heart physiology, Arteries physiology, Nervous system, Neural cells,
+Digestive system, Respiratory system, Urinary system, Reproduction, Ophthalmology, ENT,
+Blood and immunology, Tissues, Dermatology, Intracellular components, Cell membrane, Infectiology.
 
-Script: `scripts/servier_cards.py`.
+Scripts: `scripts/servier_cards.py`, `scripts/servier_pics.py`, `scripts/servier_decks.py`.
