@@ -36,8 +36,11 @@ export function AiDeckMaker({
 
   const addFiles = (list: FileList | null) => {
     if (!list) return;
+    // Copy now: the input is cleared right after, which empties the live FileList
+    const picked = Array.from(list);
+    if (picked.length === 0) return;
     setError(null);
-    setFiles((prev) => [...prev, ...Array.from(list)].slice(0, AI_MAX_FILES));
+    setFiles((prev) => [...prev, ...picked].slice(0, AI_MAX_FILES));
   };
 
   const run = async () => {
