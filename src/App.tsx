@@ -769,51 +769,6 @@ export default function App() {
       <ThemeBackdrop />
 
       <div className="flex min-h-screen">
-        {/* Course rail — one round button per course, like servers in Discord */}
-        <aside
-          aria-label={t(uiLang, 'Courses', 'Kurslar')}
-          className="osmo-rail sticky top-0 hidden h-screen w-[76px] shrink-0 flex-col items-center gap-2 overflow-y-auto py-3 md:flex"
-        >
-          <button
-            type="button"
-            onClick={() => navigateTab('home')}
-            aria-label="Osmo"
-            title="Osmo"
-            className="osmo-rail-btn va-accent-bg cursor-pointer text-2xl"
-            aria-current={activeTab === 'home' ? 'true' : undefined}
-          >
-            o
-          </button>
-          <span className="my-1 h-0.5 w-8 rounded-full bg-slate-300 dark:bg-slate-700" aria-hidden="true" />
-          {COURSES.map((course) => (
-            <button
-              key={course.id}
-              type="button"
-              onClick={() => startCourse(course.direction, course.deckId)}
-              title={t(uiLang, `Study ${course.title.en}`, `${course.title.tr} çalış`)}
-              aria-label={t(uiLang, `Study ${course.title.en}`, `${course.title.tr} çalış`)}
-              aria-current={activeTab === 'study' && activeCourseId === course.id ? 'true' : undefined}
-              className="osmo-rail-btn cursor-pointer text-xl"
-              style={{ backgroundColor: course.bg, color: course.ink, fontFamily: COURSE_GLYPH_FONT }}
-            >
-              {course.glyph}
-            </button>
-          ))}
-          <button
-            type="button"
-            onClick={() => {
-              setBrowseTrack(null);
-              navigateTab('languages');
-            }}
-            title={t(uiLang, 'All courses & levels', 'Tüm kurslar ve seviyeler')}
-            aria-label={t(uiLang, 'All courses & levels', 'Tüm kurslar ve seviyeler')}
-            aria-current={activeTab === 'languages' ? 'true' : undefined}
-            className="osmo-rail-btn cursor-pointer bg-white text-emerald-600 dark:bg-slate-800 dark:text-emerald-400"
-          >
-            <Plus className="h-6 w-6" strokeWidth={3} aria-hidden="true" />
-          </button>
-        </aside>
-
         {/* Sidebar (tablet: icons only, desktop: icons + labels) */}
         <aside className="osmo-sidebar sticky top-0 hidden h-screen w-[84px] shrink-0 flex-col px-3 py-5 md:flex lg:w-60">
           <a

@@ -102,56 +102,10 @@ export function ThemeBackdrop() {
         </div>
       )}
 
-      {/* Frutiger Aero: bright sky, clouds, swirls, glossy hills and bubbles everywhere */}
+      {/* Frutiger Aero: deep glassy blue with big 3D see-through bubbles */}
       {theme === 'frutiger-aero' && showArt && (
         <div className="absolute inset-0">
-          <div className="osmo-aero-rays" />
-          <div className="osmo-aero-sun" />
-          <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" className="osmo-aero-swirls absolute inset-0 h-full w-full">
-            {/* floral swirls, like early-2000s wallpaper vines */}
-            <g fill="none" stroke="currentColor" strokeLinecap="round">
-              <path strokeWidth="6" d="M-20,600 C120,560 220,470 200,380 C185,318 118,312 106,358 C98,394 146,404 156,376" />
-              <path strokeWidth="4" d="M60,560 C40,500 72,458 114,468 C146,476 146,510 122,514" />
-              <path strokeWidth="4" d="M150,470 C210,470 250,520 236,566 C226,598 192,594 194,570" />
-              <path strokeWidth="5" d="M1460,110 C1330,140 1250,230 1282,304 C1302,352 1366,344 1370,302 C1374,270 1338,262 1326,286" />
-              <path strokeWidth="3.5" d="M1296,250 C1236,250 1200,300 1220,342 C1236,370 1272,362 1268,336" />
-              <path strokeWidth="3.5" d="M1340,190 C1380,150 1440,160 1446,210" />
-              <path strokeWidth="4" d="M1110,930 C1088,826 1156,764 1218,782 C1262,796 1256,850 1220,850 C1196,850 1190,824 1208,816" />
-              <path strokeWidth="3.5" d="M380,940 C400,862 360,802 308,812 C270,820 274,866 306,866" />
-            </g>
-            <g fill="currentColor">
-              <path d="M196,420 c22,-18 52,-14 66,6 c-24,16 -52,14 -66,-6 z" />
-              <path d="M84,520 c-6,-26 10,-50 34,-54 c4,26 -10,48 -34,54 z" />
-              <path d="M226,520 c26,-4 46,14 48,38 c-26,2 -44,-14 -48,-38 z" />
-              <path d="M1290,330 c-20,18 -50,18 -64,-2 c22,-18 50,-16 64,2 z" />
-              <path d="M1380,250 c18,-20 48,-22 64,-4 c-18,22 -48,22 -64,4 z" />
-              <path d="M1150,800 c-4,-26 14,-48 40,-50 c2,26 -14,46 -40,50 z" />
-              <path d="M330,830 c22,-14 50,-6 60,16 c-22,14 -50,6 -60,-16 z" />
-            </g>
-          </svg>
-          <svg viewBox="0 0 1440 900" preserveAspectRatio="none" className="absolute inset-0 h-full w-full">
-            <defs>
-              <linearGradient id="aeroHillBack" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#b8f28a" />
-                <stop offset="100%" stopColor="#5cc94a" />
-              </linearGradient>
-              <linearGradient id="aeroHillFront" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#9be86b" />
-                <stop offset="45%" stopColor="#4cbf3a" />
-                <stop offset="100%" stopColor="#2f9a2a" />
-              </linearGradient>
-              <linearGradient id="aeroHillShine" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#ffffff" stopOpacity="0.55" />
-                <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
-              </linearGradient>
-            </defs>
-            <path d="M0,760 C260,650 520,700 760,720 C1020,742 1240,640 1440,690 L1440,900 L0,900 Z" fill="url(#aeroHillBack)" className="osmo-aero-hill" />
-            <path d="M0,820 C300,740 640,800 920,790 C1160,782 1320,730 1440,760 L1440,900 L0,900 Z" fill="url(#aeroHillFront)" className="osmo-aero-hill" />
-            <path d="M0,822 C300,744 640,804 920,794 C1160,786 1320,734 1440,764 L1440,800 C1300,790 1160,812 920,822 C640,832 300,790 0,852 Z" fill="url(#aeroHillShine)" />
-          </svg>
-          <div className="osmo-aero-cloud" style={{ left: '30%', top: '6%', width: '22vw' }} />
-          <div className="osmo-aero-cloud" style={{ right: '4%', top: '64%', width: '18vw' }} />
-          <div className="osmo-aero-cloud" style={{ left: '8%', top: '70%', width: '14vw' }} />
+          <div className="osmo-aero-deep" />
           {ORBS.map((o, i) => (
             <span
               key={`o${i}`}

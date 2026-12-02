@@ -597,7 +597,10 @@ export function applyCustomizationToDom(
     // Chalkboard and Neon are always dark, whatever the light/dark switch says
   root.classList.toggle(
       'dark',
-      colorMode === 'dark' || settings.visualTheme === 'chalkboard' || settings.visualTheme === 'neon',
+      colorMode === 'dark' ||
+        settings.visualTheme === 'chalkboard' ||
+        settings.visualTheme === 'neon' ||
+        settings.visualTheme === 'frutiger-aero',
     );
   }
 
