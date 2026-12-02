@@ -9,8 +9,12 @@
 import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js';
 import type { VocabularyDeck } from '../types/vocab';
 
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+// Osmo's Supabase project. The publishable key is meant to be public: the
+// database rules (Row Level Security in supabase/schema.sql) keep data safe.
+// Set VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY to point at another project.
+const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL as string | undefined) || 'https://ggwpnhhjnwxugxlbqgbg.supabase.co';
+const SUPABASE_ANON_KEY =
+  (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) || 'sb_publishable_pzeacb5xNHU0OSkBSFBVcw_Mraj0Wxg';
 
 export const cloud: SupabaseClient | null =
   SUPABASE_URL && SUPABASE_ANON_KEY ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
