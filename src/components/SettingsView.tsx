@@ -34,6 +34,29 @@ interface SettingsViewProps {
 }
 
 function ThemeMiniPreview({ themeId, accentColor }: { themeId: VisualThemeId; accentColor: string }) {
+  if (themeId === 'paper') {
+    return (
+      <div className="relative h-32 w-full overflow-hidden rounded-xl border border-[#e2d7c5] bg-[#f5efe4] p-3">
+        <div className="flex h-full flex-col justify-between rounded-lg border border-[#e2d7c5] bg-[#fffbf4] p-2.5">
+          <div className="flex items-center justify-between">
+            <span className="text-[13px] font-semibold text-[#241e19]" style={{ fontFamily: 'Georgia, serif' }}>
+              el libro
+            </span>
+            <span className="text-[10px] font-medium text-[#85776a]">book · A1</span>
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            <div className="h-1.5 w-24 overflow-hidden rounded-full bg-[#e4dacb]">
+              <div className="h-full w-3/5 rounded-full" style={{ backgroundColor: accentColor }} />
+            </div>
+            <span className="rounded-md px-2 py-0.5 text-[10px] font-semibold text-white" style={{ backgroundColor: accentColor }}>
+              Paper
+            </span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (themeId === 'frutiger-aero') {
     return (
       <div
@@ -180,7 +203,7 @@ function ThemeMiniPreview({ themeId, accentColor }: { themeId: VisualThemeId; ac
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold text-zinc-900">la luz · light</span>
             <span className="rounded bg-zinc-900 px-2 py-0.5 text-[10px] font-medium text-white">
-              A0
+              A1
             </span>
           </div>
           <div className="flex items-center justify-between gap-2">
@@ -349,7 +372,7 @@ export function SettingsView({
           `"${file.name}" IndexedDB içine kaydedildi ve arka plan olarak uygulandı.`,
         ),
       });
-    } else if (res.error === 'type') {
+    } else if ('error' in res && res.error === 'type') {
       setUploadStatus({
         type: 'err',
         msg: t(
@@ -358,7 +381,7 @@ export function SettingsView({
           'Desteklenmeyen resim biçimi. Lütfen JPG, PNG, WebP, GIF veya AVIF seçin.',
         ),
       });
-    } else if (res.error === 'size') {
+    } else if ('error' in res && res.error === 'size') {
       setUploadStatus({
         type: 'err',
         msg: t(
@@ -903,6 +926,12 @@ export function SettingsView({
                         'Minimal omits glass blur, drop shadows, and neon glow to preserve pure uncluttered geometry.',
                         'Minimal teması, sade ve dikkat dağıtmayan geometri için cam bulanıklığını, gölgeleri ve neon parlaklığını devre dışı bırakır.',
                       )
+                    : settings.visualTheme === 'paper'
+                      ? t(
+                          uiLang,
+                          'Paper uses solid warm surfaces and ink tones — no glass blur or glow.',
+                          'Kağıt teması sıcak, düz yüzeyler ve mürekkep tonları kullanır — cam bulanıklığı veya parıltı yok.',
+                        )
                     : settings.visualTheme === 'classic'
                       ? t(
                           uiLang,

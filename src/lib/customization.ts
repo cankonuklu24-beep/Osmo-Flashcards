@@ -1,6 +1,7 @@
 import type { ThemeMode } from '../types/vocab';
 
 export type VisualThemeId =
+  | 'paper'
   | 'liquid-glass'
   | 'frutiger-aero'
   | 'neon'
@@ -9,6 +10,7 @@ export type VisualThemeId =
   | 'retro';
 
 export type FontFamilyId =
+  | 'osmo'
   | 'inter'
   | 'roboto'
   | 'nunito-sans'
@@ -100,6 +102,23 @@ export const ALLOWED_IMAGE_MIME_TYPES = new Set([
 ]);
 
 export const VISUAL_THEMES: ThemeMeta[] = [
+  {
+    id: 'paper',
+    nameEn: 'Paper',
+    nameTr: 'Kağıt',
+    taglineEn: 'Warm · Calm · Osmo default',
+    taglineTr: 'Sıcak · Sakin · Osmo varsayılanı',
+    descriptionEn:
+      'Warm paper background, ink-coloured text and a serif for headings. Quiet enough to study for an hour.',
+    descriptionTr:
+      'Sıcak kağıt zemin, mürekkep tonlu yazı ve başlıklarda serif. Bir saat çalışacak kadar sakin.',
+    defaultFont: 'osmo',
+    defaultAccent: '#B4532A',
+    defaultRadius: 12,
+    supportsGlass: false,
+    supportsGlow: false,
+    supportsRadiusControl: true,
+  },
   {
     id: 'liquid-glass',
     nameEn: 'Liquid Glass',
@@ -206,6 +225,16 @@ export const VISUAL_THEMES: ThemeMeta[] = [
 
 export const FONT_OPTIONS: FontMeta[] = [
   {
+    id: 'osmo',
+    name: 'Osmo (DM Sans + serif)',
+    cssFamily: "'DM Sans', system-ui, -apple-system, sans-serif",
+    displayCssFamily: "'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Noto Serif JP', serif",
+    weightsLabel: '400 · 500 · 600 · 700',
+    license: 'SIL OFL 1.1',
+    descriptionEn: 'Plain sans for reading, a bookish serif for headings.',
+    descriptionTr: 'Okumak için sade sans, başlıklar için kitapsı serif.',
+  },
+  {
     id: 'inter',
     name: 'Inter',
     cssFamily: "'Inter', system-ui, -apple-system, sans-serif",
@@ -269,6 +298,9 @@ export const FONT_OPTIONS: FontMeta[] = [
 ];
 
 export const ACCENT_SWATCHES: AccentSwatch[] = [
+  { nameEn: 'Terracotta', nameTr: 'Kiremit', hex: '#B4532A' },
+  { nameEn: 'Ink Blue', nameTr: 'Mürekkep Mavisi', hex: '#23467C' },
+  { nameEn: 'Moss', nameTr: 'Yosun', hex: '#4D6B3A' },
   { nameEn: 'Emerald', nameTr: 'Zümrüt', hex: '#059669' },
   { nameEn: 'Aero Sky', nameTr: 'Aero Gök', hex: '#0284c7' },
   { nameEn: 'Cyber Violet', nameTr: 'Siber Mor', hex: '#7c3aed' },
@@ -464,6 +496,7 @@ export function loadCustomizationSettings(): CustomizationSettings {
     const parsed = JSON.parse(raw) as Partial<CustomizationSettings>;
 
     const validThemes = new Set<VisualThemeId>([
+      'paper',
       'liquid-glass',
       'frutiger-aero',
       'neon',
@@ -472,6 +505,7 @@ export function loadCustomizationSettings(): CustomizationSettings {
       'retro',
     ]);
     const validFonts = new Set<FontFamilyId>([
+      'osmo',
       'inter',
       'roboto',
       'nunito-sans',
