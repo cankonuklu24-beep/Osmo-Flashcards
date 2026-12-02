@@ -54,6 +54,11 @@ function sampleArray<T>(items: T[], maxCount: number, rng: () => number = Math.r
   return picked;
 }
 
+function deckOfCard(senseId: string): string | null {
+  const m = /^(.*)-card-\d+$/.exec(senseId);
+  return m ? m[1] : null;
+}
+
 /**
  * Generates 4 multiple-choice options with intelligent mixed distractors:
  * - Combines 1-2 semantically or grammatically related distractors (same POS / domain)
@@ -71,7 +76,7 @@ export function buildMultipleChoiceOptions(
   const seenTranslations = new Set<string>([targetTransNorm]);
   const seenPrompts = new Set<string>([targetPromptNorm]);
 
-  const eligible = pool.filter((card) => {
+  let eligible = pool.filter((card) => {
     if (card.senseId === target.senseId) return false;
     if (card.direction !== target.direction) return false;
     if ((card.entryKind ?? 'vocab') !== (target.entryKind ?? 'vocab')) return false;
@@ -80,6 +85,14 @@ export function buildMultipleChoiceOptions(
     if (tNorm === targetTransNorm || pNorm === targetPromptNorm) return false;
     return true;
   });
+
+  // Hand-made and Library decks: wrong answers come from the same deck, so a bone
+  // question never offers a cell-biology answer that gives itself away.
+  const targetDeck = deckOfCard(target.senseId);
+  if (targetDeck) {
+    const sameDeck = eligible.filter((c) => deckOfCard(c.senseId) === targetDeck);
+    if (sameDeck.length >= 3) eligible = sameDeck;
+  }
 
   // Bucket 1: Same POS & same semantic domain within ±1 level (plausible semantic distractors)
   const semanticRelated = sampleArray(
