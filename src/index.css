@@ -2397,3 +2397,13 @@ html.dark[data-va-theme="frutiger-aero"] .va-card {
     var(--osmo-bubble-tex),
     linear-gradient(180deg, rgba(21, 94, 117, var(--va-glass-alpha)) 0%, rgba(8, 47, 73, var(--va-glass-alpha)) 50%, rgba(15, 23, 42, var(--va-glass-alpha)) 100%);
 }
+/* Aero page titles sit right on the blue sky: glossy white with a blue glow */
+[data-va-theme="frutiger-aero"] main :is(h1, h2, h3):not(.va-card *, .va-modal *, .va-subcard *, .osmo-course *) {
+  color: #ffffff;
+  font-weight: 800;
+  text-shadow: 0 1px 0 rgba(3, 105, 161, 0.9), 0 2px 12px rgba(3, 105, 161, 0.6);
+}
+[data-va-theme="frutiger-aero"] main h1 + p:not(.va-card *, .va-modal *) {
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(3, 105, 161, 0.85);
+}
