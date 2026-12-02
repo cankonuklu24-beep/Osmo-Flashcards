@@ -444,3 +444,12 @@ begin
 end;
 $$;
 grant execute on function public.delete_my_account() to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Data API access. New Supabase projects can start with no table access for
+-- the API. Row Level Security (above, on every table) still decides which rows
+-- each person can see or change; these lines only let the API reach the tables.
+-- ---------------------------------------------------------------------------
+grant usage on schema public to anon, authenticated, service_role;
+grant select, insert, update, delete on all tables in schema public to anon, authenticated, service_role;
+grant usage, select on all sequences in schema public to anon, authenticated, service_role;
