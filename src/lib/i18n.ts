@@ -23,18 +23,15 @@ export const DIRECTION_LABELS: Record<StudyDirection, { en: string; tr: string; 
 };
 
 export const LEVEL_DESCRIPTIONS: Record<CefrLevel, { en: string; tr: string }> = {
-  A0: { en: 'A0 · Starter Essentials (Custom)', tr: 'A0 · Başlangıç Temelleri (Özel)' },
   A1: { en: 'A1 · Breakthrough', tr: 'A1 · Temel Düzey' },
   A2: { en: 'A2 · Elementary', tr: 'A2 · Başlangıç Üstü' },
   B1: { en: 'B1 · Intermediate', tr: 'B1 · Orta Düzey' },
   B2: { en: 'B2 · Upper Intermediate', tr: 'B2 · Orta Üstü' },
   C1: { en: 'C1 · Advanced', tr: 'C1 · İleri Düzey' },
   C2: { en: 'C2 · Mastery', tr: 'C2 · Uzmanlık' },
-  C3: { en: 'C3 · Scholarly & Rare (Custom)', tr: 'C3 · Akademik & Nadir (Özel)' },
 };
 
 export const FRENCH_LEVEL_DESCRIPTIONS: Record<FrenchLevel | 'Unassigned', { en: string; tr: string }> = {
-  A0: { en: 'A0 · Pre-A1 Starter (Custom)', tr: 'A0 · A1 Öncesi Başlangıç (Özel)' },
   A1: { en: 'A1 · Breakthrough', tr: 'A1 · Temel Düzey' },
   A2: { en: 'A2 · Elementary', tr: 'A2 · Başlangıç Üstü' },
   B1: { en: 'B1 · Intermediate', tr: 'B1 · Orta Düzey' },
@@ -45,7 +42,6 @@ export const FRENCH_LEVEL_DESCRIPTIONS: Record<FrenchLevel | 'Unassigned', { en:
 };
 
 export const JAPANESE_LEVEL_DESCRIPTIONS: Record<JapaneseLevel | 'Unassigned', { en: string; tr: string }> = {
-  Beginner: { en: 'Beginner · Pre-N5 Essentials (Custom)', tr: 'Başlangıç · N5 Öncesi Temeller (Özel)' },
   'JLPT N5': { en: 'JLPT N5 · Basic', tr: 'JLPT N5 · Temel' },
   'JLPT N4': { en: 'JLPT N4 · Elementary', tr: 'JLPT N4 · Başlangıç Üstü' },
   'JLPT N3': { en: 'JLPT N3 · Intermediate', tr: 'JLPT N3 · Orta Düzey' },

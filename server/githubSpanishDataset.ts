@@ -171,14 +171,12 @@ function mapDoozanPos(rawPos: string): PartOfSpeech {
 }
 
 function mapRankToCefr(rank: number): CefrLevel {
-  if (rank <= 180) return 'A0';
   if (rank <= 900) return 'A1';
   if (rank <= 2400) return 'A2';
   if (rank <= 4500) return 'B1';
   if (rank <= 7600) return 'B2';
   if (rank <= 11200) return 'C1';
-  if (rank <= 14200) return 'C2';
-  return 'C3';
+  return 'C2';
 }
 
 function mapGreenAntsPos(rawPos: string): PartOfSpeech {
@@ -194,8 +192,7 @@ function mapGreenAntsPos(rawPos: string): PartOfSpeech {
 }
 
 function mapGreenAntsLevel(lvl: number): CefrLevel {
-  if (lvl <= 0) return 'A0';
-  if (lvl === 1) return 'A1';
+  if (lvl <= 1) return 'A1';
   if (lvl === 2) return 'A2';
   if (lvl === 3) return 'B1';
   return 'B2';
@@ -445,7 +442,7 @@ export async function downloadAndPrepareGithubSpanishDatasets(
   // Download all files directly from GitHub via server-side fetch() and preserve verbatim
   for (const spec of GITHUB_SPANISH_FILES) {
     const response = await fetch(spec.rawUrl, {
-      headers: { 'User-Agent': 'VocabArena-Dataset-Importer/1.0' },
+      headers: { 'User-Agent': 'Osmo-Dataset-Importer/1.0' },
     });
     if (!response.ok) {
       throw new Error(`Failed to fetch ${spec.rawUrl}: HTTP ${response.status}`);
@@ -534,14 +531,12 @@ export async function downloadAndPrepareGithubSpanishDatasets(
   );
 
   const levelCounts: Record<CefrLevel, number> = {
-    A0: 0,
     A1: 0,
     A2: 0,
     B1: 0,
     B2: 0,
     C1: 0,
     C2: 0,
-    C3: 0,
   };
   for (const e of doozanEntries) {
     levelCounts[e.cefr_level]++;

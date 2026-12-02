@@ -13,10 +13,9 @@ export type StudyDirection =
   | 'en-ja'
   | 'ja-tr'
   | 'tr-ja';
-export type CefrLevel = 'A0' | 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2' | 'C3';
-export type FrenchLevel = 'A0' | 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
+export type CefrLevel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
+export type FrenchLevel = CefrLevel;
 export type JapaneseLevel =
-  | 'Beginner'
   | 'JLPT N5'
   | 'JLPT N4'
   | 'JLPT N3'
@@ -216,6 +215,10 @@ export interface VocabularyDeck {
   share_code: string;
   sense_ids: string[];
   created_at: string;
+  /** Small JPEG data URL (resized in the browser) shown as the deck cover. */
+  cover_image?: string | null;
+  /** Community publishing state: only "published" decks are visible to everyone. */
+  publish_status?: 'private' | 'pending' | 'published' | 'rejected';
 }
 
 export interface DailyStat {

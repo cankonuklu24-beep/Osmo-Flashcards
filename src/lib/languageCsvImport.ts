@@ -6,12 +6,12 @@ import type {
   RawVocabEntry,
   VocabularyDeck,
 } from '../types/vocab';
+import { normalizeCefrLevel, normalizeEntryLevels } from './levels';
 
 export type CsvDelimiter = ',' | ';' | '\t';
 
-export const FRENCH_LEVELS: FrenchLevel[] = ['A0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+export const FRENCH_LEVELS: FrenchLevel[] = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 export const JAPANESE_LEVELS: JapaneseLevel[] = [
-  'Beginner',
   'JLPT N5',
   'JLPT N4',
   'JLPT N3',
@@ -258,12 +258,9 @@ function normalizeFrenchLevel(
 ): { ok: true; level: FrenchLevel | null } | { ok: false } {
   const trimmed = raw.trim().toUpperCase();
   if (!trimmed) return { ok: true, level: null };
-  if ((FRENCH_LEVELS as string[]).includes(trimmed)) {
-    return { ok: true, level: trimmed as FrenchLevel };
-  }
-  if (trimmed === 'PRE-A1' || trimmed === 'PRE A1' || trimmed === 'STARTER') {
-    return { ok: true, level: 'A0' };
-  }
+  // Legacy A0 / pre-A1 / C3 labels fold into A1 / C2
+  const folded = normalizeCefrLevel(trimmed);
+  if (folded) return { ok: true, level: folded };
   return { ok: false };
 }
 
@@ -304,7 +301,7 @@ function normalizeJapaneseLevel(
 
   const upper = trimmed.toUpperCase().replace(/\s+/g, ' ');
   if (upper === 'BEGINNER' || upper === 'PRE-N5' || upper === 'PRE N5' || upper === 'STARTER') {
-    return { ok: true, level: 'Beginner' };
+    return { ok: true, level: 'JLPT N5' };
   }
   if (upper === 'N5' || upper === 'JLPT N5' || upper === 'JLPT-N5' || upper === 'JLPT5') {
     return { ok: true, level: 'JLPT N5' };
@@ -349,7 +346,7 @@ function getCell(fields: string[], idx: number): string {
 
 /**
  * Parses and validates a French vocabulary CSV (UTF-8 / UTF-8 BOM, `,` / `;` / `\t`).
- * Preserves French accents/ligatures, supports A0–C2 (never forcing C3), detects duplicates,
+ * Preserves French accents/ligatures, supports A1–C2, detects duplicates,
  * reports every invalid row transparently, and preserves the exact original CSV text.
  */
 export function parseFrenchCsv(
@@ -491,7 +488,7 @@ export function parseFrenchCsv(
     if (!levelParsed.ok) {
       baseResult.invalidRows.push({
         rowNumber: row.rowNumber,
-        reason: `Invalid French level "${levelRaw}" (expected A0–C2 or blank).`,
+        reason: `Invalid French level "${levelRaw}" (expected A1–C2 or blank).`,
         rawPreview: row.rawPreview,
       });
       continue;
@@ -755,7 +752,7 @@ export function parseJapaneseCsv(
     if (!jlptParsed.ok) {
       baseResult.invalidRows.push({
         rowNumber: row.rowNumber,
-        reason: `Invalid JLPT level "${jlptRaw}" (expected Beginner, JLPT N5–N1, N5–N1, N1+, or blank; CEFR is not used for Japanese).`,
+        reason: `Invalid JLPT level "${jlptRaw}" (expected JLPT N5–N1, N5–N1, N1+, or blank; CEFR is not used for Japanese).`,
         rawPreview: row.rawPreview,
       });
       continue;
@@ -982,7 +979,7 @@ export async function loadLanguageDatasetFromIdb(
     });
     db.close();
     if (!record || !Array.isArray(record.entries)) return null;
-    return record;
+    return { ...record, entries: record.entries.map(normalizeEntryLevels) };
   } catch {
     return null;
   }

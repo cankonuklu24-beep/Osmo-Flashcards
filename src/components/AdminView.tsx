@@ -25,7 +25,7 @@ interface AdminViewProps {
   onDeleteDeck: (deckId: string) => Promise<void>;
 }
 
-const LEVELS: CefrLevel[] = ['A0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'C3'];
+const LEVELS: CefrLevel[] = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 
 export function AdminView({
   uiLang,

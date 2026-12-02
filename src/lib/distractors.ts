@@ -1,7 +1,7 @@
 import type { MultipleChoiceOption, StudyCard } from '../types/vocab';
 
-const CEFR_ORDER = ['A0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'C3'];
-const JLPT_ORDER = ['Beginner', 'JLPT N5', 'JLPT N4', 'JLPT N3', 'JLPT N2', 'JLPT N1'];
+const CEFR_ORDER = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+const JLPT_ORDER = ['JLPT N5', 'JLPT N4', 'JLPT N3', 'JLPT N2', 'JLPT N1'];
 const OPTION_LABELS = ['A', 'B', 'C', 'D'];
 
 // Remember recently shown wrong answers so the same decoys don't keep reappearing.

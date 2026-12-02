@@ -32,7 +32,7 @@ import { getStreakRequirement } from '../lib/xp';
 import type { AnswerSubmissionResult } from '../services/vocabStore';
 import { HudDropdown, type HudDropdownOption } from './HudDropdown';
 
-const ALL_LEVELS: Array<CefrLevel | 'ALL'> = ['ALL', 'A0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'C3'];
+const ALL_LEVELS: Array<CefrLevel | 'ALL'> = ['ALL', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 const HUD_DIRECTIONS: StudyDirection[] = [
   'es-en',
   'en-es',

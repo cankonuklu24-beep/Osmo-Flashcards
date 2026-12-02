@@ -1,5 +1,6 @@
 import starterData from '../../data/vocab_starter.json';
-import { isSpanishDeckCsvHeader, splitSpanishCsvToA0C3 } from './spanishCorpus';
+import { isSpanishDeckCsvHeader, splitSpanishCsvByLevel } from './spanishCorpus';
+import { normalizeCefrLevel, normalizeEntryLevels } from './levels';
 import type {
   CefrLevel,
   DatasetSource,
@@ -10,7 +11,7 @@ import type {
   VocabLanguage,
 } from '../types/vocab';
 
-const VALID_LEVELS: CefrLevel[] = ['A0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'C3'];
+const VALID_LEVELS: CefrLevel[] = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 const VALID_LANGS: VocabLanguage[] = ['es', 'en', 'tr', 'fr', 'ja'];
 const VALID_POS: PartOfSpeech[] = [
   'noun',
@@ -277,7 +278,7 @@ export function parseImportPayload(
     }
     const headers = parseCsvLine(lines[0]);
     if (isSpanishDeckCsvHeader(headers)) {
-      const splitRes = splitSpanishCsvToA0C3(trimmed, 'Spanish CEFR CSV Import');
+      const splitRes = splitSpanishCsvByLevel(trimmed, 'Spanish CEFR CSV Import');
       const filteredValid: RawVocabEntry[] = [];
       let skippedExisting = splitRes.duplicatesSkipped;
       for (const item of splitRes.entries) {
@@ -293,9 +294,9 @@ export function parseImportPayload(
         errors: splitRes.errors,
         duplicatesInPayload: skippedExisting,
         sourceMeta: {
-          name: 'Spanish A0–C3 Corpus Import',
+          name: 'Spanish A1–C2 Corpus Import',
           license: 'Open / User-Provided Corpus',
-          attribution: 'Split A0–C3 via VocabArena',
+          attribution: 'Split A1–C2 via Osmo',
         },
       };
     }
@@ -317,7 +318,7 @@ export function parseImportPayload(
     const word = String(row.canonical_word || '').trim();
     const translation = String(row.translation_text || '').trim();
     const pos = String(row.part_of_speech || '').toLowerCase() as PartOfSpeech;
-    const level = String(row.cefr_level || '').toUpperCase() as CefrLevel;
+    const level = (normalizeCefrLevel(String(row.cefr_level || '')) ?? String(row.cefr_level || '').toUpperCase()) as CefrLevel;
     const example = String(row.example_sentence || '').trim();
     const exampleTrans = String(row.example_translation || '').trim();
     const genderRaw = row.gender ? String(row.gender).toLowerCase() : null;
