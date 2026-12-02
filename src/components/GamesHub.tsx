@@ -31,6 +31,8 @@ const RULES: Record<GameKind, { en: string; tr: string }> = {
   match: { en: 'Link words to meanings. Beat the clock.', tr: 'Kelimeleri anlamlarına bağla. Saati yen.' },
   meteor: { en: 'Blast falling words with the right meaning.', tr: 'Düşen kelimeleri doğru anlamla vur.' },
   rush: { en: 'Right or wrong? 60 seconds.', tr: 'Doğru mu yanlış mı? 60 saniye.' },
+  blocks: { en: 'Block puzzle. Know your words, win power-ups.', tr: 'Blok bulmaca. Kelimeleri bil, güç kazan.' },
+  pop: { en: 'Pop the balloon with the right meaning.', tr: 'Doğru anlamın balonunu patlat.' },
 };
 
 function courseDeck(course: CourseDef, entries: RawVocabEntry[], decks: VocabularyDeck[], srsMap: Record<string, SrsStateRecord>, title: string) {
@@ -125,7 +127,7 @@ export function GamesHub({ uiLang, entries, decks, srsMap, onPlay }: GamesHubPro
         })}
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {(Object.keys(GAME_META) as GameKind[]).map((kind) => {
           const meta = GAME_META[kind];
           const Icon = meta.icon;
@@ -178,6 +180,31 @@ function GameArt({ kind }: { kind: GameKind }) {
             <rect x="14" y={y - 10} width="52" height="20" rx="8" fill="#fff" />
             <rect x="134" y={[50, 78, 22][i] - 10} width="52" height="20" rx="8" fill="#fff" />
             <line x1="66" y1={y} x2="134" y2={[50, 78, 22][i]} stroke="#fff" strokeWidth="4" strokeLinecap="round" />
+          </g>
+        ))}
+      </svg>
+    );
+  }
+  if (kind === 'blocks') {
+    return (
+      <svg viewBox="0 0 200 120" className="absolute inset-0 h-full w-full opacity-35" aria-hidden="true">
+        {[
+          [20, 70], [42, 70], [42, 48], [64, 70], [140, 26], [162, 26], [162, 48], [118, 92], [140, 92], [162, 92],
+        ].map(([x, y], i) => (
+          <rect key={i} x={x} y={y} width="20" height="20" rx="4" fill="#fff" />
+        ))}
+      </svg>
+    );
+  }
+  if (kind === 'pop') {
+    return (
+      <svg viewBox="0 0 200 120" className="absolute inset-0 h-full w-full opacity-35" aria-hidden="true">
+        {[
+          [36, 40, 16], [70, 70, 12], [150, 34, 18], [170, 82, 11], [120, 88, 9],
+        ].map(([x, y, r], i) => (
+          <g key={i}>
+            <ellipse cx={x} cy={y} rx={r} ry={r * 1.15} fill="#fff" />
+            <line x1={x} y1={y + r * 1.15} x2={x} y2={y + r * 2.4} stroke="#fff" strokeWidth="1.5" />
           </g>
         ))}
       </svg>
