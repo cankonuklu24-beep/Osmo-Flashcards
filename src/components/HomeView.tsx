@@ -366,8 +366,8 @@ export function HomeView({
   );
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
-      <div className="space-y-4 sm:space-y-6">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
+      <div className="min-w-0 space-y-4 sm:space-y-6">
         {phoneGoal}
         <div className="hidden sm:block lg:hidden">{sidePanel}</div>
 

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ArrowRight,
   CheckCircle2,
@@ -350,6 +351,60 @@ export function StudyArena({
 
   const totalUniqueSession = Math.max(sessionQueueInitial.length, uniqueAttempted.size);
   const completedCount = Math.max(0, totalUniqueSession - queue.length);
+
+  // Result + Continue. On phones it is portalled to <body> and pinned to the bottom of the
+  // screen (glass cards create their own containing block, so position: fixed can't live inside them).
+  const renderResultBar = (pinned: boolean) => {
+    if (!answerResult) return null;
+    const tone = answerResult.isCorrect
+      ? 'border-emerald-300 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950'
+      : 'border-rose-300 bg-rose-50 dark:border-rose-800 dark:bg-rose-950';
+    return (
+      <div
+        className={
+          pinned
+            ? `fixed inset-x-0 bottom-0 z-50 flex items-center justify-between gap-3 border-t-2 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] ${tone}`
+            : 'flex items-center justify-between gap-3'
+        }
+      >
+                  <div className="flex items-center gap-2.5">
+                    {answerResult.isCorrect ? (
+                      <CheckCircle2 className="h-5 w-5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                    ) : (
+                      <XCircle className="h-5 w-5 text-rose-600 dark:text-rose-400" aria-hidden="true" />
+                    )}
+                    <div>
+                      <div className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                        {answerResult.isCorrect
+                          ? t(uiLang, 'Correct', 'Doğru')
+                          : t(uiLang, 'Incorrect — Returning shortly', 'Yanlış — Kısa süre sonra tekrar sorulacak')}
+                      </div>
+                      <div className="text-xs text-slate-600 dark:text-slate-400 tabular-nums">
+                        {t(uiLang, 'Next review', 'Sonraki tekrar')}:{' '}
+                        {formatIntervalLabel(answerResult.nextSrs.due, uiLang)}
+                        {answerResult.xpAwarded > 0 && (
+                          <>
+                            <span className="mx-1.5" aria-hidden="true">·</span>
+                            <span className="font-semibold text-emerald-700 dark:text-emerald-400">
+                              +{answerResult.xpAwarded} XP
+                            </span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleContinue}
+                    className="va-btn-primary inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-extrabold uppercase tracking-wide whitespace-nowrap shrink-0 cursor-pointer lg:px-5 lg:py-2.5 lg:normal-case lg:tracking-normal"
+                  >
+                    {t(uiLang, 'Continue', 'Devam Et')}
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                      </div>
+    );
+  };
 
   const sessionPct = Math.min(100, Math.round((completedCount / Math.max(1, totalUniqueSession)) * 100));
 
@@ -735,49 +790,8 @@ export function StudyArena({
             {/* Post-Answer Feedback + All 4 Opposite-Language Translations */}
             {selectedOption && answerResult && (
               <div className="mt-4 sm:mt-6">
-                <div
-                  className={`fixed inset-x-0 bottom-0 z-40 flex items-center justify-between gap-3 border-t-2 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:static lg:z-auto lg:border-0 lg:bg-transparent lg:p-0 lg:dark:bg-transparent ${
-                    answerResult.isCorrect
-                      ? 'border-emerald-300 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950'
-                      : 'border-rose-300 bg-rose-50 dark:border-rose-800 dark:bg-rose-950'
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    {answerResult.isCorrect ? (
-                      <CheckCircle2 className="h-5 w-5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
-                    ) : (
-                      <XCircle className="h-5 w-5 text-rose-600 dark:text-rose-400" aria-hidden="true" />
-                    )}
-                    <div>
-                      <div className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                        {answerResult.isCorrect
-                          ? t(uiLang, 'Correct', 'Doğru')
-                          : t(uiLang, 'Incorrect — Returning shortly', 'Yanlış — Kısa süre sonra tekrar sorulacak')}
-                      </div>
-                      <div className="text-xs text-slate-600 dark:text-slate-400 tabular-nums">
-                        {t(uiLang, 'Next review', 'Sonraki tekrar')}:{' '}
-                        {formatIntervalLabel(answerResult.nextSrs.due, uiLang)}
-                        {answerResult.xpAwarded > 0 && (
-                          <>
-                            <span className="mx-1.5" aria-hidden="true">·</span>
-                            <span className="font-semibold text-emerald-700 dark:text-emerald-400">
-                              +{answerResult.xpAwarded} XP
-                            </span>
-                          </>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={handleContinue}
-                    className="va-btn-primary inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-extrabold uppercase tracking-wide whitespace-nowrap shrink-0 cursor-pointer lg:px-5 lg:py-2.5 lg:normal-case lg:tracking-normal"
-                  >
-                    {t(uiLang, 'Continue', 'Devam Et')}
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                </div>
+                {createPortal(<div className="lg:hidden">{renderResultBar(true)}</div>, document.body)}
+                <div className="mb-4 hidden lg:block">{renderResultBar(false)}</div>
 
                 {/* Translation of ALL 4 Options in Opposite Language */}
                 <div className="va-inset p-4 lg:mt-4">
@@ -834,7 +848,7 @@ export function StudyArena({
           </section>
 
           {/* Word Information & SRS Inspector Side Panel */}
-          <aside className={`lg:col-span-4 space-y-4 ${showInfoPanel ? '' : 'hidden'} lg:block`}>
+          <aside className={`lg:col-span-4 space-y-4 ${infoHeld || infoToggled ? '' : 'hidden'} lg:block`}>
             <div className="va-card p-6">
               <div className="flex items-center justify-between">
                 <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-slate-100">
