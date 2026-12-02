@@ -48,6 +48,7 @@ import { ThemeBackdrop } from './components/ThemeBackdrop';
 import { DonateModal } from './components/DonateModal';
 import { GamesView, type GameKind } from './components/GamesView';
 import { AddMenu } from './components/AddMenu';
+import { Onboarding, markOnboarded, needsOnboarding } from './components/Onboarding';
 import { newImageRef, putImage } from './lib/imageStore';
 import { usePrefs } from './lib/prefs';
 import {
@@ -119,6 +120,7 @@ export default function App() {
   const [browseTrack, setBrowseTrack] = useState<CourseId | null>(null);
   const [donateOpen, setDonateOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
+  const [showOnboarding, setShowOnboarding] = useState(false);
   const [builderRequest, setBuilderRequest] = useState<{ n: number; mode: 'write' | 'paste' } | null>(null);
   const [game, setGame] = useState<{ deck: VocabularyDeck; kind: GameKind } | null>(null);
   const [session, setSession] = useState<Session | null>(null);
@@ -679,6 +681,17 @@ export default function App() {
   ];
 
   const activeCourseId = courseIdForDirection(activeDirection);
+
+  // First visit: short setup (course, level check, daily goal). People who already studied skip it.
+  useEffect(() => {
+    if (!needsOnboarding()) return;
+    if (Object.keys(activeSrsMap).length > 0) {
+      markOnboarded();
+      return;
+    }
+    setShowOnboarding(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const { navIcons } = usePrefs();
   // Lessons and games take the whole phone screen (no top bar / tab bar), like Duolingo
   const immersive = activeTab === 'study' || game !== null;
@@ -1295,6 +1308,35 @@ export default function App() {
         onOpenSettings={() => navigateTab('settings')}
         session={session}
       />
+
+      {showOnboarding && (
+        <Onboarding
+          uiLang={uiLang}
+          entries={mergedEntries}
+          loadingCourses={loadingCourses}
+          onChangeUiLang={(lang) =>
+            setWorkspace((prev) => ({
+              ...prev,
+              profiles: {
+                ...prev.profiles,
+                [prev.activeUserId]: { ...prev.profiles[prev.activeUserId], ui_language: lang },
+              },
+            }))
+          }
+          onSkip={() => {
+            markOnboarded();
+            setShowOnboarding(false);
+          }}
+          onFinish={({ direction, level, dailyGoal }) => {
+            setShowOnboarding(false);
+            void handleChangeDirection(direction);
+            void handleChangeDailyGoal(dailyGoal);
+            setLevelFilter(level);
+            navigateTab('study');
+            setSessionSeed((n) => n + 1);
+          }}
+        />
+      )}
 
       <DonateModal isOpen={donateOpen} onClose={() => setDonateOpen(false)} uiLang={uiLang} />
 

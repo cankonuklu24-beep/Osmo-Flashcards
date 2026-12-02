@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useImage } from '../lib/imageStore';
+import { StrokeOrder } from './StrokeOrder';
 import {
   ArrowRight,
   CheckCircle2,
@@ -964,6 +965,14 @@ export function StudyArena({
                           {currentCard.strokeCount ? ` · ${currentCard.strokeCount} ${t(uiLang, 'strokes', 'çizgi')}` : ''}
                         </span>
                       </div>
+
+                      <StrokeOrder
+                        uiLang={uiLang}
+                        text={
+                          currentCard.kanji ||
+                          (currentCard.promptLanguage === 'ja' ? currentCard.promptWord : currentCard.correctTranslation)
+                        }
+                      />
 
                       {currentCard.hiragana && (
                         <div>

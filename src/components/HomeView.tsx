@@ -1,7 +1,6 @@
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import { motion, useDragControls } from 'motion/react';
 import {
-  ArrowLeft,
-  ArrowRight,
   BicepsFlexed,
   Bone,
   Check,
@@ -9,6 +8,7 @@ import {
   Eye,
   EyeOff,
   Flame,
+  GripVertical,
   Pencil,
   Play,
   Plus,
@@ -254,14 +254,17 @@ export function HomeView({
     .filter(Boolean)
     .filter((c) => editing || !layout.hidden.includes(c.id));
 
-  const moveCourse = (id: CourseId, delta: -1 | 1) => {
-    const order = [...layout.order];
-    const idx = order.indexOf(id);
-    const target = idx + delta;
-    if (idx < 0 || target < 0 || target >= order.length) return;
-    [order[idx], order[target]] = [order[target], order[idx]];
-    updateLayout({ ...layout, order });
+  // Drag to reorder: while a card is dragged over another, it takes that card's place
+  // and the rest slide aside (motion's layout animation). Saved when the drag ends.
+  const dragOver = (draggedId: CourseId, overId: CourseId) => {
+    if (draggedId === overId) return;
+    setLayout((prev) => {
+      const order = prev.order.filter((id) => id !== draggedId);
+      order.splice(order.indexOf(overId) + (prev.order.indexOf(draggedId) < prev.order.indexOf(overId) ? 1 : 0), 0, draggedId);
+      return { ...prev, order };
+    });
   };
+  const dragEnd = () => setLayout((prev) => (saveLayout(prev), prev));
 
   const toggleHidden = (id: CourseId) => {
     const hidden = layout.hidden.includes(id) ? layout.hidden.filter((h) => h !== id) : [...layout.hidden, id];
@@ -502,97 +505,60 @@ export function HomeView({
                 : course.tagline[uiLang];
 
             return (
-              <div
+              <CourseTile
                 key={course.id}
-                className={`osmo-course group relative overflow-hidden ${hidden ? 'opacity-45' : ''}`}
+                id={course.id}
+                index={idx}
+                editing={editing}
+                hidden={hidden}
                 style={courseVars(course.bg, course.ink, course.shape)}
+                onDragOver={dragOver}
+                onDragEnd={dragEnd}
+                hideLabel={hidden ? t(uiLang, 'Show', 'Göster') : t(uiLang, 'Hide', 'Gizle')}
+                dragLabel={t(uiLang, `Drag to move ${course.title.en}`, `${course.title.tr} taşımak için sürükle`)}
+                onToggleHidden={() => toggleHidden(course.id)}
+                browseLabel={t(uiLang, 'Levels & decks', 'Seviyeler ve desteler')}
+                onBrowse={() => onBrowseCourse(course.id)}
               >
                 <button
-                  type="button"
-                  disabled={editing || loading}
-                  onClick={() => onStartCourse(course.direction)}
-                  className="relative block aspect-[16/10] w-full text-left cursor-pointer disabled:cursor-default"
-                  style={{ containerType: 'inline-size' }}
-                  aria-label={t(uiLang, `Study ${course.title.en}`, `${course.title.tr} çalış`)}
-                >
-                  {poster ? poster.art : courseArt === 'letters' ? course.art('var(--c-shape-eff)') : null}
-                  <span
-                    className={`absolute left-[7%] top-[5%] select-none leading-none ${poster ? 'hidden' : ''}`}
-                    style={{
-                      fontFamily: COURSE_GLYPH_FONT,
-                      fontWeight: 900,
-                      // sized to the card itself so the glyph never runs into the course name
-                      fontSize: course.glyph.length > 1 ? '21cqw' : '27cqw',
-                    }}
-                    aria-hidden="true"
-                  >
-                    {course.glyph}
-                  </span>
-                  <span
-                    className="absolute bottom-[7%] left-[6%] right-[5%] flex items-end justify-between gap-3"
-                    style={poster ? { color: poster.textColor } : undefined}
-                  >
-                    <span>
-                      <span className="block text-2xl font-black">{course.title[uiLang]}</span>
-                      <span className="block text-sm font-bold opacity-80">
-                        {loading ? t(uiLang, 'Loading words…', 'Kelimeler yükleniyor…') : subtitle}
-                      </span>
-                    </span>
-                    {learned > 0 && !editing && (
-                      <span className="rounded-full bg-white/60 px-2.5 py-1 text-xs font-extrabold tabular-nums dark:bg-black/30">
-                        {learned.toLocaleString()} {t(uiLang, 'seen', 'görüldü')}
-                      </span>
-                    )}
-                  </span>
-                </button>
-
-                {!editing && (
-                  <button
                     type="button"
-                    onClick={() => onBrowseCourse(course.id)}
-                    className="absolute right-3 top-3 rounded-full bg-white/70 px-3 py-1 text-xs font-extrabold opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 dark:bg-black/40 cursor-pointer"
+                    disabled={editing || loading}
+                    onClick={() => onStartCourse(course.direction)}
+                    className="relative block aspect-[16/10] w-full text-left cursor-pointer disabled:cursor-default"
+                    style={{ containerType: 'inline-size' }}
+                    aria-label={t(uiLang, `Study ${course.title.en}`, `${course.title.tr} çalış`)}
                   >
-                    {t(uiLang, 'Levels & decks', 'Seviyeler ve desteler')}
+                    {poster ? poster.art : courseArt === 'letters' ? course.art('var(--c-shape-eff)') : null}
+                    <span
+                      className={`absolute left-[7%] top-[5%] select-none leading-none ${poster ? 'hidden' : ''}`}
+                      style={{
+                        fontFamily: COURSE_GLYPH_FONT,
+                        fontWeight: 900,
+                        // sized to the card itself so the glyph never runs into the course name
+                        fontSize: course.glyph.length > 1 ? '21cqw' : '27cqw',
+                      }}
+                      aria-hidden="true"
+                    >
+                      {course.glyph}
+                    </span>
+                    <span
+                      className="absolute bottom-[7%] left-[6%] right-[5%] flex items-end justify-between gap-3"
+                      style={poster ? { color: poster.textColor } : undefined}
+                    >
+                      <span>
+                        <span className="block text-2xl font-black">{course.title[uiLang]}</span>
+                        <span className="block text-sm font-bold opacity-80">
+                          {loading ? t(uiLang, 'Loading words…', 'Kelimeler yükleniyor…') : subtitle}
+                        </span>
+                      </span>
+                      {learned > 0 && !editing && (
+                        <span className="rounded-full bg-white/60 px-2.5 py-1 text-xs font-extrabold tabular-nums dark:bg-black/30">
+                          {learned.toLocaleString()} {t(uiLang, 'seen', 'görüldü')}
+                        </span>
+                      )}
+                    </span>
                   </button>
-                )}
-
-                {editing && (
-                  <div className="absolute right-3 top-3 flex gap-1.5">
-                    {[
-                      {
-                        label: t(uiLang, 'Move earlier', 'Öne al'),
-                        icon: <ArrowLeft className="h-4 w-4" />,
-                        onClick: () => moveCourse(course.id, -1),
-                        disabled: idx === 0,
-                      },
-                      {
-                        label: t(uiLang, 'Move later', 'Geri al'),
-                        icon: <ArrowRight className="h-4 w-4" />,
-                        onClick: () => moveCourse(course.id, 1),
-                        disabled: idx === orderedCourses.length - 1,
-                      },
-                      {
-                        label: hidden ? t(uiLang, 'Show', 'Göster') : t(uiLang, 'Hide', 'Gizle'),
-                        icon: hidden ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />,
-                        onClick: () => toggleHidden(course.id),
-                        disabled: false,
-                      },
-                    ].map((b) => (
-                      <button
-                        key={b.label}
-                        type="button"
-                        onClick={b.onClick}
-                        disabled={b.disabled}
-                        aria-label={b.label}
-                        title={b.label}
-                        className="flex h-8 w-8 items-center justify-center rounded-full bg-white/75 disabled:opacity-30 dark:bg-black/40 cursor-pointer"
-                      >
-                        {b.icon}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
+              </CourseTile>
             );
           })}
         </div>
@@ -670,5 +636,112 @@ function ComingSoonCard({
       <span className="mt-2 block text-base font-black leading-tight sm:mt-3 sm:text-lg">{title}</span>
       <span className="mt-0.5 line-clamp-2 block text-xs font-bold opacity-80">{subtitle}</span>
     </div>
+  );
+}
+
+function CourseTile({
+  id,
+  index,
+  editing,
+  hidden,
+  style,
+  children,
+  onDragOver,
+  onDragEnd,
+  onToggleHidden,
+  onBrowse,
+  hideLabel,
+  dragLabel,
+  browseLabel,
+}: {
+  id: CourseId;
+  index: number;
+  editing: boolean;
+  hidden: boolean;
+  style: CSSProperties;
+  children: ReactNode;
+  onDragOver: (draggedId: CourseId, overId: CourseId) => void;
+  onDragEnd: () => void;
+  onToggleHidden: () => void;
+  onBrowse: () => void;
+  hideLabel: string;
+  dragLabel: string;
+  browseLabel: string;
+}) {
+  const controls = useDragControls();
+  const [dragging, setDragging] = useState(false);
+
+  return (
+    <motion.div
+      layout
+      data-course-id={id}
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: hidden ? 0.45 : 1, y: 0 }}
+      transition={{ layout: { type: 'spring', stiffness: 420, damping: 34 }, delay: index * 0.04 }}
+      drag={editing}
+      dragControls={controls}
+      dragListener={false}
+      dragSnapToOrigin
+      dragElastic={0.12}
+      whileDrag={{ scale: 1.04, zIndex: 20, rotate: 1.5 }}
+      onDragStart={() => setDragging(true)}
+      onDrag={(event) => {
+        const e = event as PointerEvent;
+        const under = document
+          .elementsFromPoint(e.clientX, e.clientY)
+          .map((el) => (el as HTMLElement).closest?.('[data-course-id]') as HTMLElement | null)
+          .find((el) => el && el.dataset.courseId !== id);
+        if (under?.dataset.courseId) onDragOver(id, under.dataset.courseId as CourseId);
+      }}
+      onDragEnd={() => {
+        setDragging(false);
+        onDragEnd();
+      }}
+      className="relative"
+    >
+      {/* Inner layer carries the look and the edit-mode wiggle, so it never fights motion's transforms */}
+      <div
+        className={`osmo-course group relative overflow-hidden ${editing && !dragging ? 'osmo-wiggle' : ''}`}
+        style={{ ...style, animationDelay: `${(index % 3) * -0.13}s` }}
+      >
+      {children}
+
+      {!editing && (
+        <button
+          type="button"
+          onClick={onBrowse}
+          className="absolute right-3 top-3 rounded-full bg-white/70 px-3 py-1 text-xs font-extrabold opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 dark:bg-black/40 cursor-pointer"
+        >
+          {browseLabel}
+        </button>
+      )}
+
+      {editing && (
+        <>
+          <button
+            type="button"
+            onPointerDown={(e) => controls.start(e)}
+            aria-label={dragLabel}
+            title={dragLabel}
+            className="absolute inset-0 z-10 flex cursor-grab items-center justify-center active:cursor-grabbing"
+            style={{ touchAction: 'none' }}
+          >
+            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white/80 text-slate-700 shadow-md dark:bg-black/50 dark:text-slate-100">
+              <GripVertical className="h-5 w-5" aria-hidden="true" />
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={onToggleHidden}
+            aria-label={hideLabel}
+            title={hideLabel}
+            className="absolute right-3 top-3 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-white/80 text-slate-700 shadow dark:bg-black/50 dark:text-slate-100 cursor-pointer"
+          >
+            {hidden ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+          </button>
+        </>
+      )}
+      </div>
+    </motion.div>
   );
 }

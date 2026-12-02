@@ -1645,3 +1645,37 @@ html.dark[data-va-theme="risograph"] .osmo-tabbar {
   background-color: var(--riso-paper);
   border-top: 2px solid var(--riso-blue);
 }
+
+/* Kanji stroke-order drawing (StrokeOrder.tsx) */
+.osmo-stroke {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation-name: osmo-draw-stroke;
+  animation-timing-function: ease-in-out;
+  animation-fill-mode: forwards;
+}
+@keyframes osmo-draw-stroke {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+[data-va-animations="off"] .osmo-stroke {
+  animation: none;
+  stroke-dashoffset: 0;
+}
+
+/* Home edit mode: cards wiggle gently, like rearranging apps on a phone */
+.osmo-wiggle {
+  animation: osmo-wiggle 0.42s ease-in-out infinite alternate;
+}
+@keyframes osmo-wiggle {
+  from {
+    transform: rotate(-0.7deg);
+  }
+  to {
+    transform: rotate(0.7deg);
+  }
+}
+[data-va-animations="off"] .osmo-wiggle {
+  animation: none;
+}
