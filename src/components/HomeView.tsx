@@ -386,25 +386,6 @@ export function HomeView({
         </ol>
       </button>
 
-      <div className="va-card p-4">
-        <div className="flex items-center gap-2">
-          <Target className="h-5 w-5 shrink-0 va-accent-text" aria-hidden="true" />
-          <div className="h-3 flex-1 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
-            <div className="va-accent-bg h-full rounded-full transition-[width] duration-500" style={{ width: `${Math.max(dailyPct, 4)}%` }} />
-          </div>
-          <span className="shrink-0 text-sm font-extrabold text-slate-500 tabular-nums">
-            {Math.min(uniqueToday, dailyThreshold)}/{dailyThreshold}
-          </span>
-        </div>
-        <button
-          type="button"
-          onClick={onContinue}
-          className="va-btn-primary mt-3 inline-flex w-full items-center justify-center gap-2 px-4 py-2.5 text-sm font-black uppercase tracking-wide cursor-pointer"
-        >
-          <Play className="h-4 w-4" fill="currentColor" aria-hidden="true" />
-          {uniqueToday > 0 ? t(uiLang, 'Keep going', 'Devam et') : t(uiLang, 'Start', 'Başla')}
-        </button>
-      </div>
     </div>
   );
 
@@ -413,13 +394,7 @@ export function HomeView({
   const hero = (
     <section className="va-card p-4 sm:p-6">
       <div className="flex items-center gap-4">
-        <span
-          className="osmo-course flex h-14 w-14 shrink-0 items-center justify-center text-2xl sm:h-20 sm:w-20 sm:text-4xl"
-          style={{ ...courseVars(current.bg, current.ink, current.shape), fontFamily: COURSE_GLYPH_FONT, fontWeight: 900 }}
-          aria-hidden="true"
-        >
-          {current.glyph}
-        </span>
+        <img src={iconUrl(COURSE_ICON[current.id])} alt="" className="h-14 w-14 shrink-0 sm:h-20 sm:w-20" />
         <div className="min-w-0 flex-1">
           <p className="flex items-center gap-2 truncate text-xl font-black text-slate-900 sm:text-3xl dark:text-slate-100">
             {current.title[uiLang]}
@@ -476,7 +451,20 @@ export function HomeView({
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
-      <div className="min-w-0">
+      <div className="min-w-0 space-y-4 sm:space-y-6">
+        {hero}
+        <div className="hidden sm:block lg:hidden">{sidePanel}</div>
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="text-lg text-slate-900 sm:text-2xl dark:text-slate-100">{t(uiLang, 'Your courses', 'Kursların')}</h1>
+          <button
+            type="button"
+            onClick={onOpenAdd}
+            className="va-btn-secondary inline-flex items-center gap-1 px-3.5 py-1.5 text-sm cursor-pointer va-radius-sm"
+          >
+            <Plus className="h-4 w-4" strokeWidth={3} aria-hidden="true" />
+            {t(uiLang, 'Add', 'Ekle')}
+          </button>
+        </div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
           {Array.from({ length: slotCount }, (_, i) => {
             const item = pinnedItems[i];
@@ -530,6 +518,24 @@ export function HomeView({
             );
           })}
         </div>
+
+        <button
+          type="button"
+          onClick={onOpenSocial}
+          className="va-card flex w-full items-center gap-3 p-4 text-left cursor-pointer"
+        >
+          <img src={iconUrl('1f4da')} alt="" className="h-11 w-11 shrink-0" />
+          <span className="min-w-0 flex-1">
+            <span className="block font-extrabold text-slate-900 dark:text-slate-100">{t(uiLang, 'Library', 'Kütüphane')}</span>
+            <span className="mt-0.5 flex items-center gap-2" aria-hidden="true">
+              <img src={iconUrl('1f9b4')} alt="" className="h-4 w-4" />
+              <img src={iconUrl('1f4aa')} alt="" className="h-4 w-4" />
+              <img src={iconUrl('1f52c')} alt="" className="h-4 w-4" />
+              <img src={iconUrl('1f393')} alt="" className="h-4 w-4" />
+            </span>
+          </span>
+          <ChevronRight className="h-5 w-5 text-slate-400" aria-hidden="true" />
+        </button>
       </div>
 
       {picking && (
