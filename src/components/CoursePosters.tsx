@@ -108,13 +108,13 @@ function english(): Poster {
     art: (
       <svg viewBox="0 0 400 250" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full" aria-hidden="true">
         <rect width="400" height="250" fill="#E27A2E" />
-        <rect y="60" width="400" height="124" fill="#F3EAD6" />
-        <line x1="40" y1="74" x2="360" y2="74" stroke="#1a1a1a" strokeWidth="1.5" />
-        <line x1="40" y1="170" x2="360" y2="170" stroke="#1a1a1a" strokeWidth="1.5" />
-        <text x="200" y="38" fontSize="12" fontWeight="800" letterSpacing="5" textAnchor="middle" fill="#ffffff" fontFamily={HEAVY}>
+        <rect y="46" width="400" height="104" fill="#F3EAD6" />
+        <line x1="40" y1="58" x2="360" y2="58" stroke="#1a1a1a" strokeWidth="1.5" />
+        <line x1="40" y1="138" x2="360" y2="138" stroke="#1a1a1a" strokeWidth="1.5" />
+        <text x="200" y="30" fontSize="12" fontWeight="800" letterSpacing="5" textAnchor="middle" fill="#ffffff" fontFamily={HEAVY}>
           OSMO · ENGLISH
         </text>
-        <text x="200" y="152" fontSize="86" fontWeight="700" textAnchor="middle" fill="#1a1a1a" fontFamily={SERIF}>
+        <text x="200" y="124" fontSize="70" fontWeight="700" textAnchor="middle" fill="#1a1a1a" fontFamily={SERIF}>
           Aa
         </text>
       </svg>

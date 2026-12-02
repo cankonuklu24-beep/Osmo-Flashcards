@@ -709,8 +709,8 @@ export function SettingsView({
             <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
               {t(
                 uiLang,
-                'Themes automatically apply their signature font unless you manually select another font below. All six fonts are bundled locally under SIL OFL 1.1.',
-                'Siz aşağıdan farklı bir yazı tipi seçmedikçe her tema kendi özgün yazı tipini otomatik uygular. Altı yazı tipinin tümü SIL OFL 1.1 kapsamında yerel olarak paketlenmiştir.',
+                'Each theme comes with its own font. Pick a different one below if you like.',
+                'Her temanın kendi yazı tipi var. İstersen aşağıdan başka birini seç.',
               )}
             </p>
           </div>
