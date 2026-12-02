@@ -61,6 +61,7 @@ import {
   type CommunityDeck,
 } from './lib/cloud';
 import { fetchAiQuota, type AiQuota } from './lib/aiDecks';
+import { preloadCoursesInBackground } from './lib/coursePreload';
 import { FeedbackModal } from './components/FeedbackModal';
 import { useThemeCustomization } from './context/ThemeContext';
 import {
@@ -79,8 +80,6 @@ import {
   JA_RADICALS_DECK_ID,
   clearLanguageDatasetFromIdb,
   loadLanguageDatasetFromIdb,
-  parseFrenchCsv,
-  parseJapaneseCsv,
   saveLanguageDatasetToIdb,
   type StoredLanguageDataset,
 } from './lib/languageCsvImport';
@@ -278,69 +277,12 @@ export default function App() {
       if (ja && !jaIsOldBuiltIn) startTransition(() => setJapaneseDataset(ja));
 
       // Preloaded courses: if nothing was imported yet, load the bundled French and
-      // Japanese/Kanji word lists so every course works out of the box.
-      const preload = async (
-        lang: 'fr' | 'ja',
-        url: string,
-        fileName: string,
-      ): Promise<StoredLanguageDataset | null> => {
-        try {
-          const res = await fetch(url);
-          if (!res.ok) return null;
-          const raw = await res.text();
-          const parsed = lang === 'fr' ? parseFrenchCsv(raw, fileName) : parseJapaneseCsv(raw, fileName);
-          if (parsed.entries.length === 0) return null;
-          const dataset: StoredLanguageDataset = {
-            language: lang,
-            fileName,
-            uploadedAt: new Date().toISOString(),
-            byteSize: parsed.byteSize,
-            detectedDelimiter: parsed.detectedDelimiter,
-            originalCsv: parsed.originalCsv,
-            entries: parsed.entries,
-          };
-          await saveLanguageDatasetToIdb(dataset).catch(() => undefined);
-          return dataset;
-        } catch {
-          return null;
-        }
-      };
-
-      // Japanese course = 8,000 JLPT words; the Kanji and Radicals courses use the other two files
-      const preloadJapanese = async (): Promise<StoredLanguageDataset | null> => {
-        try {
-          const base = `${import.meta.env.BASE_URL}assets/aistudio/`;
-          const [kanjiRaw, wordsRaw, radicalsRaw] = await Promise.all(
-            ['kanji-n1_56f41f84.csv', 'japanese-words.csv', 'japanese-radicals.csv'].map(async (f) => {
-              const res = await fetch(base + f);
-              return res.ok ? res.text() : '';
-            }),
-          );
-          const kanji = kanjiRaw ? parseJapaneseCsv(kanjiRaw, 'kanji-n1.csv').entries : [];
-          const words = wordsRaw ? parseJapaneseCsv(wordsRaw, 'japanese-words.csv').entries : [];
-          const radicals = radicalsRaw ? parseJapaneseCsv(radicalsRaw, 'japanese-radicals.csv').entries : [];
-          const entries = [...kanji, ...words, ...radicals];
-          if (entries.length === 0) return null;
-          const dataset: StoredLanguageDataset = {
-            language: 'ja',
-            fileName: 'osmo-japanese-v2',
-            uploadedAt: new Date().toISOString(),
-            byteSize: wordsRaw.length,
-            detectedDelimiter: ',',
-            originalCsv: wordsRaw,
-            entries,
-          };
-          await saveLanguageDatasetToIdb(dataset).catch(() => undefined);
-          return dataset;
-        } catch {
-          return null;
-        }
-      };
-
-      const [frLoaded, jaLoaded] = await Promise.all([
-        fr ? Promise.resolve(null) : preload('fr', `${import.meta.env.BASE_URL}assets/aistudio/french-15k_779fc026.csv`, 'french-15k.csv'),
-        ja && !jaIsOldBuiltIn ? Promise.resolve(null) : preloadJapanese(),
-      ]);
+      // Japanese/Kanji word lists (read in a background worker so the app stays smooth).
+      const { fr: frLoaded, ja: jaLoaded } = await preloadCoursesInBackground({
+        base: import.meta.env.BASE_URL,
+        french: !fr,
+        japanese: !(ja && !jaIsOldBuiltIn),
+      });
       if (cancelled) return;
       startTransition(() => {
         if (frLoaded) setFrenchDataset(frLoaded);
