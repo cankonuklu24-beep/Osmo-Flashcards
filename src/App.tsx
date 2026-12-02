@@ -47,7 +47,7 @@ import { DonateModal } from './components/DonateModal';
 import type { GameKind } from './components/GamesView';
 import { AddMenu } from './components/AddMenu';
 import { Onboarding, markOnboarded, needsOnboarding } from './components/Onboarding';
-import { newImageRef, putImage } from './lib/imageStore';
+import { getImage, newImageRef, putImage } from './lib/imageStore';
 import { usePrefs } from './lib/prefs';
 import {
   cloudEnabled,
@@ -56,8 +56,14 @@ import {
   pullWorkspace,
   pushWorkspace,
   submitDeckForReview,
+  countDeckAdd,
+  fetchMyProfile,
+  logActivityDay,
+  type CloudProfile,
   type CommunityDeck,
 } from './lib/cloud';
+import { fetchAiQuota, type AiQuota } from './lib/aiDecks';
+import { FeedbackModal } from './components/FeedbackModal';
 import { useThemeCustomization } from './context/ThemeContext';
 import {
   buildSpanishLevelDecks,
@@ -87,11 +93,12 @@ const DecksView = lazy(() => import('./components/DecksView').then((m) => ({ def
 const SocialView = lazy(() => import('./components/SocialView').then((m) => ({ default: m.SocialView })));
 const ProgressView = lazy(() => import('./components/ProgressView').then((m) => ({ default: m.ProgressView })));
 const AdminView = lazy(() => import('./components/AdminView').then((m) => ({ default: m.AdminView })));
+const ModerationView = lazy(() => import('./components/ModerationView').then((m) => ({ default: m.ModerationView })));
 const SettingsView = lazy(() => import('./components/SettingsView').then((m) => ({ default: m.SettingsView })));
 const GamesHub = lazy(() => import('./components/GamesHub').then((m) => ({ default: m.GamesHub })));
 const GamesView = lazy(() => import('./components/GamesView').then((m) => ({ default: m.GamesView })));
 
-type AppTab = 'home' | 'study' | 'languages' | 'decks' | 'games' | 'social' | 'progress' | 'settings' | 'admin';
+type AppTab = 'home' | 'study' | 'languages' | 'decks' | 'games' | 'social' | 'progress' | 'settings' | 'admin' | 'moderation';
 
 const VALID_TABS = new Set<AppTab>([
   'home',
@@ -103,6 +110,7 @@ const VALID_TABS = new Set<AppTab>([
   'progress',
   'settings',
   'admin',
+  'moderation',
 ]);
 
 function readTabFromHash(): AppTab {
@@ -131,8 +139,11 @@ export default function App() {
   const [browseTrack, setBrowseTrack] = useState<CourseId | null>(null);
   const [donateOpen, setDonateOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [cloudProfile, setCloudProfile] = useState<CloudProfile | null>(null);
+  const [aiQuota, setAiQuota] = useState<AiQuota | null>(null);
   const [showOnboarding, setShowOnboarding] = useState(false);
-  const [builderRequest, setBuilderRequest] = useState<{ n: number; mode: 'write' | 'paste' } | null>(null);
+  const [builderRequest, setBuilderRequest] = useState<{ n: number; mode: 'write' | 'paste' | 'ai' | 'anki' } | null>(null);
   const [game, setGame] = useState<{ deck: VocabularyDeck; kind: GameKind } | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const syncReady = useRef(false);
@@ -173,6 +184,24 @@ export default function App() {
     void getSession().then(setSession);
     return onSessionChange(setSession);
   }, []);
+
+  // One anonymous "opened today" mark per device, so we can see whether people come back
+  useEffect(() => {
+    if (!cloudEnabled) return;
+    void logActivityDay().catch(() => undefined);
+  }, [session?.user.id]);
+
+  // Role (moderation) and plan (Premium, AI decks left) of the signed-in account
+  useEffect(() => {
+    if (!session) {
+      setCloudProfile(null);
+      setAiQuota(null);
+      return;
+    }
+    void fetchMyProfile().then(setCloudProfile).catch(() => undefined);
+    void fetchAiQuota().then(setAiQuota).catch(() => undefined);
+  }, [session?.user.id]);
+  const isModerator = cloudProfile?.role === 'moderator' || cloudProfile?.role === 'admin';
 
   useEffect(() => {
     syncReady.current = false;
@@ -583,6 +612,7 @@ export default function App() {
       return {
       id: `${deckId}-card-${i + 1}`,
       image_ref: imageRef,
+      choices: c.choices?.length ? c.choices.slice(0, 3) : undefined,
       source_id: 'user-made',
       language: promptLang,
       target_language: targetLang,
@@ -624,10 +654,19 @@ export default function App() {
   };
 
   const handlePublishDeck = async (deck: VocabularyDeck) => {
-    const cards = buildStudyCardsForDirection(
+    const studyCards = buildStudyCardsForDirection(
       mergedEntries.filter((e) => e.id && deck.sense_ids.includes(e.id)),
       deck.direction,
-    ).map((c) => ({ front: c.promptWord, back: c.correctTranslation }));
+    );
+    // Pictures are kept in IndexedDB under a short key; resolve them so they can be uploaded
+    const cards = await Promise.all(
+      studyCards.map(async (c) => ({
+        front: c.promptWord,
+        back: c.correctTranslation,
+        image: c.imageRef ? await getImage(c.imageRef) : null,
+        choices: c.choices,
+      })),
+    );
     if (cards.length === 0) throw new Error(t(uiLang, 'This deck has no cards to publish.', 'Bu destede yayınlanacak kart yok.'));
     await submitDeckForReview(deck, cards, activeProfile.display_name);
     setWorkspace((prev) => ({
@@ -644,7 +683,7 @@ export default function App() {
       localId,
       direction,
       cd.level,
-      cd.cards.map((c) => ({ front: c.front, back: c.back, image: c.image_url ?? null })),
+      cd.cards.map((c) => ({ front: c.front, back: c.back, image: c.image_url ?? null, choices: c.choices })),
     );
     const deck: VocabularyDeck = {
       id: localId,
@@ -663,6 +702,7 @@ export default function App() {
       publish_status: 'private',
     };
     setWorkspace((prev) => ({ ...prev, entries: [...prev.entries, ...entries], decks: [deck, ...prev.decks] }));
+    if (cd.owner_id !== 'featured') void countDeckAdd(cd.id);
   };
 
   // Library decks added before they had pictures pick them up once per visit
@@ -1290,7 +1330,24 @@ export default function App() {
               })
             }
             onOpenAccount={() => setAuthModalOpen(true)}
+            onOpenFeedback={() => setFeedbackOpen(true)}
+            onOpenModeration={isModerator ? () => navigateTab('moderation') : undefined}
+            planLabel={
+              session
+                ? `${cloudProfile?.plan === 'premium' ? 'Premium' : t(uiLang, 'Free', 'Ücretsiz')}${
+                    aiQuota ? ` · ${t(uiLang, `AI decks left: ${Math.max(0, aiQuota.limit - aiQuota.used)}/${aiQuota.limit}`, `Kalan AI destesi: ${Math.max(0, aiQuota.limit - aiQuota.used)}/${aiQuota.limit}`)}` : ''
+                  }`
+                : null
+            }
           />
+        ) : activeTab === 'moderation' ? (
+          isModerator ? (
+            <ModerationView uiLang={uiLang} />
+          ) : (
+            <p className="mx-auto max-w-md p-6 text-center text-sm text-slate-500">
+              {t(uiLang, 'Moderation is for moderators. Sign in with a moderator account.', 'Moderasyon moderatörler içindir. Moderatör hesabıyla giriş yap.')}
+            </p>
+          )
         ) : (
           <AdminView
             uiLang={uiLang}
@@ -1452,6 +1509,7 @@ export default function App() {
 
       <DonateModal isOpen={donateOpen} onClose={() => setDonateOpen(false)} uiLang={uiLang} />
 
+      {feedbackOpen && <FeedbackModal uiLang={uiLang} page={activeTab} onClose={() => setFeedbackOpen(false)} />}
       <AddMenu
         isOpen={addOpen}
         uiLang={uiLang}

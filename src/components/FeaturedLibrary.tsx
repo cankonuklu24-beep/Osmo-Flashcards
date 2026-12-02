@@ -49,7 +49,9 @@ export function FeaturedLibrary({ uiLang, decks, onImportCommunityDeck, onStartD
     try {
       const res = await fetch(BASE + meta.file);
       if (!res.ok) throw new Error(t(uiLang, 'Could not load that deck.', 'Bu deste yüklenemedi.'));
-      const data = (await res.json()) as { cards: Array<{ front: string; back: string; image?: string }> };
+      const data = (await res.json()) as {
+        cards: Array<{ front: string; back: string; image?: string; choices?: string[] }>;
+      };
       onImportCommunityDeck({
         id: meta.id,
         owner_id: 'featured',
@@ -63,6 +65,7 @@ export function FeaturedLibrary({ uiLang, decks, onImportCommunityDeck, onStartD
           front: c.front,
           back: c.back,
           image_url: c.image ? (/^https?:/.test(c.image) ? c.image : BASE + c.image) : null,
+          choices: c.choices,
         })),
         status: 'published',
         report_count: 0,

@@ -118,6 +118,8 @@ export interface RawVocabEntry {
   stroke_count?: number | null;
   /** Key of a picture saved in IndexedDB (see lib/imageStore.ts), shown on the card. */
   image_ref?: string;
+  /** Hand-written or AI-made wrong answers for multiple choice (otherwise other cards are used). */
+  choices?: string[];
   school_grade?: string;
   jlpt_level?: JapaneseLevel | null;
   jlpt_raw_level?: string;
@@ -160,6 +162,8 @@ export interface StudyCard {
   kunyomiNote?: string;
   strokeCount?: number | null;
   imageRef?: string;
+  /** Wrong answers written for this card (multiple choice). */
+  choices?: string[];
 }
 
 export interface SpanishLevelSummary {
@@ -225,6 +229,8 @@ export interface VocabularyDeck {
   cover_image?: string | null;
   /** Community publishing state: only "published" decks are visible to everyone. */
   publish_status?: 'private' | 'pending' | 'published' | 'rejected';
+  /** Where the cards came from, so imported decks aren't published by accident. */
+  imported_from?: 'anki' | 'ai';
 }
 
 export interface DailyStat {

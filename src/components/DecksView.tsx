@@ -18,6 +18,8 @@ import {
   Send,
   Share2,
   Shield,
+  Sparkles,
+  Star,
   Swords,
   Trash2,
   Users,
@@ -40,6 +42,9 @@ import { cloudEnabled, fetchCommunityDecks, reportDeck, type CommunityDeck } fro
 import { parseCustomCards, type CustomCardInput } from '../lib/customCards';
 import { COURSES } from './HomeView';
 import { COURSE_ICON, iconUrl, pinKey, togglePin, usePins } from '../lib/pins';
+import { AiDeckMaker } from './AiDeckMaker';
+import { AnkiImportButton } from './AnkiImportButton';
+import { PublishConfirmModal, RateDeckModal } from './CommunityModals';
 
 export type { CustomCardInput };
 
@@ -59,7 +64,7 @@ interface DecksViewProps {
   onImportCommunityDeck: (deck: CommunityDeck) => void;
   onPlayGame: (deck: VocabularyDeck, game: GameKind) => void;
   /** Bumped by the home "+ Add" menu to open the deck maker ('paste' opens the import box). */
-  builderRequest?: { n: number; mode: 'write' | 'paste' } | null;
+  builderRequest?: { n: number; mode: 'write' | 'paste' | 'ai' | 'anki' } | null;
   onRequestSignIn: () => void;
   onChallengeFriend: (deck: VocabularyDeck, friendId: string) => Promise<void>;
   onStartCourse: (direction: StudyDirection, deckId?: string) => void;
@@ -72,10 +77,12 @@ interface CardRow {
   front: string;
   back: string;
   image: string | null;
+  /** Wrong answers for multiple choice (AI deck maker or typed) */
+  choices: string[];
 }
 
 let rowKey = 0;
-const emptyRow = (): CardRow => ({ key: ++rowKey, front: '', back: '', image: null });
+const emptyRow = (): CardRow => ({ key: ++rowKey, front: '', back: '', image: null, choices: [] });
 
 /** The language a direction is "about" — used to pick its level scale. */
 function courseOf(direction: StudyDirection): string {
@@ -124,6 +131,10 @@ export function DecksView({
   const [publishAfterSave, setPublishAfterSave] = useState(false);
   const [coverImage, setCoverImage] = useState<string | null>(null);
   const [selectedSenseIds, setSelectedSenseIds] = useState<string[]>([]);
+  const [showAi, setShowAi] = useState(false);
+  const [importedFrom, setImportedFrom] = useState<'anki' | 'ai' | undefined>(undefined);
+  const [publishDeck, setPublishDeck] = useState<VocabularyDeck | null>(null);
+  const [rateTarget, setRateTarget] = useState<VocabularyDeck | null>(null);
   const coverInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -142,7 +153,12 @@ export function DecksView({
     () =>
       rows
         .filter((r) => r.front.trim() && r.back.trim())
-        .map((r) => ({ front: r.front.trim(), back: r.back.trim(), image: r.image })),
+        .map((r) => ({
+          front: r.front.trim(),
+          back: r.back.trim(),
+          image: r.image,
+          choices: r.choices.map((c) => c.trim()).filter(Boolean).slice(0, 3),
+        })),
     [rows],
   );
   const pastePreview = useMemo(() => parseCustomCards(pasteText), [pasteText]);
@@ -175,7 +191,8 @@ export function DecksView({
     if (!builderRequest) return;
     setShowBuilder(true);
     setSource('write');
-    setShowPaste(builderRequest.mode === 'paste');
+    setShowPaste(builderRequest.mode === 'paste' || builderRequest.mode === 'anki');
+    setShowAi(builderRequest.mode === 'ai');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [builderRequest]);
 
@@ -225,23 +242,13 @@ export function DecksView({
         sense_ids: source === 'pick' ? selectedSenseIds : [],
         cover_image: coverImage,
         publish_status: 'private',
+        ...(source === 'write' && importedFrom ? { imported_from: importedFrom } : {}),
       },
       source === 'write' ? customCards : undefined,
     );
 
-    let msg = t(uiLang, 'Deck saved. It’s ready to study.', 'Deste kaydedildi. Çalışmaya hazır.');
-    if (publishAfterSave) {
-      try {
-        await onPublishDeck(created);
-        msg = t(
-          uiLang,
-          'Deck saved and sent for review. It appears in Community decks once it’s approved.',
-          'Deste kaydedildi ve incelemeye gönderildi. Onaylanınca Topluluk destelerinde görünür.',
-        );
-      } catch (err) {
-        setErrorMsg((err as Error).message);
-      }
-    }
+    const msg = t(uiLang, 'Deck saved. It’s ready to study.', 'Deste kaydedildi. Çalışmaya hazır.');
+    if (publishAfterSave) setPublishDeck(created);
 
     setTitle('');
     setDescription('');
@@ -251,6 +258,8 @@ export function DecksView({
     setShowPaste(false);
     setCoverImage(null);
     setPublishAfterSave(false);
+    setImportedFrom(undefined);
+    setShowAi(false);
     setShowBuilder(false);
     setStatusMsg(msg);
   };
@@ -487,15 +496,50 @@ export function DecksView({
                   <span className="text-xs font-semibold text-slate-500 tabular-nums">
                     {customCards.length} {t(uiLang, 'cards ready', 'kart hazır')}
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => setShowPaste((v) => !v)}
-                    className="va-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold cursor-pointer"
-                  >
-                    <ClipboardPaste className="h-3.5 w-3.5" aria-hidden="true" />
-                    {t(uiLang, 'Paste from Quizlet / Anki', 'Quizlet / Anki’den yapıştır')}
-                  </button>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowAi((v) => !v)}
+                      aria-pressed={showAi}
+                      className="va-btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold cursor-pointer"
+                    >
+                      <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                      {t(uiLang, 'Make with AI', 'AI ile yap')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowPaste((v) => !v)}
+                      className="va-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold cursor-pointer"
+                    >
+                      <ClipboardPaste className="h-3.5 w-3.5" aria-hidden="true" />
+                      {t(uiLang, 'Import from Quizlet / Anki', 'Quizlet / Anki’den aktar')}
+                    </button>
+                  </div>
                 </div>
+
+                {showAi && (
+                  <AiDeckMaker
+                    uiLang={uiLang}
+                    signedIn={signedIn}
+                    onRequestSignIn={onRequestSignIn}
+                    onCards={(result) => {
+                      setRows((prev) => [
+                        ...prev.filter((r) => r.front.trim() || r.back.trim() || r.image),
+                        ...result.cards.map((c) => ({ ...emptyRow(), front: c.front, back: c.back, choices: c.choices ?? [] })),
+                      ]);
+                      if (!title.trim()) setTitle(result.title.slice(0, 80));
+                      setImportedFrom('ai');
+                      setShowAi(false);
+                      setStatusMsg(
+                        t(
+                          uiLang,
+                          `${result.cards.length} cards made. Check them below, then save the deck.`,
+                          `${result.cards.length} kart yapıldı. Aşağıda kontrol et, sonra desteyi kaydet.`,
+                        ),
+                      );
+                    }}
+                  />
+                )}
 
                 {showPaste && (
                   <div className="va-inset space-y-2 p-3">
@@ -506,6 +550,56 @@ export function DecksView({
                         'Quizlet: seti aç → ⋯ → Dışa aktar → Metni kopyala. Anki: Dosya → Dışa aktar → “Notes in plain text”. Ya da her satıra “ön - arka” yaz.',
                       )}
                     </p>
+                    <AnkiImportButton
+                      uiLang={uiLang}
+                      onCards={async (deckName, cards) => {
+                        setImportedFrom('anki');
+                        if (cards.length <= 300) {
+                          setRows((prev) => [
+                            ...prev.filter((r) => r.front.trim() || r.back.trim() || r.image),
+                            ...cards.map((c) => ({
+                              ...emptyRow(),
+                              front: c.front,
+                              back: c.back,
+                              image: c.image ?? null,
+                              choices: c.choices ?? [],
+                            })),
+                          ]);
+                          if (!title.trim()) setTitle(deckName.slice(0, 80));
+                          setShowPaste(false);
+                          setStatusMsg(
+                            t(uiLang, `${cards.length} cards imported. Check them, then save.`, `${cards.length} kart aktarıldı. Kontrol et, sonra kaydet.`),
+                          );
+                          return;
+                        }
+                        // Big decks go straight in; editing thousands of rows here would be slow
+                        await onCreateDeck(
+                          {
+                            owner_username: profile.username,
+                            title: (title.trim() || deckName).slice(0, 80),
+                            description: description.trim(),
+                            direction,
+                            cefr_level: level as VocabularyDeck['cefr_level'],
+                            is_public: false,
+                            is_official: false,
+                            sense_ids: [],
+                            cover_image: coverImage,
+                            publish_status: 'private',
+                            imported_from: 'anki',
+                          },
+                          cards,
+                        );
+                        setShowBuilder(false);
+                        setImportedFrom(undefined);
+                        setStatusMsg(
+                          t(
+                            uiLang,
+                            `“${deckName}” imported with ${cards.length.toLocaleString()} cards. It’s in Your decks.`,
+                            `“${deckName}” ${cards.length.toLocaleString()} kartla aktarıldı. Destelerin bölümünde.`,
+                          ),
+                        );
+                      }}
+                    />
                     <textarea
                       rows={6}
                       value={pasteText}
@@ -563,6 +657,15 @@ export function DecksView({
                           aria-label={t(uiLang, `Card ${i + 1} definition`, `Kart ${i + 1} tanım`)}
                           className="va-input w-full px-3 py-2 text-sm"
                         />
+                        {row.choices.length > 0 && (
+                          <input
+                            value={row.choices.join('; ')}
+                            onChange={(e) => updateRow(row.key, { choices: e.target.value.split(';').map((c) => c.trimStart()) })}
+                            aria-label={t(uiLang, `Card ${i + 1} wrong answers`, `Kart ${i + 1} yanlış cevaplar`)}
+                            title={t(uiLang, 'Wrong answers for multiple choice, separated by ;', 'Çoktan seçmeli için yanlış cevaplar, ; ile ayır')}
+                            className="va-input w-full px-3 py-1.5 text-xs text-slate-500 sm:col-span-2"
+                          />
+                        )}
                       </div>
                       <label
                         className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-lg border-2 border-dashed border-slate-300 text-slate-400 hover:text-slate-600 dark:border-slate-600"
@@ -644,8 +747,8 @@ export function DecksView({
                   {cloudEnabled
                     ? t(
                         uiLang,
-                        'A quick review checks it first, then everyone can find it.',
-                        'Önce kısa bir incelemeden geçer, sonra herkes bulabilir.',
+                        'You’ll confirm you made the cards. A quick review checks it, then everyone can find and rate it.',
+                        'Kartları senin yaptığını onaylayacaksın. Kısa bir incelemeden sonra herkes bulup puanlayabilir.',
                       )
                     : t(uiLang, 'Opens once accounts are live.', 'Hesaplar açılınca kullanılabilir.')}
                 </span>
@@ -714,6 +817,33 @@ export function DecksView({
         <DeckSection title={t(uiLang, 'Your decks', 'Destelerin')}>
           {ownDecks.map((deck) => renderDeck(deck))}
         </DeckSection>
+      )}
+
+      {publishDeck && (
+        <PublishConfirmModal
+          uiLang={uiLang}
+          deckTitle={publishDeck.title}
+          importedFrom={publishDeck.imported_from}
+          onClose={() => setPublishDeck(null)}
+          onConfirm={async () => {
+            await onPublishDeck(publishDeck);
+            setStatusMsg(
+              t(
+                uiLang,
+                'Sent for review. It appears in Community decks once it’s approved.',
+                'İncelemeye gönderildi. Onaylanınca Topluluk destelerinde görünür.',
+              ),
+            );
+          }}
+        />
+      )}
+      {rateTarget && (
+        <RateDeckModal
+          uiLang={uiLang}
+          deckId={rateTarget.id.slice('community-'.length)}
+          deckTitle={rateTarget.title}
+          onClose={() => setRateTarget(null)}
+        />
       )}
 
       <DeckSection title={t(uiLang, 'Osmo decks', 'Osmo desteleri')}>
@@ -821,7 +951,19 @@ export function DecksView({
               <Swords className="h-4 w-4" aria-hidden="true" />
             </button>
 
-            {!deck.is_official && cloudEnabled && (!deck.publish_status || deck.publish_status === 'private' || deck.publish_status === 'rejected') && (
+            {deck.id.startsWith('community-') && !deck.id.startsWith('community-featured-') && cloudEnabled && (
+              <button
+                type="button"
+                onClick={() => (signedIn ? setRateTarget(deck) : onRequestSignIn())}
+                aria-label={t(uiLang, 'Rate this deck', 'Bu desteyi puanla')}
+                title={t(uiLang, 'Rate this deck', 'Bu desteyi puanla')}
+                className="va-btn-secondary inline-flex h-9 w-9 items-center justify-center rounded-full cursor-pointer"
+              >
+                <Star className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
+
+            {!deck.is_official && !deck.id.startsWith('community-') && cloudEnabled && (!deck.publish_status || deck.publish_status === 'private' || deck.publish_status === 'rejected') && (
               <button
                 type="button"
                 onClick={async () => {
@@ -829,12 +971,7 @@ export function DecksView({
                     onRequestSignIn();
                     return;
                   }
-                  try {
-                    await onPublishDeck(deck);
-                    setStatusMsg(t(uiLang, 'Sent for review.', 'İncelemeye gönderildi.'));
-                  } catch (err) {
-                    setErrorMsg((err as Error).message);
-                  }
+                  setPublishDeck(deck);
                 }}
                 aria-label={t(uiLang, 'Publish', 'Yayınla')}
               title={t(uiLang, 'Publish', 'Yayınla')}

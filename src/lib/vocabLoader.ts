@@ -109,6 +109,8 @@ function buildCardBase(
     kunyomiNote: e.kunyomi_note,
     strokeCount: e.stroke_count ?? null,
     imageRef: e.image_ref,
+    // Written wrong answers only fit the card's own direction (front → back)
+    choices: correctTranslation === e.translation_text && e.choices?.length ? e.choices : undefined,
   };
 }
 

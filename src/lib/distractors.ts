@@ -73,6 +73,29 @@ export function buildMultipleChoiceOptions(
   const targetTransNorm = normalize(target.correctTranslation);
   const targetPromptNorm = normalize(target.promptWord);
 
+  // Cards with their own written wrong answers (AI-made or typed) use those
+  const own = Array.from(
+    new Set((target.choices ?? []).map((c) => c.trim()).filter((c) => c && normalize(c) !== targetTransNorm)),
+  ).slice(0, 3);
+  if (own.length >= 3) {
+    const mixed = shuffleArray(
+      [
+        { id: target.senseId, text: target.correctTranslation, correct: true },
+        ...own.map((text, i) => ({ id: `${target.senseId}#wrong${i}`, text, correct: false })),
+      ],
+      rng,
+    );
+    return mixed.map((o, idx) => ({
+      senseId: o.id,
+      label: OPTION_LABELS[idx] ?? String(idx + 1),
+      translationText: o.text,
+      promptWord: o.correct ? target.promptWord : '',
+      spanishArticle: o.correct ? target.spanishArticle : null,
+      spanishSide: o.correct ? target.spanishSide : null,
+      isCorrect: o.correct,
+    }));
+  }
+
   const seenTranslations = new Set<string>([targetTransNorm]);
   const seenPrompts = new Set<string>([targetPromptNorm]);
 

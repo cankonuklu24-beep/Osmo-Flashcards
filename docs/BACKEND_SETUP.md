@@ -72,12 +72,56 @@ Add the same three `VITE_...` values in the host's **Environment variables** set
 
 ---
 
-## Planned upgrades (not built yet)
+## 9. The AI deck maker (PDF / photo → flashcards)
 
-| Idea | How it would work | Effort |
-|---|---|---|
-| **In-app review queue** | A Moderation tab that lists pending decks with Approve/Reject buttons instead of using Supabase's Table Editor. | Small |
-| **Community review** | Trusted users (e.g. accounts older than 30 days with a 7-day streak) vote on pending decks. 3 approvals publish automatically. | Medium |
-| **Automatic screening** | A Supabase Edge Function runs when a deck is submitted. It sends the text (and cover image) to a moderation API and auto-rejects obvious spam or abuse, so humans only review borderline decks. | Medium |
-| **Discussion boards** ("subreddit") | Boards per language → threads → replies, with upvotes and the same report and hide rules. Uses the same accounts and tables pattern. | Large, best after accounts have real users |
-| **Images on individual cards** | Same storage bucket as covers, one image per card (great for anatomy). | Small–medium |
+The AI runs on Supabase (an "Edge Function"), so your Gemini key is never in the website.
+
+1. Get a Gemini API key: <https://aistudio.google.com/apikey> → **Create API key**. Copy it.
+2. In Supabase open **Edge Functions → Secrets** and add:
+   - `GEMINI_API_KEY` = the key you copied
+   - `GEMINI_MODEL` = optional. Leave it out to use `gemini-flash-latest`; set a specific model name to lock it.
+3. Open **Edge Functions → Deploy a new function → Via Editor**. Name it exactly `make-deck`.
+   Delete the sample code, paste all of `supabase/functions/make-deck/index.ts` from this repo, and click **Deploy**.
+   (If you prefer the command line: `npx supabase functions deploy make-deck` from the project folder.)
+4. Leave **"Verify JWT"** on. The function also checks the person is signed in.
+5. Test it: sign in on the site → Decks → New deck → Write my own cards → **Make with AI** → choose a PDF → Make cards.
+
+**Limits:** free accounts get **3 AI decks a month**, Premium **50**. Change the numbers in the `ai_quota()` function in `schema.sql` and run that part again.
+**Costs:** you pay Google per use. Watch it under Google AI Studio → Usage. A typical deck costs a few cents.
+**Premium by hand (until payments exist):** Table Editor → `profiles` → set `plan` to `premium` (and optionally `premium_until`).
+
+## 10. After the first setup: running the newer parts
+
+`schema.sql` now has a **Part 2** (ratings, add counts, card pictures, feedback, usage numbers, AI limits, plans, account deletion).
+Paste the whole file into the SQL Editor and **Run** again. It's safe to re-run; it only adds what's missing.
+
+## 11. What's in the app now
+
+| Feature | Where |
+|---|---|
+| Sign in with Google or an email link | Settings → Account |
+| Delete account (required by the app stores) | Settings → Account → Delete account |
+| Sync progress between devices | automatic after sign-in |
+| Publish a deck (with a "these are my cards" confirmation) | Decks → ✈ on your deck |
+| Search community decks, sort by rating / most added / new | Community |
+| Rate a deck 1–5 stars with a short review | Decks → ☆ on a deck you added from the community |
+| Report a deck (wrong answers, copyright, spam, offensive) | Community → Report |
+| Moderation queue, reported decks, feedback inbox, usage numbers | Settings → Moderation (only for `moderator`/`admin` roles) |
+| AI deck maker (PDF, photos, or notes → cards with 3 wrong answers each) | Decks → New deck → Make with AI, or Home → + → Make a deck with AI |
+| Anki import (.apkg, with pictures and cloze cards; stays on the device) | Decks → New deck → Import from Quizlet / Anki |
+| Install on a phone (works offline) | Settings → Put Osmo on your phone |
+| Send feedback | Settings → Send feedback |
+| Privacy policy and terms | `/privacy.html`, `/terms.html` (drafts: have a lawyer check them) |
+
+**Usage numbers** count devices, not people, using a random id. "Came back after a week" is the share of devices first seen 8–14 days ago that opened Osmo again 7+ days later. That's the number that tells you whether Osmo is working.
+
+## Still to do
+
+| Idea | How it would work |
+|---|---|
+| **Payments** | Web: Paddle or Lemon Squeezy checkout; a webhook (another Edge Function) sets `profiles.plan = 'premium'`. Phone apps: Apple/Google in-app purchase via RevenueCat, same webhook idea. |
+| **App Store / Play Store apps** | Wrap the site with Capacitor. Add Sign in with Apple (Apple requires it when Google sign-in is offered). |
+| **Daily reminders** | Web push needs a small server job that sends a notification each day; phone apps can schedule local notifications. |
+| **Card pictures across devices** | Pictures in your own (unpublished) decks are saved only on the device; sync uploads them only when a deck is published. |
+| **Community review** | Trusted users vote on pending decks; 3 approvals publish automatically. |
+| **Automatic screening** | An Edge Function checks new decks with a moderation API before a human looks. |

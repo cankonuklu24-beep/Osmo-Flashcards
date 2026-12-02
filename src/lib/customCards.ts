@@ -4,6 +4,8 @@ export interface CustomCardInput {
   back: string;
   /** Picture as a data URL (from the deck maker) or a web URL (community decks). */
   image?: string | null;
+  /** Up to three wrong answers for multiple choice (AI deck maker, Anki import). */
+  choices?: string[];
 }
 
 function cleanCell(text: string): string {
