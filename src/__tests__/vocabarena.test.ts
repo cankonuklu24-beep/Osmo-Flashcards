@@ -342,15 +342,13 @@ import {
   validateBackgroundImageFile,
 } from '../lib/customization';
 
-describe('Osmo Customization System (9 Themes, Font Pairings, Validation & Persistence)', () => {
-  it('defines all 9 distinct themes (no Frosted Glass) and exact theme-default font pairings', () => {
+describe('Osmo Customization System (7 Themes, Font Pairings, Validation & Persistence)', () => {
+  it('defines all 7 distinct themes (no Frosted Glass) and exact theme-default font pairings', () => {
     expect(VISUAL_THEMES.map((t) => t.id)).toEqual([
       'osmo',
       'liquid-glass',
       'frutiger-aero',
       'neon',
-      'classic',
-      'minimal',
       'retro',
       'chalkboard',
       'risograph',
@@ -361,8 +359,6 @@ describe('Osmo Customization System (9 Themes, Font Pairings, Validation & Persi
     expect(getThemeDefaultFont('liquid-glass')).toBe('inter');
     expect(getThemeDefaultFont('frutiger-aero')).toBe('nunito-sans');
     expect(getThemeDefaultFont('neon')).toBe('space-grotesk');
-    expect(getThemeDefaultFont('classic')).toBe('roboto');
-    expect(getThemeDefaultFont('minimal')).toBe('dm-sans');
     expect(getThemeDefaultFont('retro')).toBe('space-mono');
     expect(getThemeDefaultFont('chalkboard')).toBe('patrick-hand');
     expect(getThemeDefaultFont('risograph')).toBe('space-grotesk');

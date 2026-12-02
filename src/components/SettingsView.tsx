@@ -172,57 +172,6 @@ function ThemeMiniPreview({ themeId, accentColor }: { themeId: VisualThemeId; ac
     );
   }
 
-  if (themeId === 'classic') {
-    return (
-      <div
-        className="relative h-32 w-full overflow-hidden rounded-lg border border-[#d6cdbe] p-3"
-        style={{
-          background: 'linear-gradient(145deg, #f7f3eb 0%, #ede6d8 100%)',
-        }}
-      >
-        <div className="relative flex h-full flex-col justify-between rounded-md border border-[#d6cdbe] bg-[#fffefb] p-2.5 shadow-xs">
-          <div className="flex items-center justify-between border-b border-[#ece6da] pb-1.5">
-            <span className="text-[11px] font-bold text-[#292524]">el libro · book</span>
-            <span className="rounded bg-[#1e40af] px-2 py-0.5 text-[10px] font-semibold text-white">
-              A1
-            </span>
-          </div>
-          <div className="flex items-center justify-between gap-2 pt-1">
-            <div className="h-2 w-24 rounded-full bg-[#e7e0d2] overflow-hidden">
-              <div className="h-full w-3/5 rounded-full bg-[#1e40af]" />
-            </div>
-            <span className="rounded border border-[#cbc1af] bg-[#f5f0e6] px-2 py-0.5 text-[10px] font-semibold text-[#292524]">
-              Serif-clean
-            </span>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (themeId === 'minimal') {
-    return (
-      <div className="relative h-32 w-full overflow-hidden rounded-md border border-zinc-200 bg-zinc-50 p-3">
-        <div className="flex h-full flex-col justify-between rounded-md border border-zinc-200 bg-white p-2.5">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold text-zinc-900">la luz · light</span>
-            <span className="rounded bg-zinc-900 px-2 py-0.5 text-[10px] font-medium text-white">
-              A1
-            </span>
-          </div>
-          <div className="flex items-center justify-between gap-2">
-            <div className="h-1.5 w-24 rounded-sm bg-zinc-200 overflow-hidden">
-              <div className="h-full w-2/3 bg-zinc-700" />
-            </div>
-            <span className="rounded border border-zinc-300 px-2 py-0.5 text-[10px] font-medium text-zinc-700">
-              Clean
-            </span>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   if (themeId === 'chalkboard') {
     return (
       <div
@@ -1034,23 +983,11 @@ export function SettingsView({
                       'Retro Workstation uses fixed 2px pixel corners and 3D beveled borders instead of glass blur or soft glow.',
                       'Retro teması, cam bulanıklığı veya yumuşak parıltı yerine sabit 2px piksel köşeler ve 3B kabartmalı kenarlıklar kullanır.',
                     )
-                  : settings.visualTheme === 'minimal'
-                    ? t(
-                        uiLang,
-                        'Minimal omits glass blur, drop shadows, and neon glow to preserve pure uncluttered geometry.',
-                        'Minimal teması, sade ve dikkat dağıtmayan geometri için cam bulanıklığını, gölgeleri ve neon parlaklığını devre dışı bırakır.',
-                      )
-                    : settings.visualTheme === 'osmo'
+                  : settings.visualTheme === 'osmo'
                       ? t(
                           uiLang,
                           'Osmo uses solid chunky surfaces with thick outlines — no glass blur or glow.',
                           'Osmo teması kalın çizgili, düz ve tombul yüzeyler kullanır — cam bulanıklığı veya parıltı yok.',
-                        )
-                    : settings.visualTheme === 'classic'
-                      ? t(
-                          uiLang,
-                          'Classic focuses on warm solid stationery surfaces with restrained borders rather than translucent glass blur.',
-                          'Klasik tema, yarı saydam cam bulanıklığı yerine ölçülü kenarlıklara sahip sıcak kağıt yüzeylere odaklanır.',
                         )
                       : t(
                           uiLang,

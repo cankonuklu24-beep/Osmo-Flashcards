@@ -416,8 +416,8 @@ export function StudyArena({
 
   return (
     <div className={`mx-auto max-w-5xl space-y-4 lg:space-y-6 ${selectedOption ? 'pb-28 lg:pb-0' : ''}`}>
-      {/* Phone lesson bar: close · progress · settings, like a Duolingo lesson */}
-      <div className="flex items-center gap-3 lg:hidden">
+      {/* Lesson bar: close · progress · settings, like a Duolingo lesson (phones and desktop) */}
+      <div className="flex items-center gap-3">
         <button
           type="button"
           onClick={onExit}
@@ -449,7 +449,7 @@ export function StudyArena({
       </div>
 
       {/* Study Configuration & Daily Goal Bar */}
-      <section className={`va-card p-4 ${showSettings ? '' : 'hidden'} lg:block`}>
+      <section className={`va-card p-4 ${showSettings ? '' : 'hidden'}`}>
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap items-center gap-2">
             <HudDropdown<StudyDirection>
@@ -1099,8 +1099,8 @@ export function StudyArena({
                 <p className="mt-4 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
                   {t(
                     uiLang,
-                    'Press and hold the word card (or press I) to inspect part of speech, Spanish gender/article, level, and an example sentence without revealing the answer.',
-                    'Yanıtı görmeden sözcük türünü, İspanyolca artikel/cinsiyetini, düzeyi ve örnek cümleyi incelemek için kelimeye basılı tutun (veya I tuşuna basın).',
+                    'Hold the word (or press I) for hints. The answer stays hidden.',
+                    'İpucu için kelimeye basılı tut (veya I’ya bas). Cevap gizli kalır.',
                   )}
                 </p>
               )}

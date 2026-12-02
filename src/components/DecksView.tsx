@@ -32,6 +32,7 @@ import { resizeImageToDataUrl } from '../lib/images';
 import type { GameKind } from './GamesView';
 import { cloudEnabled, fetchCommunityDecks, reportDeck, type CommunityDeck } from '../lib/cloud';
 import { parseCustomCards, type CustomCardInput } from '../lib/customCards';
+import { FeaturedLibrary } from './FeaturedLibrary';
 
 export type { CustomCardInput };
 
@@ -54,18 +55,6 @@ interface DecksViewProps {
   builderRequest?: { n: number; mode: 'write' | 'paste' } | null;
   onRequestSignIn: () => void;
   onChallengeFriend: (deck: VocabularyDeck, friendId: string) => Promise<void>;
-}
-
-interface FeaturedDeckMeta {
-  id: string;
-  file: string;
-  title: string;
-  description: string;
-  direction: StudyDirection;
-  level: string;
-  author: string;
-  count: number;
-  cover?: string;
 }
 
 const DIRECTIONS: StudyDirection[] = ['es-en', 'en-es', 'fr-en', 'en-fr', 'ja-en', 'en-ja', 'en-tr', 'tr-en', 'tr-tr', 'en-en'];
@@ -126,50 +115,6 @@ export function DecksView({
   const [coverImage, setCoverImage] = useState<string | null>(null);
   const [selectedSenseIds, setSelectedSenseIds] = useState<string[]>([]);
   const coverInputRef = useRef<HTMLInputElement>(null);
-
-  // Featured decks: hand-picked community decks shipped with the site (public/data/community)
-  const [featured, setFeatured] = useState<FeaturedDeckMeta[]>([]);
-  const [importingId, setImportingId] = useState<string | null>(null);
-  useEffect(() => {
-    fetch(`${import.meta.env.BASE_URL}data/community/index.json`)
-      .then((r) => (r.ok ? r.json() : { decks: [] }))
-      .then((data: { decks?: FeaturedDeckMeta[] }) => setFeatured(data.decks ?? []))
-      .catch(() => setFeatured([]));
-  }, []);
-
-  const importFeatured = async (meta: FeaturedDeckMeta) => {
-    setImportingId(meta.id);
-    try {
-      const res = await fetch(`${import.meta.env.BASE_URL}data/community/${meta.file}`);
-      if (!res.ok) throw new Error('Could not load that deck.');
-      const data = (await res.json()) as { cards: Array<{ front: string; back: string; image?: string }> };
-      const base = `${import.meta.env.BASE_URL}data/community/`;
-      const cards = data.cards.map((c) => ({
-        front: c.front,
-        back: c.back,
-        image_url: c.image ? (/^https?:/.test(c.image) ? c.image : base + c.image) : null,
-      }));
-      onImportCommunityDeck({
-        id: meta.id,
-        owner_id: 'featured',
-        owner_name: meta.author,
-        title: meta.title,
-        description: meta.description,
-        direction: meta.direction,
-        level: meta.level,
-        cover_url: meta.cover ? `${import.meta.env.BASE_URL}data/community/${meta.cover}` : null,
-        cards,
-        status: 'published',
-        report_count: 0,
-        created_at: new Date().toISOString(),
-      });
-      setStatusMsg(t(uiLang, `“${meta.title}” added to your decks.`, `“${meta.title}” destelerine eklendi.`));
-    } catch (err) {
-      setErrorMsg((err as Error).message);
-    } finally {
-      setImportingId(null);
-    }
-  };
 
   // Community decks (only when online features are set up)
   const [communityDecks, setCommunityDecks] = useState<CommunityDeck[]>([]);
@@ -766,43 +711,18 @@ export function DecksView({
         )}
       </DeckSection>
 
-      {/* Featured community decks (shipped with the site) */}
+      {/* Featured decks shipped with the site (exam words, anatomy …) */}
       <section>
         <h2 className="mb-3 text-xl text-slate-900 dark:text-slate-100">
           {t(uiLang, 'Featured decks', 'Öne çıkan desteler')}
         </h2>
-        {featured.length === 0 ? (
-          <p className="text-sm text-slate-500">
-            {t(uiLang, 'Exam decks (TYT, AYT, SAT…) are on the way.', 'Sınav desteleri (TYT, AYT, SAT…) yolda.')}
-          </p>
-        ) : (
-          <div className="grid gap-3 sm:grid-cols-2">
-            {featured
-              .filter((f) => filterDir === 'ALL' || f.direction === filterDir)
-              .map((f) => {
-                const added = decks.some((d) => d.id === `community-${f.id}`);
-                return (
-                  <article key={f.id} className="va-card flex items-center gap-3 p-4">
-                    <div className="min-w-0 flex-1">
-                      <p className="text-xs font-semibold text-slate-500">
-                        {f.level} · {f.count} {t(uiLang, 'cards', 'kart')} · {f.author}
-                      </p>
-                      <h3 className="truncate text-base font-bold text-slate-900 dark:text-slate-100">{f.title}</h3>
-                      <p className="line-clamp-2 text-sm text-slate-600 dark:text-slate-400">{f.description}</p>
-                    </div>
-                    <button
-                      type="button"
-                      disabled={added || importingId === f.id}
-                      onClick={() => void importFeatured(f)}
-                      className="va-btn-primary shrink-0 px-3 py-2 text-xs font-semibold disabled:opacity-50 cursor-pointer"
-                    >
-                      {added ? t(uiLang, 'Added', 'Eklendi') : t(uiLang, 'Add', 'Ekle')}
-                    </button>
-                  </article>
-                );
-              })}
-          </div>
-        )}
+        <FeaturedLibrary
+          uiLang={uiLang}
+          decks={decks}
+          filterDir={filterDir}
+          onImportCommunityDeck={onImportCommunityDeck}
+          onStartDeck={onStartDeck}
+        />
       </section>
 
       {/* Community decks */}

@@ -6,7 +6,10 @@ import type {
   LeaderboardRow,
   UiLanguage,
   UserProfile,
+  VocabularyDeck,
 } from '../types/vocab';
+import type { CommunityDeck } from '../lib/cloud';
+import { FeaturedLibrary } from './FeaturedLibrary';
 import { LEAGUE_LABELS, t } from '../lib/i18n';
 import { LeagueEmblem } from './LeagueEmblem';
 
@@ -25,6 +28,9 @@ interface SocialViewProps {
   onRespondFriendRequest: (friendshipId: string, action: 'accepted' | 'declined') => Promise<void>;
   onRemoveFriendship: (friendshipId: string) => Promise<void>;
   onPlayDeckChallenge: (challenge: DeckChallengeRecord) => void;
+  decks: VocabularyDeck[];
+  onImportCommunityDeck: (deck: CommunityDeck) => void;
+  onStartDeck: (deck: VocabularyDeck) => void;
 }
 
 export function SocialView({
@@ -41,6 +47,9 @@ export function SocialView({
   onAcceptInviteCode,
   onRespondFriendRequest,
   onRemoveFriendship,
+  decks,
+  onImportCommunityDeck,
+  onStartDeck,
   onPlayDeckChallenge,
 }: SocialViewProps) {
   const [friendUsername, setFriendUsername] = useState('');
@@ -104,6 +113,19 @@ export function SocialView({
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
+      {/* Library: extra courses you can pick (anatomy, exam words …); none of them are on by default */}
+      <section>
+        <h1 className="text-2xl text-slate-900 dark:text-slate-100">{t(uiLang, 'Library', 'Kütüphane')}</h1>
+        <p className="mb-3 text-sm text-slate-600 dark:text-slate-400">
+          {t(
+            uiLang,
+            'Extra decks you can add: anatomy with pictures, exam words and more. Added decks show up in Decks.',
+            'Ekleyebileceğin ek desteler: resimli anatomi, sınav kelimeleri ve daha fazlası. Eklediklerin Desteler’de görünür.',
+          )}
+        </p>
+        <FeaturedLibrary uiLang={uiLang} decks={decks} onImportCommunityDeck={onImportCommunityDeck} onStartDeck={onStartDeck} />
+      </section>
+
       {/* Header & Shareable Invite Link */}
       <section className="va-card p-6">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">

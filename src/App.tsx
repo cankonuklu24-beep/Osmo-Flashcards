@@ -1133,6 +1133,14 @@ export default function App() {
           <SocialView
             profile={activeProfile}
             uiLang={uiLang}
+            decks={activeDecks}
+            onImportCommunityDeck={handleImportCommunityDeck}
+            onStartDeck={(deck) => {
+              setActiveDeck(deck);
+              setActiveChallengeId(null);
+              navigateTab('study');
+              setSessionSeed((s) => s + 1);
+            }}
             friendships={activeFriendships}
             deckChallenges={activeDeckChallenges}
             leaderboardPeriod={leaderboardPeriod}

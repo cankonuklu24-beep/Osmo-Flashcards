@@ -5,8 +5,6 @@ export type VisualThemeId =
   | 'liquid-glass'
   | 'frutiger-aero'
   | 'neon'
-  | 'classic'
-  | 'minimal'
   | 'retro'
   | 'chalkboard'
   | 'risograph';
@@ -126,12 +124,12 @@ export const VISUAL_THEMES: ThemeMeta[] = [
     id: 'liquid-glass',
     nameEn: 'Liquid Glass',
     nameTr: 'Sıvı Cam (Liquid Glass)',
-    taglineEn: 'Translucent · Specular · Layered Depth',
-    taglineTr: 'Yarı Saydam · Işıltılı · Katmanlı Derinlik',
+    taglineEn: 'Real glass · Everything see-through',
+    taglineTr: 'Gerçek cam · Her şey saydam',
     descriptionEn:
-      'Translucent layered glass surfaces with smooth backdrop blur, specular rim light, and subtle prism gradients.',
+      'Every surface is a pane of frosted glass with bright edges over a colourful backdrop: menus, buttons, cards and answers.',
     descriptionTr:
-      'Akıcı bulanıklık, ışıltılı kenar yansımaları ve prizma geçişleri sunan katmanlı yarı saydam cam yüzeyler.',
+      'Menüler, düğmeler, kartlar ve cevaplar dahil her yüzey, renkli bir arka plan üstünde parlak kenarlı buzlu cam.',
     defaultFont: 'inter',
     defaultAccent: '#059669',
     defaultRadius: 16,
@@ -171,40 +169,6 @@ export const VISUAL_THEMES: ThemeMeta[] = [
     defaultRadius: 12,
     supportsGlass: false,
     supportsGlow: true,
-    supportsRadiusControl: true,
-  },
-  {
-    id: 'classic',
-    nameEn: 'Classic',
-    nameTr: 'Klasik (Classic)',
-    taglineEn: 'Warm Neutral · Refined · Timeless',
-    taglineTr: 'Sıcak Nötr · Dengeli · Zamansız',
-    descriptionEn:
-      'Timeless editorial proportions with warm neutral stationery tones, refined hairline borders, and restrained shadows.',
-    descriptionTr:
-      'Sıcak nötr kağıt tonları, zarif ince çerçeveler ve ölçülü gölgelerle dengeli, klasik çalışma arayüzü.',
-    defaultFont: 'roboto',
-    defaultAccent: '#1e40af',
-    defaultRadius: 8,
-    supportsGlass: false,
-    supportsGlow: false,
-    supportsRadiusControl: true,
-  },
-  {
-    id: 'minimal',
-    nameEn: 'Minimal',
-    nameTr: 'Minimal',
-    taglineEn: 'Uncluttered · Geometric · Pure Focus',
-    taglineTr: 'Yalın · Geometrik · Tam Odak',
-    descriptionEn:
-      'Extremely clean, distraction-free geometry with generous whitespace, quiet neutral tones, and razor-sharp contrast.',
-    descriptionTr:
-      'Gereksiz süslemelerden arındırılmış, bol boşluklu, yalın geometrik yapı ve yüksek okunabilirlik.',
-    defaultFont: 'dm-sans',
-    defaultAccent: '#E4002B',
-    defaultRadius: 6,
-    supportsGlass: false,
-    supportsGlow: false,
     supportsRadiusControl: true,
   },
   {
@@ -544,8 +508,6 @@ export function loadCustomizationSettings(): CustomizationSettings {
       'liquid-glass',
       'frutiger-aero',
       'neon',
-      'classic',
-      'minimal',
       'retro',
       'chalkboard',
       'risograph',

@@ -88,33 +88,45 @@ export function ThemeBackdrop() {
         <div className={`absolute inset-0 ${canvasClass}`} />
       )}
 
-      {/* Liquid Glass: big drifting colour blobs behind frosted panels */}
+      {/* Liquid Glass: bold colour shapes for the glass panes to bend and frost */}
       {theme === 'liquid-glass' && showArt && (
         <div className="absolute inset-0">
-          <div className="va-liquid-orb va-liquid-orb-1" />
-          <div className="va-liquid-orb va-liquid-orb-2" />
           <div className="osmo-glass-blob osmo-glass-blob-a" />
           <div className="osmo-glass-blob osmo-glass-blob-b" />
           <div className="osmo-glass-blob osmo-glass-blob-c" />
-          <div className="va-liquid-sheen" />
+          <div className="osmo-glass-shape osmo-glass-shape-1" />
+          <div className="osmo-glass-shape osmo-glass-shape-2" />
+          <div className="osmo-glass-shape osmo-glass-shape-3" />
+          <div className="osmo-glass-ribbon" />
+          <div className="osmo-glass-lines" />
         </div>
       )}
 
-      {/* Frutiger Aero: bright sky, rainbow, clouds, swirls, glossy hills and bubbles everywhere */}
+      {/* Frutiger Aero: bright sky, clouds, swirls, glossy hills and bubbles everywhere */}
       {theme === 'frutiger-aero' && showArt && (
         <div className="absolute inset-0">
           <div className="osmo-aero-rays" />
           <div className="osmo-aero-sun" />
-          <div className="osmo-aero-rainbow" />
           <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" className="osmo-aero-swirls absolute inset-0 h-full w-full">
-            <g fill="none" stroke="#ffffff" strokeLinecap="round">
-              <path strokeWidth="5" d="M-20,560 C120,520 210,430 190,350 C175,290 110,285 100,330 C92,368 140,380 150,352" />
-              <path strokeWidth="3" d="M60,520 C40,460 70,420 110,430 C140,438 140,470 118,474" />
-              <path strokeWidth="4" d="M1460,120 C1340,150 1260,230 1290,300 C1310,348 1370,340 1372,300 C1374,270 1340,262 1330,284" />
-              <path strokeWidth="3" d="M1300,250 C1240,250 1205,300 1225,340 C1240,368 1275,360 1272,336" />
-              <path strokeWidth="4" d="M700,-20 C690,60 760,120 830,100 C880,86 878,30 840,28 C810,27 806,60 828,64" />
-              <path strokeWidth="3" d="M1100,920 C1080,820 1150,760 1210,780 C1252,794 1246,846 1212,846 C1188,846 1182,820 1200,812" />
-              <path strokeWidth="3" d="M420,930 C440,860 400,800 350,810 C312,818 316,862 346,862" />
+            {/* floral swirls, like early-2000s wallpaper vines */}
+            <g fill="none" stroke="currentColor" strokeLinecap="round">
+              <path strokeWidth="6" d="M-20,600 C120,560 220,470 200,380 C185,318 118,312 106,358 C98,394 146,404 156,376" />
+              <path strokeWidth="4" d="M60,560 C40,500 72,458 114,468 C146,476 146,510 122,514" />
+              <path strokeWidth="4" d="M150,470 C210,470 250,520 236,566 C226,598 192,594 194,570" />
+              <path strokeWidth="5" d="M1460,110 C1330,140 1250,230 1282,304 C1302,352 1366,344 1370,302 C1374,270 1338,262 1326,286" />
+              <path strokeWidth="3.5" d="M1296,250 C1236,250 1200,300 1220,342 C1236,370 1272,362 1268,336" />
+              <path strokeWidth="3.5" d="M1340,190 C1380,150 1440,160 1446,210" />
+              <path strokeWidth="4" d="M1110,930 C1088,826 1156,764 1218,782 C1262,796 1256,850 1220,850 C1196,850 1190,824 1208,816" />
+              <path strokeWidth="3.5" d="M380,940 C400,862 360,802 308,812 C270,820 274,866 306,866" />
+            </g>
+            <g fill="currentColor">
+              <path d="M196,420 c22,-18 52,-14 66,6 c-24,16 -52,14 -66,-6 z" />
+              <path d="M84,520 c-6,-26 10,-50 34,-54 c4,26 -10,48 -34,54 z" />
+              <path d="M226,520 c26,-4 46,14 48,38 c-26,2 -44,-14 -48,-38 z" />
+              <path d="M1290,330 c-20,18 -50,18 -64,-2 c22,-18 50,-16 64,2 z" />
+              <path d="M1380,250 c18,-20 48,-22 64,-4 c-18,22 -48,22 -64,4 z" />
+              <path d="M1150,800 c-4,-26 14,-48 40,-50 c2,26 -14,46 -40,50 z" />
+              <path d="M330,830 c22,-14 50,-6 60,16 c-22,14 -50,6 -60,-16 z" />
             </g>
           </svg>
           <svg viewBox="0 0 1440 900" preserveAspectRatio="none" className="absolute inset-0 h-full w-full">
@@ -173,17 +185,6 @@ export function ThemeBackdrop() {
             <div className="osmo-synth-grid" />
           </div>
           <div className="osmo-scanlines" />
-        </div>
-      )}
-
-      {/* Classic: newspaper column rules */}
-      {theme === 'classic' && showArt && <div className="osmo-news-columns absolute inset-0" />}
-
-      {/* Minimal: Swiss grid lines and one red square */}
-      {theme === 'minimal' && showArt && (
-        <div className="absolute inset-0">
-          <div className="osmo-swiss-grid absolute inset-0" />
-          <div className="osmo-swiss-square" />
         </div>
       )}
 

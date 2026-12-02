@@ -1,7 +1,6 @@
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { motion, useDragControls } from 'motion/react';
 import {
-  BicepsFlexed,
   Bone,
   Check,
   ChevronRight,
@@ -251,6 +250,7 @@ export function HomeView({
   onContinue,
   onOpenProgress,
   onOpenAdd,
+  onOpenSocial,
 }: HomeViewProps) {
   const [layout, setLayout] = useState<HomeLayout>(() => loadLayout());
   const [editing, setEditing] = useState(false);
@@ -603,39 +603,24 @@ export function HomeView({
         </div>
 
         {!editing && (
-          <section>
-            <h2 className="mb-2 text-base text-slate-900 sm:mb-3 sm:text-lg dark:text-slate-100">{t(uiLang, 'Coming soon', 'Yakında')}</h2>
-            <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-4 sm:overflow-visible sm:px-0">
-              <ComingSoonCard
-                bg="#C9B6FF"
-                ink="#3B1F7A"
-                shape="#B39DF5"
-                title={t(uiLang, 'Skeletal anatomy', 'İskelet anatomisi')}
-                subtitle={t(uiLang, 'Human · bones by picture', 'İnsan · resimlerle kemikler')}
-                icon={<Bone className="h-9 w-9 sm:h-14 sm:w-14" strokeWidth={2.25} />}
-              />
-              <ComingSoonCard
-                bg="#FFB3D1"
-                ink="#7A1747"
-                shape="#F59AC0"
-                title={t(uiLang, 'Muscular anatomy', 'Kas anatomisi')}
-                subtitle={t(uiLang, 'Human · muscles by picture', 'İnsan · resimlerle kaslar')}
-                icon={<BicepsFlexed className="h-9 w-9 sm:h-14 sm:w-14" strokeWidth={2.25} />}
-              />
-              <ComingSoonCard
-                bg="#E3D3B8"
-                ink="#4F3A1C"
-                shape="#D6C19F"
-                title={t(uiLang, 'More languages', 'Daha fazla dil')}
-                subtitle={t(uiLang, 'Korean, Chinese, Arabic, Russian, Ancient Egyptian', 'Korece, Çince, Arapça, Rusça, Eski Mısırca')}
-                icon={
-                  <span style={{ fontFamily: COURSE_GLYPH_FONT, fontWeight: 900 }} className="text-4xl leading-none sm:text-6xl">
-                    한
-                  </span>
-                }
-              />
-            </div>
-          </section>
+          <button
+            type="button"
+            onClick={onOpenSocial}
+            className="va-card flex w-full items-center gap-3 p-4 text-left cursor-pointer"
+          >
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-violet-200 text-violet-900">
+              <Bone className="h-6 w-6" strokeWidth={2.4} aria-hidden="true" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-extrabold text-slate-900 dark:text-slate-100">
+                {t(uiLang, 'More in the Library', 'Kütüphanede daha fazlası')}
+              </span>
+              <span className="block truncate text-sm text-slate-500">
+                {t(uiLang, 'Anatomy with pictures, exam words and more', 'Resimli anatomi, sınav kelimeleri ve daha fazlası')}
+              </span>
+            </span>
+            <ChevronRight className="h-5 w-5 text-slate-400" aria-hidden="true" />
+          </button>
         )}
       </div>
 
@@ -646,37 +631,6 @@ export function HomeView({
   );
 }
 
-function ComingSoonCard({
-  bg,
-  ink,
-  shape,
-  title,
-  subtitle,
-  icon,
-}: {
-  bg: string;
-  ink: string;
-  shape: string;
-  title: string;
-  subtitle: string;
-  icon: ReactNode;
-}) {
-  return (
-    <div
-      className="osmo-course relative w-44 shrink-0 snap-start overflow-hidden p-3 opacity-90 sm:w-auto sm:p-4"
-      style={courseVars(bg, ink, shape)}
-    >
-      <span className="absolute right-3 top-3 rounded-full bg-white/60 px-2 py-0.5 text-[11px] font-black uppercase tracking-wide dark:bg-black/30">
-        Soon
-      </span>
-      <span className="block" aria-hidden="true">
-        {icon}
-      </span>
-      <span className="mt-2 block text-base font-black leading-tight sm:mt-3 sm:text-lg">{title}</span>
-      <span className="mt-0.5 line-clamp-2 block text-xs font-bold opacity-80">{subtitle}</span>
-    </div>
-  );
-}
 
 function CourseTile({
   id,
