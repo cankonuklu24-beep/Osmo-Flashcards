@@ -10,12 +10,12 @@
     --va-font-sans: 'Inter', system-ui, -apple-system, sans-serif;
     --va-font-display: 'Inter', system-ui, -apple-system, sans-serif;
 
-    --va-accent: #b4532a;
-    --va-accent-hover: #9a4423;
-    --va-accent-light: #d9875f;
-    --va-accent-soft: rgba(180, 83, 42, 0.12);
-    --va-accent-border: rgba(180, 83, 42, 0.45);
-    --va-accent-rgb: 180, 83, 42;
+    --va-accent: #f2552c;
+    --va-accent-hover: #d0431e;
+    --va-accent-light: #ff8a66;
+    --va-accent-soft: rgba(242, 85, 44, 0.12);
+    --va-accent-border: rgba(242, 85, 44, 0.45);
+    --va-accent-rgb: 242, 85, 44;
     --va-accent-contrast: #ffffff;
 
     --va-glass-alpha: 0.78;
@@ -197,170 +197,248 @@ html.dark .va-accent-text {
 }
 
 /* ============================================================================
-   THEME 0: PAPER (Osmo default)
-   Warm paper, ink text, serif headings. Solid surfaces, no glass, no glow.
-   Tailwind's cool "slate" greys are re-tinted to warm ink tones so every
-   screen picks up the palette without touching each component.
+   THEME 0: OSMO (default)
+   Chunky and playful: thick outlines, a darker "lip" under cards and buttons
+   so they look pressable, rounded bold type. Dark mode uses soft charcoals.
+   Tailwind's slate greys are swapped for a neutral scale so every screen
+   matches without editing each component.
    ============================================================================ */
 
-[data-va-theme="paper"] {
-  --color-slate-50: #faf6ee;
-  --color-slate-100: #f2ece1;
-  --color-slate-200: #e4dacb;
-  --color-slate-300: #cfc2ae;
-  --color-slate-400: #a8998a;
-  --color-slate-500: #85776a;
-  --color-slate-600: #66594e;
-  --color-slate-700: #4a3f36;
-  --color-slate-800: #342c25;
-  --color-slate-900: #241e19;
-  --color-slate-950: #17130f;
-  --paper: #f5efe4;
-  --paper-raised: #fffbf4;
-  --paper-line: #e2d7c5;
-  --ink: #241e19;
+[data-va-theme="osmo"] {
+  --color-slate-50: #f7f7f8;
+  --color-slate-100: #f2f3f5;
+  --color-slate-200: #e3e5e8;
+  --color-slate-300: #c4c9ce;
+  --color-slate-400: #949ba4;
+  --color-slate-500: #80848e;
+  --color-slate-600: #5c5e66;
+  --color-slate-700: #4e5058;
+  --color-slate-800: #383a40;
+  --color-slate-900: #2b2d31;
+  --color-slate-950: #1e1f22;
+  --o-page: #ffffff;
+  --o-surface: #ffffff;
+  --o-sunken: #f7f7f8;
+  --o-line: #e3e5e8;
+  --o-lip: #d3d6da;
+  --o-text: #2b2d31;
 }
-html.dark[data-va-theme="paper"] {
-  --paper: #191512;
-  --paper-raised: #221d19;
-  --paper-line: #3a322b;
-  --ink: #f2ece1;
+html.dark[data-va-theme="osmo"] {
+  --o-page: #313338;
+  --o-surface: #2b2d31;
+  --o-sunken: #232428;
+  --o-line: #3f4147;
+  --o-lip: #1e1f22;
+  --o-text: #f2f3f5;
 }
 
-html[data-va-theme="paper"] {
-  background-color: var(--paper);
-  color: var(--ink);
+html[data-va-theme="osmo"] {
+  background-color: var(--o-page);
+  color: var(--o-text);
 }
 
-[data-va-theme="paper"] h1,
-[data-va-theme="paper"] h2 {
+[data-va-theme="osmo"] h1,
+[data-va-theme="osmo"] h2,
+[data-va-theme="osmo"] h3 {
+  font-weight: 800;
   letter-spacing: -0.01em;
+}
+
+[data-va-theme="osmo"] .va-header {
+  background-color: var(--o-page);
+  border-bottom: 2px solid var(--o-line);
+}
+
+[data-va-theme="osmo"] .va-card,
+[data-va-theme="osmo"] .va-modal {
+  background-color: var(--o-surface);
+  border: 2px solid var(--o-line);
+  border-bottom-width: 4px;
+  box-shadow: none;
+}
+
+[data-va-theme="osmo"] .va-subcard {
+  background-color: var(--o-surface);
+  border: 2px solid var(--o-line);
+  border-bottom-width: 4px;
+}
+[data-va-theme="osmo"] .va-subcard:hover {
+  background-color: var(--o-sunken);
+}
+
+[data-va-theme="osmo"] .va-inset {
+  background-color: var(--o-sunken);
+  border: 2px solid var(--o-line);
+}
+
+[data-va-theme="osmo"] .va-input {
+  background-color: var(--o-sunken);
+  border: 2px solid var(--o-line);
   font-weight: 600;
 }
-
-[data-va-theme="paper"] .va-header {
-  background-color: color-mix(in srgb, var(--paper) 94%, transparent);
-  border-bottom: 1px solid var(--paper-line);
+html.dark[data-va-theme="osmo"] .va-input {
+  color: var(--o-text);
 }
 
-[data-va-theme="paper"] .va-card,
-[data-va-theme="paper"] .va-modal {
-  background-color: var(--paper-raised);
-  border: 1px solid var(--paper-line);
-  box-shadow: 0 1px 0 rgba(36, 30, 25, 0.04), 0 8px 24px -18px rgba(36, 30, 25, 0.25);
+[data-va-theme="osmo"] .va-btn-primary,
+[data-va-theme="osmo"] .va-btn-secondary {
+  font-weight: 800;
+  transition: transform 80ms ease, box-shadow 80ms ease, background-color 120ms ease, filter 120ms ease;
 }
-html.dark[data-va-theme="paper"] .va-card,
-html.dark[data-va-theme="paper"] .va-modal {
-  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.3), 0 10px 26px -18px rgba(0, 0, 0, 0.7);
+[data-va-theme="osmo"] .va-btn-primary {
+  border: none;
+  box-shadow: 0 4px 0 var(--va-accent-hover);
 }
-
-[data-va-theme="paper"] .va-subcard {
-  background-color: color-mix(in srgb, var(--paper-raised) 70%, var(--paper));
-  border: 1px solid var(--paper-line);
+[data-va-theme="osmo"] .va-btn-primary:hover:not(:disabled) {
+  background-color: var(--va-accent);
+  filter: brightness(1.06);
 }
-[data-va-theme="paper"] .va-subcard:hover {
-  border-color: color-mix(in srgb, var(--va-accent) 45%, var(--paper-line));
+[data-va-theme="osmo"] .va-btn-primary:active:not(:disabled) {
+  transform: translateY(4px);
+  box-shadow: 0 0 0 var(--va-accent-hover);
 }
-
-[data-va-theme="paper"] .va-inset {
-  background-color: var(--paper);
-  border: 1px solid var(--paper-line);
+[data-va-theme="osmo"] .va-btn-secondary {
+  background-color: var(--o-surface);
+  border: 2px solid var(--o-line);
+  box-shadow: 0 3px 0 var(--o-line);
+  color: var(--o-text);
 }
-
-[data-va-theme="paper"] .va-input {
-  background-color: var(--paper-raised);
-  border: 1px solid var(--paper-line);
+[data-va-theme="osmo"] .va-btn-secondary:hover:not(:disabled) {
+  background-color: var(--o-sunken);
 }
-html.dark[data-va-theme="paper"] .va-input {
-  color: var(--ink);
-}
-
-[data-va-theme="paper"] .va-btn-primary {
-  border: 1px solid rgba(0, 0, 0, 0.08);
-  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.14);
-}
-[data-va-theme="paper"] .va-btn-primary:active:not(:disabled) {
-  transform: translateY(1px);
+[data-va-theme="osmo"] .va-btn-secondary:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 0 0 var(--o-line);
 }
 
-[data-va-theme="paper"] .va-btn-secondary {
-  background-color: transparent;
-  border: 1px solid var(--paper-line);
-  color: var(--ink);
-}
-[data-va-theme="paper"] .va-btn-secondary:hover:not(:disabled) {
-  background-color: color-mix(in srgb, var(--ink) 5%, transparent);
-}
-
-/* Paper background: flat paper colour plus a very faint grain so it doesn't feel like a flat screen */
-.va-bg-default-paper {
-  background-color: var(--paper, #f5efe4);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.14 0 0 0 0 0.12 0 0 0 0 0.1 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-}
-html.dark .va-bg-default-paper {
-  background-color: var(--paper, #191512);
+.va-bg-default-osmo {
+  background-color: var(--o-page, #ffffff);
 }
 
 /* ---------------------------------------------------------------------------
-   Osmo navigation (used by every theme)
+   App shell: Discord-style course rail + Duolingo-style sidebar (all themes)
    --------------------------------------------------------------------------- */
 
-.osmo-wordmark {
-  font-family: var(--va-font-display);
-  font-weight: 700;
-  letter-spacing: -0.02em;
+.osmo-rail {
+  background-color: color-mix(in srgb, var(--color-slate-200) 55%, transparent);
 }
-.osmo-wordmark-dot {
-  display: inline-block;
-  width: 0.32em;
-  height: 0.32em;
-  margin-left: 0.08em;
-  border-radius: 9999px;
-  background-color: var(--va-accent);
-  transform: translateY(-0.05em);
+html.dark .osmo-rail {
+  background-color: color-mix(in srgb, var(--color-slate-950) 80%, transparent);
+}
+[data-va-theme="osmo"] .osmo-rail {
+  background-color: var(--o-sunken);
+  border-right: 2px solid var(--o-line);
+}
+html.dark[data-va-theme="osmo"] .osmo-rail {
+  background-color: #1e1f22;
+  border-right: none;
+}
+
+.osmo-rail-btn {
+  position: relative;
+  display: flex;
+  height: 48px;
+  width: 48px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 24px;
+  font-weight: 800;
+  transition: border-radius 160ms ease, transform 120ms ease;
+}
+.osmo-rail-btn:hover,
+.osmo-rail-btn[aria-current='true'] {
+  border-radius: 16px;
+}
+/* the little pill to the left of the active / hovered course, like Discord */
+.osmo-rail-btn::before {
+  content: '';
+  position: absolute;
+  left: -12px;
+  top: 50%;
+  height: 0;
+  width: 4px;
+  border-radius: 0 4px 4px 0;
+  background-color: var(--o-text, #2b2d31);
+  transform: translateY(-50%);
+  transition: height 160ms ease;
+}
+html.dark .osmo-rail-btn::before {
+  background-color: #f2f3f5;
+}
+.osmo-rail-btn:hover::before {
+  height: 20px;
+}
+.osmo-rail-btn[aria-current='true']::before {
+  height: 36px;
+}
+
+.osmo-sidebar {
+  border-right: 2px solid var(--o-line, rgba(148, 163, 184, 0.3));
+}
+[data-va-theme="osmo"] .osmo-sidebar {
+  background-color: var(--o-page);
+}
+html.dark[data-va-theme="osmo"] .osmo-sidebar {
+  background-color: var(--o-surface);
+  border-right: none;
+}
+
+.osmo-wordmark {
+  font-family: 'Nunito', var(--va-font-display);
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  color: var(--va-accent);
 }
 
 .osmo-nav-link {
-  position: relative;
-  display: inline-flex;
+  display: flex;
+  width: 100%;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0.4rem 0.7rem;
-  border-radius: var(--va-radius-sm);
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: var(--color-slate-600);
-  transition: color 150ms ease, background-color 150ms ease;
+  gap: 0.85rem;
+  padding: 0.55rem 0.75rem;
+  border: 2px solid transparent;
+  border-radius: 14px;
+  font-size: 0.95rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--color-slate-500);
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
 }
 .osmo-nav-link:hover {
-  color: var(--color-slate-900);
   background-color: color-mix(in srgb, var(--color-slate-500) 10%, transparent);
-}
-html.dark .osmo-nav-link {
-  color: var(--color-slate-300);
-}
-html.dark .osmo-nav-link:hover {
-  color: var(--color-slate-50);
 }
 .osmo-nav-link[aria-current='page'] {
   color: var(--va-accent);
   background-color: var(--va-accent-soft);
-  font-weight: 600;
+  border-color: color-mix(in srgb, var(--va-accent) 55%, transparent);
+}
+html.dark .osmo-nav-link {
+  color: var(--color-slate-400);
 }
 html.dark .osmo-nav-link[aria-current='page'] {
   color: var(--va-accent-light);
 }
+.osmo-nav-icon {
+  display: flex;
+  height: 2rem;
+  width: 2rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  color: #ffffff;
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.18);
+}
 
 /* Mobile bottom tab bar */
 .osmo-tabbar {
-  background-color: color-mix(in srgb, var(--paper, #ffffff) 96%, transparent);
-  border-top: 1px solid var(--paper-line, rgba(148, 163, 184, 0.35));
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+  background-color: var(--o-page, #ffffff);
+  border-top: 2px solid var(--o-line, rgba(148, 163, 184, 0.35));
   padding-bottom: env(safe-area-inset-bottom);
 }
 html.dark .osmo-tabbar {
-  background-color: color-mix(in srgb, var(--paper, #0f172a) 94%, transparent);
+  background-color: var(--o-surface, #0f172a);
 }
 .osmo-tab {
   display: flex;
@@ -370,21 +448,102 @@ html.dark .osmo-tabbar {
   gap: 2px;
   padding: 8px 0 6px;
   font-size: 11px;
-  font-weight: 500;
-  color: var(--color-slate-500);
+  font-weight: 800;
+  color: var(--color-slate-400);
 }
 .osmo-tab[aria-current='page'] {
   color: var(--va-accent);
-  font-weight: 600;
 }
 
-/* Small hand-drawn underline for section headings */
-.osmo-scribble {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 8' preserveAspectRatio='none'%3E%3Cpath d='M1 5.5C20 2 38 2.2 60 4.6S101 7 119 2.8' fill='none' stroke='%23B4532A' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: 0 100%;
-  background-size: 100% 0.35em;
-  padding-bottom: 0.2em;
+/* ---------------------------------------------------------------------------
+   Home course cards: colours come from CSS variables so every theme restyles them
+   --------------------------------------------------------------------------- */
+
+.osmo-course {
+  --c-bg-eff: var(--c-bg);
+  --c-ink-eff: var(--c-ink);
+  --c-shape-eff: var(--c-shape);
+  background-color: var(--c-bg-eff);
+  color: var(--c-ink-eff);
+  border-radius: var(--va-radius);
+}
+
+[data-va-theme="osmo"] .osmo-course {
+  border: 2px solid color-mix(in srgb, var(--c-bg) 80%, #000);
+  border-bottom-width: 6px;
+  transition: transform 100ms ease, border-bottom-width 100ms ease;
+}
+[data-va-theme="osmo"] .osmo-course:active {
+  transform: translateY(3px);
+}
+html.dark[data-va-theme="osmo"] .osmo-course {
+  --c-bg-eff: color-mix(in srgb, var(--c-bg) 22%, #2b2d31);
+  --c-ink-eff: var(--c-bg);
+  --c-shape-eff: color-mix(in srgb, var(--c-bg) 30%, #2b2d31);
+  border-color: color-mix(in srgb, var(--c-bg) 35%, #1e1f22);
+}
+
+[data-va-theme="liquid-glass"] .osmo-course {
+  --c-bg-eff: color-mix(in srgb, var(--c-bg) 55%, rgba(255, 255, 255, 0.4));
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 18px 40px -18px rgba(15, 23, 42, 0.25);
+  -webkit-backdrop-filter: blur(var(--va-blur));
+  backdrop-filter: blur(var(--va-blur));
+}
+html.dark[data-va-theme="liquid-glass"] .osmo-course {
+  --c-bg-eff: color-mix(in srgb, var(--c-bg) 18%, rgba(15, 23, 42, 0.7));
+  --c-ink-eff: var(--c-bg);
+  --c-shape-eff: color-mix(in srgb, var(--c-bg) 25%, transparent);
+  border-color: rgba(148, 163, 184, 0.25);
+}
+
+[data-va-theme="frutiger-aero"] .osmo-course {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.65) 0%, rgba(255, 255, 255, 0.1) 48%, transparent 52%);
+  border: 1.5px solid rgba(255, 255, 255, 0.85);
+  box-shadow: inset 0 2px 0 #ffffff, 0 12px 28px -12px rgba(2, 132, 199, 0.35);
+}
+
+[data-va-theme="neon"] .osmo-course {
+  --c-bg-eff: #0b0f22;
+  --c-ink-eff: var(--c-bg);
+  --c-shape-eff: color-mix(in srgb, var(--c-bg) 28%, transparent);
+  border: 1px solid var(--c-bg);
+  box-shadow: 0 0 calc(22px * var(--va-glow-factor)) -4px var(--c-bg), inset 0 0 18px -10px var(--c-bg);
+}
+
+[data-va-theme="classic"] .osmo-course {
+  --c-bg-eff: #fffefb;
+  --c-shape-eff: color-mix(in srgb, var(--c-shape) 45%, #fffefb);
+  border: 1px solid #dcd4c6;
+  box-shadow: 0 4px 14px -4px rgba(41, 37, 36, 0.12);
+}
+html.dark[data-va-theme="classic"] .osmo-course {
+  --c-bg-eff: #211e1b;
+  --c-ink-eff: var(--c-bg);
+  --c-shape-eff: color-mix(in srgb, var(--c-bg) 15%, #211e1b);
+  border-color: #3c3631;
+}
+
+[data-va-theme="minimal"] .osmo-course {
+  --c-bg-eff: #ffffff;
+  --c-ink-eff: #18181b;
+  --c-shape-eff: #f1f1f3;
+  border: 1px solid #e4e4e7;
+}
+html.dark[data-va-theme="minimal"] .osmo-course {
+  --c-bg-eff: #111114;
+  --c-ink-eff: #f4f4f5;
+  --c-shape-eff: #1c1c20;
+  border-color: #27272a;
+}
+
+[data-va-theme="retro"] .osmo-course {
+  border-radius: 2px;
+  border-top: 2px solid rgba(255, 255, 255, 0.85);
+  border-left: 2px solid rgba(255, 255, 255, 0.85);
+  border-right: 2px solid rgba(0, 0, 0, 0.45);
+  border-bottom: 2px solid rgba(0, 0, 0, 0.45);
+  box-shadow: 4px 4px 0 rgba(28, 25, 23, 0.3);
 }
 
 /* ============================================================================

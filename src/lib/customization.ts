@@ -1,7 +1,7 @@
 import type { ThemeMode } from '../types/vocab';
 
 export type VisualThemeId =
-  | 'paper'
+  | 'osmo'
   | 'liquid-glass'
   | 'frutiger-aero'
   | 'neon'
@@ -10,7 +10,7 @@ export type VisualThemeId =
   | 'retro';
 
 export type FontFamilyId =
-  | 'osmo'
+  | 'nunito'
   | 'inter'
   | 'roboto'
   | 'nunito-sans'
@@ -103,18 +103,18 @@ export const ALLOWED_IMAGE_MIME_TYPES = new Set([
 
 export const VISUAL_THEMES: ThemeMeta[] = [
   {
-    id: 'paper',
-    nameEn: 'Paper',
-    nameTr: 'Kağıt',
-    taglineEn: 'Warm · Calm · Osmo default',
-    taglineTr: 'Sıcak · Sakin · Osmo varsayılanı',
+    id: 'osmo',
+    nameEn: 'Osmo',
+    nameTr: 'Osmo',
+    taglineEn: 'Chunky · Playful · Default',
+    taglineTr: 'Tombul · Eğlenceli · Varsayılan',
     descriptionEn:
-      'Warm paper background, ink-coloured text and a serif for headings. Quiet enough to study for an hour.',
+      'Thick outlines, buttons that press down, rounded bold type. Light mode is bright, dark mode is soft charcoal.',
     descriptionTr:
-      'Sıcak kağıt zemin, mürekkep tonlu yazı ve başlıklarda serif. Bir saat çalışacak kadar sakin.',
-    defaultFont: 'osmo',
-    defaultAccent: '#B4532A',
-    defaultRadius: 12,
+      'Kalın çizgiler, basılınca içe çöken düğmeler, yuvarlak kalın yazı. Açık mod parlak, koyu mod yumuşak kömür grisi.',
+    defaultFont: 'nunito',
+    defaultAccent: '#F2552C',
+    defaultRadius: 16,
     supportsGlass: false,
     supportsGlow: false,
     supportsRadiusControl: true,
@@ -225,14 +225,14 @@ export const VISUAL_THEMES: ThemeMeta[] = [
 
 export const FONT_OPTIONS: FontMeta[] = [
   {
-    id: 'osmo',
-    name: 'Osmo (DM Sans + serif)',
-    cssFamily: "'DM Sans', system-ui, -apple-system, sans-serif",
-    displayCssFamily: "'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Noto Serif JP', serif",
-    weightsLabel: '400 · 500 · 600 · 700',
+    id: 'nunito',
+    name: 'Nunito',
+    cssFamily: "'Nunito', 'Nunito Sans', system-ui, -apple-system, sans-serif",
+    displayCssFamily: "'Nunito', 'Nunito Sans', system-ui, -apple-system, sans-serif",
+    weightsLabel: '400 · 600 · 700 · 800 · 900',
     license: 'SIL OFL 1.1',
-    descriptionEn: 'Plain sans for reading, a bookish serif for headings.',
-    descriptionTr: 'Okumak için sade sans, başlıklar için kitapsı serif.',
+    descriptionEn: 'Round, friendly and easy to read at a glance.',
+    descriptionTr: 'Yuvarlak, samimi ve bir bakışta okunaklı.',
   },
   {
     id: 'inter',
@@ -298,9 +298,9 @@ export const FONT_OPTIONS: FontMeta[] = [
 ];
 
 export const ACCENT_SWATCHES: AccentSwatch[] = [
-  { nameEn: 'Terracotta', nameTr: 'Kiremit', hex: '#B4532A' },
-  { nameEn: 'Ink Blue', nameTr: 'Mürekkep Mavisi', hex: '#23467C' },
-  { nameEn: 'Moss', nameTr: 'Yosun', hex: '#4D6B3A' },
+  { nameEn: 'Osmo Coral', nameTr: 'Osmo Mercanı', hex: '#F2552C' },
+  { nameEn: 'Grape', nameTr: 'Üzüm', hex: '#8E5CF7' },
+  { nameEn: 'Lime', nameTr: 'Misket', hex: '#4CB71A' },
   { nameEn: 'Emerald', nameTr: 'Zümrüt', hex: '#059669' },
   { nameEn: 'Aero Sky', nameTr: 'Aero Gök', hex: '#0284c7' },
   { nameEn: 'Cyber Violet', nameTr: 'Siber Mor', hex: '#7c3aed' },
@@ -496,7 +496,7 @@ export function loadCustomizationSettings(): CustomizationSettings {
     const parsed = JSON.parse(raw) as Partial<CustomizationSettings>;
 
     const validThemes = new Set<VisualThemeId>([
-      'paper',
+      'osmo',
       'liquid-glass',
       'frutiger-aero',
       'neon',
@@ -505,7 +505,7 @@ export function loadCustomizationSettings(): CustomizationSettings {
       'retro',
     ]);
     const validFonts = new Set<FontFamilyId>([
-      'osmo',
+      'nunito',
       'inter',
       'roboto',
       'nunito-sans',

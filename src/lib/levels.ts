@@ -7,7 +7,7 @@
  *  - Korean → TOPIK 1–6
  *  - Chinese → HSK 1–6
  *  - Arabic → CEFR-style A1–C2 (no single dominant exam; ACTFL maps onto it)
- *  - Ancient Egyptian & anatomy → simple Foundations / Intermediate / Advanced stages
+ *  - Ancient Egyptian, skeletal anatomy and muscular anatomy → Foundations / Intermediate / Advanced
  *
  * There are no custom tiers (no A0, no C3, no "Beginner" below N5).
  * Old data that still carries those labels is folded into the nearest real level.
@@ -104,7 +104,8 @@ export const COURSE_LEVEL_SYSTEM: Record<string, LevelSystemId> = {
   ko: 'topik',
   zh: 'hsk',
   egy: 'stages', // Ancient Egyptian (hieroglyphs)
-  anatomy: 'stages', // bones & muscles
+  'anatomy-skeletal': 'stages', // human skeletal anatomy (bones)
+  'anatomy-muscular': 'stages', // human muscular anatomy (muscles)
 };
 
 export function levelSystemFor(course: string): LevelSystem {

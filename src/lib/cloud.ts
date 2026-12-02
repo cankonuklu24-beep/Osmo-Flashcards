@@ -33,7 +33,7 @@ function requireCloud(): SupabaseClient {
 export async function signInWithEmail(email: string): Promise<void> {
   const { error } = await requireCloud().auth.signInWithOtp({
     email,
-    options: { emailRedirectTo: window.location.origin },
+    options: { emailRedirectTo: window.location.origin + import.meta.env.BASE_URL },
   });
   if (error) throw error;
 }
@@ -41,7 +41,7 @@ export async function signInWithEmail(email: string): Promise<void> {
 export async function signInWithGoogle(): Promise<void> {
   const { error } = await requireCloud().auth.signInWithOAuth({
     provider: 'google',
-    options: { redirectTo: window.location.origin },
+    options: { redirectTo: window.location.origin + import.meta.env.BASE_URL },
   });
   if (error) throw error;
 }

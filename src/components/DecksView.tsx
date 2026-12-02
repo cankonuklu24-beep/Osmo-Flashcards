@@ -127,7 +127,7 @@ export function DecksView({
   }, [decks, filterDir]);
 
   const handleCopyShareLink = (deck: VocabularyDeck) => {
-    const url = `${window.location.origin}/?deck=${deck.share_code}`;
+    const url = `${window.location.origin}${import.meta.env.BASE_URL}?deck=${deck.share_code}`;
     void navigator.clipboard?.writeText(url);
     setCopiedId(deck.id);
     setTimeout(() => setCopiedId(null), 1800);

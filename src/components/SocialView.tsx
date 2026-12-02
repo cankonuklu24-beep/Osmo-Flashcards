@@ -48,7 +48,7 @@ export function SocialView({
   const [copiedInvite, setCopiedInvite] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; msg: string } | null>(null);
 
-  const inviteUrl = `${window.location.origin}/?invite=${profile.invite_code}`;
+  const inviteUrl = `${window.location.origin}${import.meta.env.BASE_URL}?invite=${profile.invite_code}`;
 
   const incomingRequests = friendships.filter(
     (f) => f.status === 'pending' && f.direction === 'incoming',

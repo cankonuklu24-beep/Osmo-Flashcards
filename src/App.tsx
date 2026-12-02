@@ -1,18 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import {
-  BarChart3,
-  BookOpen,
-  Flame,
-  Heart,
-  House,
-  Languages,
-  Layers,
-  Moon,
-  Settings,
-  Sun,
-  Users,
-} from 'lucide-react';
+import { Flame, Heart, House, Layers, Moon, Plus, Settings, Sun, Trophy, Users } from 'lucide-react';
 import type {
   CefrLevel,
   ChallengeDef,
@@ -55,7 +43,7 @@ import { ProgressView } from './components/ProgressView';
 import { AdminView } from './components/AdminView';
 import { AuthProfileModal } from './components/AuthProfileModal';
 import { SettingsView } from './components/SettingsView';
-import { HomeView, type CourseId } from './components/HomeView';
+import { COURSES, COURSE_GLYPH_FONT, courseIdForDirection, HomeView, type CourseId } from './components/HomeView';
 import { ThemeBackdrop } from './components/ThemeBackdrop';
 import { DonateModal } from './components/DonateModal';
 import {
@@ -263,8 +251,8 @@ export default function App() {
       };
 
       const [frLoaded, jaLoaded] = await Promise.all([
-        fr ? Promise.resolve(null) : preload('fr', '/assets/aistudio/french-15k_779fc026.csv', 'french-15k.csv'),
-        ja ? Promise.resolve(null) : preload('ja', '/assets/aistudio/kanji-n1_56f41f84.csv', 'kanji-n1.csv'),
+        fr ? Promise.resolve(null) : preload('fr', `${import.meta.env.BASE_URL}assets/aistudio/french-15k_779fc026.csv`, 'french-15k.csv'),
+        ja ? Promise.resolve(null) : preload('ja', `${import.meta.env.BASE_URL}assets/aistudio/kanji-n1_56f41f84.csv`, 'kanji-n1.csv'),
       ]);
       if (cancelled) return;
       if (frLoaded) setFrenchDataset(frLoaded);
@@ -659,14 +647,21 @@ export default function App() {
     }));
   };
 
-  const navItems: Array<{ id: AppTab; label: string; icon: typeof House; mobile: boolean }> = [
-    { id: 'home', label: t(uiLang, 'Home', 'Ana Sayfa'), icon: House, mobile: true },
-    { id: 'study', label: t(uiLang, 'Study', 'Çalış'), icon: BookOpen, mobile: true },
-    { id: 'languages', label: t(uiLang, 'Courses', 'Kurslar'), icon: Languages, mobile: false },
-    { id: 'decks', label: t(uiLang, 'Decks', 'Desteler'), icon: Layers, mobile: true },
-    { id: 'social', label: t(uiLang, 'Community', 'Topluluk'), icon: Users, mobile: true },
-    { id: 'progress', label: t(uiLang, 'Progress', 'İlerleme'), icon: BarChart3, mobile: true },
+  const navItems: Array<{ id: AppTab; label: string; icon: typeof House; color: string }> = [
+    { id: 'home', label: t(uiLang, 'Learn', 'Öğren'), icon: House, color: '#F2552C' },
+    { id: 'decks', label: t(uiLang, 'Decks', 'Desteler'), icon: Layers, color: '#2F9BFF' },
+    { id: 'social', label: t(uiLang, 'Community', 'Topluluk'), icon: Users, color: '#8E5CF7' },
+    { id: 'progress', label: t(uiLang, 'Progress', 'İlerleme'), icon: Trophy, color: '#F5A400' },
+    { id: 'settings', label: t(uiLang, 'Settings', 'Ayarlar'), icon: Settings, color: '#80848E' },
   ];
+
+  const activeCourseId = courseIdForDirection(activeDirection);
+  const startCourse = (dir: StudyDirection) => {
+    void handleChangeDirection(dir);
+    setLevelFilter('ALL');
+    navigateTab('study');
+    setSessionSeed((s) => s + 1);
+  };
 
   const todayGoalDone = Boolean(activeDailyStats[todayDateKey()]?.goal_completed);
   const currentStreak = liveStreak(activeProfile);
@@ -679,25 +674,65 @@ export default function App() {
     <div className="relative min-h-screen text-slate-900 dark:text-slate-100">
       <ThemeBackdrop />
 
-      {/* Main navigation */}
-      <header className="va-header sticky top-0 z-30">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-2.5 sm:px-6">
+      <div className="flex min-h-screen">
+        {/* Course rail — one round button per course, like servers in Discord */}
+        <aside
+          aria-label={t(uiLang, 'Courses', 'Kurslar')}
+          className="osmo-rail sticky top-0 hidden h-screen w-[76px] shrink-0 flex-col items-center gap-2 overflow-y-auto py-3 md:flex"
+        >
+          <button
+            type="button"
+            onClick={() => navigateTab('home')}
+            aria-label="Osmo"
+            title="Osmo"
+            className="osmo-rail-btn va-accent-bg cursor-pointer text-2xl"
+            aria-current={activeTab === 'home' ? 'true' : undefined}
+          >
+            o
+          </button>
+          <span className="my-1 h-0.5 w-8 rounded-full bg-slate-300 dark:bg-slate-700" aria-hidden="true" />
+          {COURSES.map((course) => (
+            <button
+              key={course.id}
+              type="button"
+              onClick={() => startCourse(course.direction)}
+              title={t(uiLang, `Study ${course.title.en}`, `${course.title.tr} çalış`)}
+              aria-label={t(uiLang, `Study ${course.title.en}`, `${course.title.tr} çalış`)}
+              aria-current={activeTab === 'study' && activeCourseId === course.id ? 'true' : undefined}
+              className="osmo-rail-btn cursor-pointer text-xl"
+              style={{ backgroundColor: course.bg, color: course.ink, fontFamily: COURSE_GLYPH_FONT }}
+            >
+              {course.glyph}
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={() => {
+              setBrowseTrack(null);
+              navigateTab('languages');
+            }}
+            title={t(uiLang, 'All courses & levels', 'Tüm kurslar ve seviyeler')}
+            aria-label={t(uiLang, 'All courses & levels', 'Tüm kurslar ve seviyeler')}
+            aria-current={activeTab === 'languages' ? 'true' : undefined}
+            className="osmo-rail-btn cursor-pointer bg-white text-emerald-600 dark:bg-slate-800 dark:text-emerald-400"
+          >
+            <Plus className="h-6 w-6" strokeWidth={3} aria-hidden="true" />
+          </button>
+        </aside>
+
+        {/* Sidebar (tablet: icons only, desktop: icons + labels) */}
+        <aside className="osmo-sidebar sticky top-0 hidden h-screen w-[84px] shrink-0 flex-col px-3 py-5 md:flex lg:w-60">
           <a
             href="#home"
             onClick={(e) => {
               e.preventDefault();
               navigateTab('home');
             }}
-            className="osmo-wordmark shrink-0 text-2xl text-slate-900 dark:text-slate-50"
-            aria-label="Osmo"
+            className="osmo-wordmark mb-6 hidden px-3 text-[2rem] leading-none lg:block"
           >
-            osmo<span className="osmo-wordmark-dot" aria-hidden="true" />
+            osmo
           </a>
-
-          <nav
-            aria-label={t(uiLang, 'Primary Navigation', 'Ana Gezinme')}
-            className="hidden items-center gap-0.5 md:flex"
-          >
+          <nav aria-label={t(uiLang, 'Primary Navigation', 'Ana Gezinme')} className="flex flex-col gap-1.5">
             {navItems.map((item) => {
               const Icon = item.icon;
               return (
@@ -706,123 +741,108 @@ export default function App() {
                   type="button"
                   onClick={() => navigateTab(item.id)}
                   aria-current={activeTab === item.id ? 'page' : undefined}
-                  className="osmo-nav-link cursor-pointer whitespace-nowrap"
+                  title={item.label}
+                  className="osmo-nav-link cursor-pointer justify-center lg:justify-start"
                 >
-                  <Icon className="h-4 w-4" aria-hidden="true" />
-                  {item.label}
+                  <span className="osmo-nav-icon" style={{ backgroundColor: item.color }}>
+                    <Icon className="h-[18px] w-[18px]" strokeWidth={2.5} aria-hidden="true" />
+                  </span>
+                  <span className="hidden lg:inline">{item.label}</span>
                 </button>
               );
             })}
           </nav>
 
-          <div className="flex shrink-0 items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => navigateTab('progress')}
-              title={
-                todayGoalDone
-                  ? t(uiLang, 'Today’s goal is done', 'Bugünün hedefi tamam')
-                  : t(uiLang, 'Study today to keep your streak', 'Serini korumak için bugün çalış')
-              }
-              className={`inline-flex h-9 items-center gap-1 px-2.5 text-sm font-semibold tabular-nums va-radius-sm cursor-pointer ${
-                todayGoalDone
-                  ? 'text-orange-600 dark:text-orange-400'
-                  : 'text-slate-400 dark:text-slate-500'
-              }`}
-              aria-label={t(uiLang, `${currentStreak} day streak`, `${currentStreak} günlük seri`)}
-            >
-              <Flame className="h-4 w-4" aria-hidden="true" fill={todayGoalDone ? 'currentColor' : 'none'} />
-              {currentStreak}
-            </button>
-
+          <div className="mt-auto flex flex-col gap-2">
             <button
               type="button"
               onClick={() => setDonateOpen(true)}
-              className="va-btn-secondary inline-flex h-9 items-center gap-1.5 px-3 text-xs font-semibold cursor-pointer"
+              title={t(uiLang, 'Support Osmo', 'Osmo’yu destekle')}
+              className="va-btn-secondary inline-flex items-center justify-center gap-2 px-3 py-2.5 text-sm cursor-pointer"
             >
-              <Heart className="h-3.5 w-3.5 text-rose-500" aria-hidden="true" />
-              <span className="hidden sm:inline">{t(uiLang, 'Support', 'Destekle')}</span>
+              <Heart className="h-4 w-4 text-rose-500" fill="currentColor" aria-hidden="true" />
+              <span className="hidden lg:inline">{t(uiLang, 'Support Osmo', 'Destekle')}</span>
             </button>
-
-            <button
-              type="button"
-              onClick={handleToggleColorMode}
-              aria-label={
-                theme === 'dark'
-                  ? t(uiLang, 'Switch to light mode', 'Açık moda geç')
-                  : t(uiLang, 'Switch to dark mode', 'Koyu moda geç')
-              }
-              className="hidden h-9 w-9 items-center justify-center text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100 va-radius-sm cursor-pointer sm:inline-flex"
-            >
-              {theme === 'light' ? (
-                <Sun className="h-4 w-4" aria-hidden="true" />
-              ) : (
-                <Moon className="h-4 w-4" aria-hidden="true" />
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => navigateTab('settings')}
-              aria-current={activeTab === 'settings' ? 'page' : undefined}
-              aria-label={t(uiLang, 'Settings', 'Ayarlar')}
-              className={`inline-flex h-9 w-9 items-center justify-center va-radius-sm cursor-pointer ${
-                activeTab === 'settings'
-                  ? 'va-accent-text'
-                  : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
-              }`}
-            >
-              <Settings className="h-4 w-4" aria-hidden="true" />
-            </button>
-
-            {cloudEnabled && !session ? (
-              <button
-                type="button"
-                onClick={() => setAuthModalOpen(true)}
-                className="va-btn-primary h-9 px-3.5 text-xs font-semibold whitespace-nowrap cursor-pointer"
-              >
-                {t(uiLang, 'Sign in', 'Giriş yap')}
-              </button>
-            ) : (
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => setAuthModalOpen(true)}
                 title={accountLabel}
+                className="flex min-w-0 flex-1 items-center gap-2 rounded-xl p-1.5 text-left hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+              >
+                <span className="va-accent-bg flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-extrabold">
+                  {accountInitial}
+                </span>
+                <span className="hidden min-w-0 lg:block">
+                  <span className="block truncate text-sm font-extrabold text-slate-900 dark:text-slate-100">
+                    {activeProfile.display_name}
+                  </span>
+                  <span className="block truncate text-xs font-semibold text-slate-500">
+                    {cloudEnabled && !session ? t(uiLang, 'Guest · sign in', 'Misafir · giriş yap') : `@${activeProfile.username}`}
+                  </span>
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={handleToggleColorMode}
+                aria-label={
+                  theme === 'dark'
+                    ? t(uiLang, 'Switch to light mode', 'Açık moda geç')
+                    : t(uiLang, 'Switch to dark mode', 'Koyu moda geç')
+                }
+                className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer lg:flex"
+              >
+                {theme === 'light' ? <Moon className="h-4 w-4" aria-hidden="true" /> : <Sun className="h-4 w-4" aria-hidden="true" />}
+              </button>
+            </div>
+          </div>
+        </aside>
+
+        <div className="min-w-0 flex-1">
+          {/* Phone top bar */}
+          <header className="va-header sticky top-0 z-30 flex items-center justify-between gap-3 px-4 py-2 md:hidden">
+            <a
+              href="#home"
+              onClick={(e) => {
+                e.preventDefault();
+                navigateTab('home');
+              }}
+              className="osmo-wordmark text-2xl leading-none"
+            >
+              osmo
+            </a>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => navigateTab('progress')}
+                className={`inline-flex h-9 items-center gap-1 px-2 text-sm font-extrabold tabular-nums cursor-pointer ${
+                  todayGoalDone ? 'text-orange-500' : 'text-slate-400'
+                }`}
+                aria-label={t(uiLang, `${currentStreak} day streak`, `${currentStreak} günlük seri`)}
+              >
+                <Flame className="h-5 w-5" aria-hidden="true" fill={todayGoalDone ? 'currentColor' : 'none'} />
+                {currentStreak}
+              </button>
+              <button
+                type="button"
+                onClick={() => setDonateOpen(true)}
+                aria-label={t(uiLang, 'Support Osmo', 'Osmo’yu destekle')}
+                className="inline-flex h-9 w-9 items-center justify-center text-rose-500 cursor-pointer"
+              >
+                <Heart className="h-5 w-5" fill="currentColor" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setAuthModalOpen(true)}
                 aria-label={t(uiLang, 'Account', 'Hesap')}
-                className="va-accent-bg inline-flex h-9 w-9 items-center justify-center rounded-full text-sm font-bold cursor-pointer"
+                className="va-accent-bg inline-flex h-8 w-8 items-center justify-center rounded-full text-sm font-extrabold cursor-pointer"
               >
                 {accountInitial}
               </button>
-            )}
-          </div>
-        </div>
-      </header>
+            </div>
+          </header>
 
-      {/* Mobile bottom tab bar */}
-      <nav
-        aria-label={t(uiLang, 'Primary Navigation', 'Ana Gezinme')}
-        className="osmo-tabbar fixed inset-x-0 bottom-0 z-30 flex md:hidden"
-      >
-        {navItems
-          .filter((item) => item.mobile)
-          .map((item) => {
-            const Icon = item.icon;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => navigateTab(item.id)}
-                aria-current={activeTab === item.id ? 'page' : undefined}
-                className="osmo-tab cursor-pointer"
-              >
-                <Icon className="h-5 w-5" aria-hidden="true" />
-                {item.label}
-              </button>
-            );
-          })}
-      </nav>
-
-      <main className="mx-auto max-w-6xl px-4 pb-24 pt-6 sm:px-6 sm:pt-8 md:pb-10">
+      <main className="mx-auto max-w-5xl px-4 pb-24 pt-6 sm:px-6 md:pb-12 md:pt-8">
         {bannerInfo && (
           <div className="va-card mb-6 flex items-center justify-between px-4 py-3 text-sm">
             <span>{bannerInfo}</span>
@@ -846,12 +866,7 @@ export default function App() {
             dailyStats={activeDailyStats}
             streak={currentStreak}
             loadingCourses={loadingCourses}
-            onStartCourse={(dir) => {
-              void handleChangeDirection(dir);
-              setLevelFilter('ALL');
-              navigateTab('study');
-              setSessionSeed((s) => s + 1);
-            }}
+            onStartCourse={startCourse}
             onBrowseCourse={(id) => {
               setBrowseTrack(id);
               navigateTab('languages');
@@ -1155,6 +1170,30 @@ export default function App() {
           />
         )}
       </main>
+        </div>
+      </div>
+
+      {/* Phone bottom tab bar */}
+      <nav
+        aria-label={t(uiLang, 'Primary Navigation', 'Ana Gezinme')}
+        className="osmo-tabbar fixed inset-x-0 bottom-0 z-30 flex md:hidden"
+      >
+        {navItems.map((item) => {
+          const Icon = item.icon;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => navigateTab(item.id)}
+              aria-current={activeTab === item.id ? 'page' : undefined}
+              className="osmo-tab cursor-pointer"
+            >
+              <Icon className="h-6 w-6" strokeWidth={2.5} aria-hidden="true" />
+              {item.label}
+            </button>
+          );
+        })}
+      </nav>
 
       <AuthProfileModal
         isOpen={authModalOpen}

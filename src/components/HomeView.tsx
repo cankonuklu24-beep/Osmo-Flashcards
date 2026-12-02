@@ -1,18 +1,16 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
-  BarChart3,
+  BicepsFlexed,
   Bone,
   Check,
   Eye,
   EyeOff,
   Flame,
-  Layers,
   Pencil,
   Play,
-  Sparkles,
-  Users,
+  Target,
 } from 'lucide-react';
 import type {
   DailyStat,
@@ -28,7 +26,7 @@ import { dateKey } from '../services/vocabStore';
 
 export type CourseId = 'es' | 'ja' | 'fr' | 'en';
 
-interface CourseDef {
+export interface CourseDef {
   id: CourseId;
   title: { en: string; tr: string };
   tagline: { en: string; tr: string };
@@ -37,26 +35,28 @@ interface CourseDef {
   ink: string;
   shape: string;
   direction: StudyDirection;
-  art: (ink: string, shape: string) => ReactNode;
+  art: (shape: string) => ReactNode;
 }
 
-const SERIF = "'Georgia', 'Times New Roman', 'Noto Serif JP', 'Hiragino Mincho ProN', serif";
+/** Big chunky glyphs; CJK falls back to the system's Japanese/Korean fonts. */
+export const COURSE_GLYPH_FONT =
+  "'Nunito', 'Hiragino Sans', 'Noto Sans JP', 'Noto Sans KR', 'Apple SD Gothic Neo', system-ui, sans-serif";
 
-// Decorative backgrounds, one per course, matching the reference course-card visuals.
-const COURSES: CourseDef[] = [
+// Course colours are CSS variables on each card, so every theme can restyle the cards.
+export const COURSES: CourseDef[] = [
   {
     id: 'es',
     title: { en: 'Spanish', tr: 'İspanyolca' },
     tagline: { en: 'Vocabulary', tr: 'Kelime' },
     glyph: 'ñ',
-    bg: '#E8C07E',
-    ink: '#6E3622',
-    shape: '#C9955A',
+    bg: '#FFC86B',
+    ink: '#7A3A12',
+    shape: '#F5AE45',
     direction: 'es-en',
-    art: (_ink, shape) => (
+    art: (shape) => (
       <svg viewBox="0 0 400 260" className="absolute inset-0 h-full w-full" aria-hidden="true">
         {[0, 1, 2, 3].map((i) => (
-          <circle key={i} cx={120 + i * 42} cy={118} r={84} fill="none" stroke={shape} strokeWidth={2} opacity={0.7} />
+          <circle key={i} cx={130 + i * 46} cy={120} r={84} fill="none" strokeWidth={10} style={{ stroke: shape }} />
         ))}
       </svg>
     ),
@@ -66,14 +66,14 @@ const COURSES: CourseDef[] = [
     title: { en: 'Japanese', tr: 'Japonca' },
     tagline: { en: 'Vocabulary & kanji', tr: 'Kelime ve kanji' },
     glyph: '日',
-    bg: '#E6B2AF',
-    ink: '#7C2836',
-    shape: '#D49893',
+    bg: '#FF9AA2',
+    ink: '#7A1626',
+    shape: '#F57F8A',
     direction: 'ja-en',
-    art: (_ink, shape) => (
+    art: (shape) => (
       <svg viewBox="0 0 400 260" className="absolute inset-0 h-full w-full" aria-hidden="true">
-        <circle cx={268} cy={92} r={86} fill={shape} opacity={0.75} />
-        <polygon points="40,205 165,70 300,205" fill={shape} opacity={0.6} />
+        <circle cx={280} cy={88} r={80} style={{ fill: shape }} />
+        <polygon points="60,230 175,80 290,230" style={{ fill: shape }} />
       </svg>
     ),
   },
@@ -82,19 +82,14 @@ const COURSES: CourseDef[] = [
     title: { en: 'French', tr: 'Fransızca' },
     tagline: { en: 'Beginner to advanced', tr: 'Başlangıçtan ileriye' },
     glyph: 'é',
-    bg: '#C3D4E9',
-    ink: '#23467C',
-    shape: '#A5BAD7',
+    bg: '#8FC5FF',
+    ink: '#0E3A73',
+    shape: '#6DAEF5',
     direction: 'fr-en',
-    art: (_ink, shape) => (
+    art: (shape) => (
       <svg viewBox="0 0 400 260" className="absolute inset-0 h-full w-full" aria-hidden="true">
-        {[0, 1, 2, 3].map((i) => (
-          <polygon
-            key={i}
-            points={`${190 + i * 36},215 ${206 + i * 36},215 ${290 + i * 36},20 ${274 + i * 36},20`}
-            fill={shape}
-            opacity={0.85}
-          />
+        {[0, 1, 2].map((i) => (
+          <rect key={i} x={210 + i * 52} y={30} width={34} height={200} rx={17} style={{ fill: shape }} />
         ))}
       </svg>
     ),
@@ -104,18 +99,25 @@ const COURSES: CourseDef[] = [
     title: { en: 'English', tr: 'İngilizce' },
     tagline: { en: 'Vocabulary', tr: 'Kelime' },
     glyph: 'Aa',
-    bg: '#D3DFB2',
-    ink: '#3D5A2E',
-    shape: '#B7C796',
+    bg: '#A8E37E',
+    ink: '#24520E',
+    shape: '#8CD25E',
     direction: 'en-tr',
-    art: (_ink, shape) => (
+    art: (shape) => (
       <svg viewBox="0 0 400 260" className="absolute inset-0 h-full w-full" aria-hidden="true">
-        <circle cx={268} cy={110} r={86} fill={shape} opacity={0.7} />
-        <rect x={232} y={48} width={84} height={136} fill={shape} opacity={0.75} />
+        <rect x={220} y={40} width={150} height={150} rx={40} style={{ fill: shape }} transform="rotate(12 295 115)" />
       </svg>
     ),
   },
 ];
+
+export function courseIdForDirection(direction: StudyDirection): CourseId {
+  const [a, b] = direction.split('-');
+  for (const lang of [a, b]) {
+    if (lang === 'es' || lang === 'ja' || lang === 'fr') return lang;
+  }
+  return 'en';
+}
 
 const HOME_LAYOUT_KEY = 'vocabarena_home_layout_v1';
 
@@ -155,6 +157,10 @@ function courseMatchesEntry(id: CourseId, e: RawVocabEntry): boolean {
   return e.language === id;
 }
 
+function courseVars(bg: string, ink: string, shape: string): CSSProperties {
+  return { '--c-bg': bg, '--c-ink': ink, '--c-shape': shape } as CSSProperties;
+}
+
 interface HomeViewProps {
   profile: UserProfile;
   uiLang: UiLanguage;
@@ -184,8 +190,6 @@ export function HomeView({
   onStartCourse,
   onBrowseCourse,
   onContinue,
-  onOpenDecks,
-  onOpenSocial,
   onOpenProgress,
 }: HomeViewProps) {
   const [layout, setLayout] = useState<HomeLayout>(() => loadLayout());
@@ -203,12 +207,7 @@ export function HomeView({
         if (courseMatchesEntry(c.id, e)) counts[c.id].add(e.canonical_word.trim().toLowerCase());
       }
     }
-    return {
-      es: counts.es.size,
-      ja: counts.ja.size,
-      fr: counts.fr.size,
-      en: counts.en.size,
-    } as Record<CourseId, number>;
+    return { es: counts.es.size, ja: counts.ja.size, fr: counts.fr.size, en: counts.en.size } as Record<CourseId, number>;
   }, [entries]);
 
   const learnedCounts = useMemo(() => {
@@ -239,15 +238,14 @@ export function HomeView({
   };
 
   const toggleHidden = (id: CourseId) => {
-    const hidden = layout.hidden.includes(id)
-      ? layout.hidden.filter((h) => h !== id)
-      : [...layout.hidden, id];
+    const hidden = layout.hidden.includes(id) ? layout.hidden.filter((h) => h !== id) : [...layout.hidden, id];
     updateLayout({ ...layout, hidden });
   };
 
   const dailyThreshold = getStreakRequirement(profile.daily_goal);
   const uniqueToday = todayStat?.unique_words_studied ?? 0;
   const goalDoneToday = Boolean(todayStat?.goal_completed);
+  const dailyPct = Math.min(100, Math.round((uniqueToday / Math.max(1, dailyThreshold)) * 100));
 
   const week = useMemo(() => {
     const locale = uiLang === 'tr' ? 'tr-TR' : 'en-US';
@@ -266,104 +264,103 @@ export function HomeView({
     });
   }, [dailyStats, uiLang]);
 
-  return (
-    <div className="mx-auto max-w-5xl space-y-8">
-      {/* Greeting + daily streak tracker */}
-      <section className="grid gap-4 md:grid-cols-[1fr_auto] md:items-end">
-        <div>
-          <p className="text-sm text-slate-500 dark:text-slate-400">{greeting(uiLang)}</p>
-          <h1 className="font-display text-4xl text-slate-900 dark:text-slate-50">
-            {profile.display_name}
-          </h1>
+  const sidePanel = (
+    <div className="space-y-4">
+      {/* Streak */}
+      <button type="button" onClick={onOpenProgress} className="va-card block w-full p-4 text-left cursor-pointer">
+        <div className="flex items-center gap-3">
+          <Flame
+            className={`h-9 w-9 ${goalDoneToday ? 'text-orange-500' : 'text-slate-300 dark:text-slate-600'}`}
+            fill="currentColor"
+            aria-hidden="true"
+          />
+          <div>
+            <p className="text-2xl font-black leading-none text-slate-900 dark:text-slate-100 tabular-nums">
+              {streak} {streak === 1 ? t(uiLang, 'day', 'gün') : t(uiLang, 'days', 'gün')}
+            </p>
+            <p className="mt-1 text-sm font-bold text-slate-500">
+              {goalDoneToday
+                ? t(uiLang, 'Streak safe for today!', 'Bugünlük serin güvende!')
+                : streak > 0
+                  ? t(uiLang, 'Study today to keep it going', 'Devam etmesi için bugün çalış')
+                  : t(uiLang, 'Start a streak today', 'Bugün bir seri başlat')}
+            </p>
+          </div>
+        </div>
+        <ol className="mt-4 flex justify-between" aria-label={t(uiLang, 'Last 7 days', 'Son 7 gün')}>
+          {week.map((day) => (
+            <li key={day.key} className="flex flex-col items-center gap-1">
+              <span
+                className={`flex h-8 w-8 items-center justify-center rounded-full border-2 text-xs font-black ${
+                  day.done
+                    ? 'border-orange-500 bg-orange-500 text-white'
+                    : day.studied
+                      ? 'border-orange-300 text-orange-500'
+                      : 'border-slate-200 text-slate-300 dark:border-slate-700 dark:text-slate-600'
+                }`}
+              >
+                {day.done ? <Check className="h-4 w-4" strokeWidth={3.5} aria-hidden="true" /> : day.studied ? '•' : ''}
+              </span>
+              <span className={`text-xs font-extrabold ${day.isToday ? 'text-orange-500' : 'text-slate-400'}`}>
+                {day.label}
+              </span>
+            </li>
+          ))}
+        </ol>
+      </button>
+
+      {/* Daily goal */}
+      <div className="va-card p-4">
+        <div className="flex items-center justify-between">
+          <h2 className="flex items-center gap-2 text-base text-slate-900 dark:text-slate-100">
+            <Target className="h-5 w-5 text-sky-500" aria-hidden="true" />
+            {t(uiLang, 'Daily goal', 'Günlük hedef')}
+          </h2>
+          <span className="text-sm font-extrabold text-slate-500 tabular-nums">
+            {Math.min(uniqueToday, dailyThreshold)}/{dailyThreshold}
+          </span>
+        </div>
+        <div className="mt-3 h-4 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
+          <div
+            className="h-full rounded-full bg-sky-500 transition-[width] duration-500"
+            style={{ width: `${Math.max(dailyPct, 4)}%`, boxShadow: 'inset 0 -4px 0 rgba(0,0,0,0.12)' }}
+          />
         </div>
         <button
           type="button"
           onClick={onContinue}
-          className="va-btn-primary inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold cursor-pointer md:justify-self-end"
+          className="va-btn-primary mt-4 inline-flex w-full items-center justify-center gap-2 px-4 py-3 text-sm uppercase tracking-wide cursor-pointer"
         >
-          <Play className="h-4 w-4" aria-hidden="true" />
-          {uniqueToday > 0 ? t(uiLang, 'Keep going', 'Devam et') : t(uiLang, 'Start today’s words', 'Bugünün kelimelerine başla')}
+          <Play className="h-4 w-4" fill="currentColor" aria-hidden="true" />
+          {uniqueToday > 0 ? t(uiLang, 'Keep going', 'Devam et') : t(uiLang, 'Start learning', 'Öğrenmeye başla')}
         </button>
+      </div>
+    </div>
+  );
 
-        <div className="va-card flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between md:col-span-2">
-          <div className="flex items-center gap-3">
-            <span
-              className={`flex h-11 w-11 items-center justify-center rounded-full ${
-                goalDoneToday
-                  ? 'bg-orange-100 text-orange-600 dark:bg-orange-950/60 dark:text-orange-400'
-                  : 'bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500'
-              }`}
-            >
-              <Flame className="h-5 w-5" aria-hidden="true" fill={goalDoneToday ? 'currentColor' : 'none'} />
-            </span>
-            <div>
-              <p className="font-display text-xl text-slate-900 dark:text-slate-100 tabular-nums">
-                {streak} {streak === 1 ? t(uiLang, 'day', 'gün') : t(uiLang, 'days', 'gün')}
-              </p>
-              <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-                {goalDoneToday
-                  ? t(uiLang, 'Done for today. Nice.', 'Bugünlük tamam. Güzel.')
-                  : t(
-                      uiLang,
-                      `${Math.max(0, dailyThreshold - uniqueToday)} words left today`,
-                      `Bugün ${Math.max(0, dailyThreshold - uniqueToday)} kelime kaldı`,
-                    )}
-              </p>
-            </div>
-          </div>
+  return (
+    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
+      <div className="space-y-6">
+        <div className="lg:hidden">{sidePanel}</div>
 
-          <ol className="flex items-end gap-2 sm:gap-3" aria-label={t(uiLang, 'Last 7 days', 'Son 7 gün')}>
-            {week.map((day) => (
-              <li key={day.key} className="flex flex-col items-center gap-1">
-                <span
-                  className={`flex h-8 w-8 items-center justify-center rounded-full border text-[11px] font-semibold ${
-                    day.done
-                      ? 'va-accent-bg border-transparent'
-                      : day.studied
-                        ? 'border-[var(--va-accent)] va-accent-text'
-                        : 'border-slate-200 text-slate-300 dark:border-slate-700 dark:text-slate-600'
-                  } ${day.isToday ? 'ring-2 ring-offset-2 ring-[var(--va-accent-soft)] ring-offset-transparent' : ''}`}
-                  title={
-                    day.done
-                      ? t(uiLang, 'Goal reached', 'Hedefe ulaşıldı')
-                      : day.studied
-                        ? t(uiLang, 'Studied a little', 'Biraz çalışıldı')
-                        : t(uiLang, 'No study', 'Çalışılmadı')
-                  }
-                >
-                  {day.done ? <Check className="h-4 w-4" aria-hidden="true" /> : day.studied ? '•' : ''}
-                </span>
-                <span className={`text-[11px] ${day.isToday ? 'font-semibold text-slate-700 dark:text-slate-200' : 'text-slate-400'}`}>
-                  {day.label}
-                </span>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
-
-      {/* Courses */}
-      <section>
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="font-display text-lg font-bold text-slate-900 dark:text-slate-100">
-            {t(uiLang, 'Your courses', 'Kursların')}
-          </h2>
+        <div className="flex items-end justify-between gap-3">
+          <h1 className="text-2xl text-slate-900 dark:text-slate-100">{t(uiLang, 'Your courses', 'Kursların')}</h1>
           <button
             type="button"
             onClick={() => setEditing((v) => !v)}
             aria-pressed={editing}
-            className={`va-radius-sm inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs cursor-pointer va-radius-sm ${
               editing ? 'va-btn-primary' : 'va-btn-secondary'
             }`}
           >
             <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-            {editing ? t(uiLang, 'Done', 'Bitti') : t(uiLang, 'Customize', 'Düzenle')}
+            {editing ? t(uiLang, 'Done', 'Bitti') : t(uiLang, 'Edit', 'Düzenle')}
           </button>
         </div>
 
         {orderedCourses.length === 0 && !editing && (
-          <div className="va-card p-6 text-center text-sm text-slate-600 dark:text-slate-300">
-            {t(uiLang, 'All courses are hidden. Tap Customize to show some.', 'Tüm kurslar gizli. Göstermek için Düzenle’ye dokun.')}
+          <div className="va-card p-6 text-center text-sm font-bold text-slate-500">
+            {t(uiLang, 'All courses are hidden. Tap Edit to show some.', 'Tüm kurslar gizli. Göstermek için Düzenle’ye dokun.')}
           </div>
         )}
 
@@ -374,54 +371,44 @@ export function HomeView({
             const count = wordCounts[course.id];
             const learned = learnedCounts[course.id];
             const subtitle =
-              course.id === 'es' && count > 0
+              count > 0
                 ? `${count.toLocaleString(uiLang === 'tr' ? 'tr-TR' : 'en-US')} ${t(uiLang, 'words', 'kelime')}`
                 : course.tagline[uiLang];
 
             return (
               <div
                 key={course.id}
-                className={`group relative overflow-hidden rounded-2xl transition-all duration-200 ${
-                  hidden ? 'opacity-45' : ''
-                } ${editing ? '' : 'hover:-translate-y-0.5 hover:shadow-xl'}`}
-                style={{ backgroundColor: course.bg }}
+                className={`osmo-course group relative overflow-hidden ${hidden ? 'opacity-45' : ''}`}
+                style={courseVars(course.bg, course.ink, course.shape)}
               >
                 <button
                   type="button"
                   disabled={editing || loading}
                   onClick={() => onStartCourse(course.direction)}
-                  className="relative block aspect-[3/2] w-full text-left cursor-pointer disabled:cursor-default"
+                  className="relative block aspect-[16/10] w-full text-left cursor-pointer disabled:cursor-default"
                   aria-label={t(uiLang, `Study ${course.title.en}`, `${course.title.tr} çalış`)}
                 >
-                  {course.art(course.ink, course.shape)}
+                  {course.art('var(--c-shape-eff)')}
                   <span
-                    className="absolute left-[9%] top-[6%] select-none leading-none"
+                    className="absolute left-[8%] top-[4%] select-none leading-none"
                     style={{
-                      color: course.ink,
-                      fontFamily: SERIF,
-                      fontWeight: 700,
-                      fontSize: course.glyph.length > 1 ? 'clamp(4rem, 13vw, 9rem)' : 'clamp(5rem, 16vw, 11rem)',
-                      left: course.id === 'en' ? '12%' : undefined,
-                      top: course.id === 'en' ? '14%' : undefined,
+                      fontFamily: COURSE_GLYPH_FONT,
+                      fontWeight: 900,
+                      fontSize: course.glyph.length > 1 ? 'clamp(3.5rem, 11vw, 7.5rem)' : 'clamp(4.5rem, 14vw, 9.5rem)',
                     }}
                     aria-hidden="true"
                   >
                     {course.glyph}
                   </span>
-                  <span className="absolute bottom-[7%] left-[5%] right-[5%] flex items-end justify-between gap-3">
+                  <span className="absolute bottom-[7%] left-[6%] right-[5%] flex items-end justify-between gap-3">
                     <span>
-                      <span className="block text-2xl font-bold" style={{ color: course.ink }}>
-                        {course.title[uiLang]}
-                      </span>
-                      <span className="block text-base" style={{ color: course.ink, opacity: 0.85 }}>
+                      <span className="block text-2xl font-black">{course.title[uiLang]}</span>
+                      <span className="block text-sm font-bold opacity-80">
                         {loading ? t(uiLang, 'Loading words…', 'Kelimeler yükleniyor…') : subtitle}
                       </span>
                     </span>
                     {learned > 0 && !editing && (
-                      <span
-                        className="rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums"
-                        style={{ color: course.ink, backgroundColor: 'rgba(255,255,255,0.45)' }}
-                      >
+                      <span className="rounded-full bg-white/60 px-2.5 py-1 text-xs font-extrabold tabular-nums dark:bg-black/30">
                         {learned.toLocaleString()} {t(uiLang, 'seen', 'görüldü')}
                       </span>
                     )}
@@ -432,8 +419,7 @@ export function HomeView({
                   <button
                     type="button"
                     onClick={() => onBrowseCourse(course.id)}
-                    className="absolute right-3 top-3 rounded-full px-3 py-1 text-xs font-semibold opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 cursor-pointer"
-                    style={{ color: course.ink, backgroundColor: 'rgba(255,255,255,0.55)' }}
+                    className="absolute right-3 top-3 rounded-full bg-white/70 px-3 py-1 text-xs font-extrabold opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 dark:bg-black/40 cursor-pointer"
                   >
                     {t(uiLang, 'Levels & decks', 'Seviyeler ve desteler')}
                   </button>
@@ -468,8 +454,7 @@ export function HomeView({
                         disabled={b.disabled}
                         aria-label={b.label}
                         title={b.label}
-                        className="flex h-8 w-8 items-center justify-center rounded-full disabled:opacity-30 cursor-pointer"
-                        style={{ color: course.ink, backgroundColor: 'rgba(255,255,255,0.65)' }}
+                        className="flex h-8 w-8 items-center justify-center rounded-full bg-white/75 disabled:opacity-30 dark:bg-black/40 cursor-pointer"
                       >
                         {b.icon}
                       </button>
@@ -479,126 +464,77 @@ export function HomeView({
               </div>
             );
           })}
+        </div>
 
-          {/* Coming soon */}
-          {!editing && (
-            <>
+        {!editing && (
+          <section>
+            <h2 className="mb-3 text-lg text-slate-900 dark:text-slate-100">{t(uiLang, 'Coming soon', 'Yakında')}</h2>
+            <div className="grid gap-4 sm:grid-cols-3">
               <ComingSoonCard
-                uiLang={uiLang}
-                bg="#D9CDE8"
-                ink="#4B3470"
-                title={t(uiLang, 'Bones & muscles', 'Kemikler ve kaslar')}
-                subtitle={t(uiLang, 'Anatomy through images', 'Görsellerle anatomi')}
-                icon={<Bone className="h-24 w-24" strokeWidth={1.5} />}
+                bg="#C9B6FF"
+                ink="#3B1F7A"
+                shape="#B39DF5"
+                title={t(uiLang, 'Skeletal anatomy', 'İskelet anatomisi')}
+                subtitle={t(uiLang, 'Human · bones by picture', 'İnsan · resimlerle kemikler')}
+                icon={<Bone className="h-14 w-14" strokeWidth={2.25} />}
               />
               <ComingSoonCard
-                uiLang={uiLang}
-                bg="#E9DCC8"
-                ink="#5B4630"
+                bg="#FFB3D1"
+                ink="#7A1747"
+                shape="#F59AC0"
+                title={t(uiLang, 'Muscular anatomy', 'Kas anatomisi')}
+                subtitle={t(uiLang, 'Human · muscles by picture', 'İnsan · resimlerle kaslar')}
+                icon={<BicepsFlexed className="h-14 w-14" strokeWidth={2.25} />}
+              />
+              <ComingSoonCard
+                bg="#E3D3B8"
+                ink="#4F3A1C"
+                shape="#D6C19F"
                 title={t(uiLang, 'More languages', 'Daha fazla dil')}
-                subtitle={t(
-                  uiLang,
-                  'Korean, Chinese, Arabic, Russian, Ancient Egyptian',
-                  'Korece, Çince, Arapça, Rusça, Eski Mısırca',
-                )}
+                subtitle={t(uiLang, 'Korean, Chinese, Arabic, Russian, Ancient Egyptian', 'Korece, Çince, Arapça, Rusça, Eski Mısırca')}
                 icon={
-                  <span style={{ fontFamily: SERIF, fontWeight: 700 }} className="text-[6.5rem] leading-none">
+                  <span style={{ fontFamily: COURSE_GLYPH_FONT, fontWeight: 900 }} className="text-6xl leading-none">
                     한
                   </span>
                 }
               />
-            </>
-          )}
-        </div>
-      </section>
+            </div>
+          </section>
+        )}
+      </div>
 
-      {/* Quick links */}
-      <section className="grid gap-3 sm:grid-cols-3">
-        {[
-          {
-            icon: <Layers className="h-5 w-5" aria-hidden="true" />,
-            title: t(uiLang, 'Decks', 'Desteler'),
-            text: t(uiLang, 'Build your own or download shared decks', 'Kendi desteni yap veya paylaşılanları indir'),
-            onClick: onOpenDecks,
-          },
-          {
-            icon: <Users className="h-5 w-5" aria-hidden="true" />,
-            title: t(uiLang, 'Community', 'Topluluk'),
-            text: t(uiLang, 'Friends, leagues and deck duels', 'Arkadaşlar, ligler ve deste düelloları'),
-            onClick: onOpenSocial,
-          },
-          {
-            icon: <BarChart3 className="h-5 w-5" aria-hidden="true" />,
-            title: t(uiLang, 'Progress', 'İlerleme'),
-            text: t(uiLang, 'Streaks, XP and achievements', 'Seriler, XP ve başarımlar'),
-            onClick: onOpenProgress,
-          },
-        ].map((q) => (
-          <button
-            key={q.title}
-            type="button"
-            onClick={q.onClick}
-            className="va-card flex items-start gap-3 p-4 text-left transition-colors hover:border-[var(--va-accent)] cursor-pointer"
-          >
-            <span className="va-accent-text mt-0.5">{q.icon}</span>
-            <span>
-              <span className="block text-sm font-bold text-slate-900 dark:text-slate-100">{q.title}</span>
-              <span className="block text-xs text-slate-600 dark:text-slate-400">{q.text}</span>
-            </span>
-          </button>
-        ))}
-      </section>
+      <aside className="hidden lg:block">
+        <div className="sticky top-8">{sidePanel}</div>
+      </aside>
     </div>
   );
 }
 
-function greeting(uiLang: UiLanguage): string {
-  const h = new Date().getHours();
-  if (h < 5) return t(uiLang, 'Up late', 'Geç saatler');
-  if (h < 12) return t(uiLang, 'Good morning', 'Günaydın');
-  if (h < 18) return t(uiLang, 'Good afternoon', 'İyi günler');
-  return t(uiLang, 'Good evening', 'İyi akşamlar');
-}
-
 function ComingSoonCard({
-  uiLang,
   bg,
   ink,
+  shape,
   title,
   subtitle,
   icon,
 }: {
-  uiLang: UiLanguage;
   bg: string;
   ink: string;
+  shape: string;
   title: string;
   subtitle: string;
   icon: ReactNode;
 }) {
   return (
-    <div
-      className="relative aspect-[3/2] overflow-hidden rounded-2xl opacity-80"
-      style={{ backgroundColor: bg }}
-      aria-label={`${title} — ${t(uiLang, 'coming soon', 'yakında')}`}
-    >
-      <span className="absolute left-[9%] top-[10%]" style={{ color: ink }} aria-hidden="true">
+    <div className="osmo-course relative overflow-hidden p-4 opacity-90" style={courseVars(bg, ink, shape)}>
+      <span className="absolute right-3 top-3 rounded-full bg-white/60 px-2 py-0.5 text-[11px] font-black uppercase tracking-wide dark:bg-black/30">
+        Soon
+      </span>
+      <span className="block" aria-hidden="true">
         {icon}
       </span>
-      <span
-        className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold"
-        style={{ color: ink, backgroundColor: 'rgba(255,255,255,0.5)' }}
-      >
-        <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-        {t(uiLang, 'Soon', 'Yakında')}
-      </span>
-      <span className="absolute bottom-[7%] left-[5%]">
-        <span className="block text-2xl font-bold" style={{ color: ink }}>
-          {title}
-        </span>
-        <span className="block text-base" style={{ color: ink, opacity: 0.85 }}>
-          {subtitle}
-        </span>
-      </span>
+      <span className="mt-3 block text-lg font-black leading-tight">{title}</span>
+      <span className="mt-0.5 block text-xs font-bold opacity-80">{subtitle}</span>
     </div>
   );
 }

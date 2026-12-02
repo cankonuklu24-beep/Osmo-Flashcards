@@ -345,7 +345,7 @@ import {
 describe('Osmo Customization System (7 Themes, Font Pairings, Validation & Persistence)', () => {
   it('defines all 7 distinct themes (no Frosted Glass) and exact theme-default font pairings', () => {
     expect(VISUAL_THEMES.map((t) => t.id)).toEqual([
-      'paper',
+      'osmo',
       'liquid-glass',
       'frutiger-aero',
       'neon',
@@ -355,7 +355,7 @@ describe('Osmo Customization System (7 Themes, Font Pairings, Validation & Persi
     ]);
     expect(VISUAL_THEMES.some((t) => (t.id as string) === 'frosted-glass')).toBe(false);
 
-    expect(getThemeDefaultFont('paper')).toBe('osmo');
+    expect(getThemeDefaultFont('osmo')).toBe('nunito');
     expect(getThemeDefaultFont('liquid-glass')).toBe('inter');
     expect(getThemeDefaultFont('frutiger-aero')).toBe('nunito-sans');
     expect(getThemeDefaultFont('neon')).toBe('space-grotesk');
@@ -364,7 +364,7 @@ describe('Osmo Customization System (7 Themes, Font Pairings, Validation & Persi
     expect(getThemeDefaultFont('retro')).toBe('space-mono');
 
     expect(FONT_OPTIONS.map((f) => f.id)).toEqual([
-      'osmo',
+      'nunito',
       'inter',
       'roboto',
       'nunito-sans',
@@ -417,8 +417,8 @@ describe('Osmo Customization System (7 Themes, Font Pairings, Validation & Persi
     });
 
     const defaults = getDefaultCustomization();
-    expect(defaults.visualTheme).toBe('paper');
-    expect(defaults.fontFamily).toBe('osmo');
+    expect(defaults.visualTheme).toBe('osmo');
+    expect(defaults.fontFamily).toBe('nunito');
     expect(defaults.fontOverride).toBe(false);
     expect(loadCustomizationSettings()).toEqual(defaults);
 
@@ -482,8 +482,8 @@ describe('Osmo Customization System (7 Themes, Font Pairings, Validation & Persi
       }),
     );
     const sanitized = loadCustomizationSettings();
-    expect(sanitized.visualTheme).toBe('paper');
-    expect(sanitized.fontFamily).toBe('osmo');
+    expect(sanitized.visualTheme).toBe('osmo');
+    expect(sanitized.fontFamily).toBe('nunito');
     expect(sanitized.fontOverride).toBe(false);
     expect(sanitized.accentColor).toBe(defaults.accentColor);
     expect(sanitized.glassOpacity).toBe(95);

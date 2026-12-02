@@ -34,22 +34,25 @@ interface SettingsViewProps {
 }
 
 function ThemeMiniPreview({ themeId, accentColor }: { themeId: VisualThemeId; accentColor: string }) {
-  if (themeId === 'paper') {
+  if (themeId === 'osmo') {
     return (
-      <div className="relative h-32 w-full overflow-hidden rounded-xl border border-[#e2d7c5] bg-[#f5efe4] p-3">
-        <div className="flex h-full flex-col justify-between rounded-lg border border-[#e2d7c5] bg-[#fffbf4] p-2.5">
+      <div className="relative h-32 w-full overflow-hidden rounded-2xl border-2 border-[#E3E5E8] bg-white p-3">
+        <div className="flex h-full flex-col justify-between rounded-xl border-2 border-b-4 border-[#E3E5E8] bg-white p-2.5">
           <div className="flex items-center justify-between">
-            <span className="text-[13px] font-semibold text-[#241e19]" style={{ fontFamily: 'Georgia, serif' }}>
+            <span className="text-[13px] font-extrabold text-[#2B2D31]" style={{ fontFamily: 'Nunito, sans-serif' }}>
               el libro
             </span>
-            <span className="text-[10px] font-medium text-[#85776a]">book · A1</span>
+            <span className="text-[10px] font-bold text-[#80848E]">book · A1</span>
           </div>
           <div className="flex items-center justify-between gap-2">
-            <div className="h-1.5 w-24 overflow-hidden rounded-full bg-[#e4dacb]">
+            <div className="h-2.5 w-24 overflow-hidden rounded-full bg-[#E3E5E8]">
               <div className="h-full w-3/5 rounded-full" style={{ backgroundColor: accentColor }} />
             </div>
-            <span className="rounded-md px-2 py-0.5 text-[10px] font-semibold text-white" style={{ backgroundColor: accentColor }}>
-              Paper
+            <span
+              className="rounded-lg px-2 py-0.5 text-[10px] font-extrabold uppercase text-white"
+              style={{ backgroundColor: accentColor, boxShadow: '0 3px 0 rgba(0,0,0,0.22)' }}
+            >
+              Check
             </span>
           </div>
         </div>
@@ -926,11 +929,11 @@ export function SettingsView({
                         'Minimal omits glass blur, drop shadows, and neon glow to preserve pure uncluttered geometry.',
                         'Minimal teması, sade ve dikkat dağıtmayan geometri için cam bulanıklığını, gölgeleri ve neon parlaklığını devre dışı bırakır.',
                       )
-                    : settings.visualTheme === 'paper'
+                    : settings.visualTheme === 'osmo'
                       ? t(
                           uiLang,
-                          'Paper uses solid warm surfaces and ink tones — no glass blur or glow.',
-                          'Kağıt teması sıcak, düz yüzeyler ve mürekkep tonları kullanır — cam bulanıklığı veya parıltı yok.',
+                          'Osmo uses solid chunky surfaces with thick outlines — no glass blur or glow.',
+                          'Osmo teması kalın çizgili, düz ve tombul yüzeyler kullanır — cam bulanıklığı veya parıltı yok.',
                         )
                     : settings.visualTheme === 'classic'
                       ? t(

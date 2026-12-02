@@ -476,7 +476,7 @@ export async function clearSpanishCorpusFromIdb(): Promise<void> {
  */
 export async function fetchStaticSpanishManifest(): Promise<SpanishCorpusManifest | null> {
   try {
-    const res = await fetch('/data/spanish/manifest.json');
+    const res = await fetch(`${import.meta.env.BASE_URL}data/spanish/manifest.json`);
     if (!res.ok) return null;
     const ct = res.headers.get('content-type') || '';
     if (!ct.includes('json')) return null;
@@ -488,7 +488,7 @@ export async function fetchStaticSpanishManifest(): Promise<SpanishCorpusManifes
 
 export async function fetchStaticSpanishLevel(level: CefrLevel): Promise<RawVocabEntry[]> {
   try {
-    const res = await fetch(`/data/spanish/${level.toLowerCase()}.json`);
+    const res = await fetch(`${import.meta.env.BASE_URL}data/spanish/${level.toLowerCase()}.json`);
     if (!res.ok) return [];
     const ct = res.headers.get('content-type') || '';
     if (!ct.includes('json')) return [];
