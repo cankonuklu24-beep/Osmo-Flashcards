@@ -3,10 +3,11 @@ import {
   ArrowLeft,
   ArrowRight,
   BarChart3,
+  Bone,
+  Check,
   Eye,
   EyeOff,
   Flame,
-  HeartPulse,
   Layers,
   Pencil,
   Play,
@@ -23,6 +24,7 @@ import type {
 } from '../types/vocab';
 import { t } from '../lib/i18n';
 import { getStreakRequirement } from '../lib/xp';
+import { dateKey } from '../services/vocabStore';
 
 export type CourseId = 'es' | 'ja' | 'fr' | 'en';
 
@@ -159,6 +161,8 @@ interface HomeViewProps {
   entries: RawVocabEntry[];
   srsMap: Record<string, SrsStateRecord>;
   todayStat?: DailyStat;
+  dailyStats: Record<string, DailyStat>;
+  streak: number;
   loadingCourses: CourseId[];
   onStartCourse: (direction: StudyDirection) => void;
   onBrowseCourse: (id: CourseId) => void;
@@ -174,6 +178,8 @@ export function HomeView({
   entries,
   srsMap,
   todayStat,
+  dailyStats,
+  streak,
   loadingCourses,
   onStartCourse,
   onBrowseCourse,
@@ -241,44 +247,98 @@ export function HomeView({
 
   const dailyThreshold = getStreakRequirement(profile.daily_goal);
   const uniqueToday = todayStat?.unique_words_studied ?? 0;
-  const dailyPct = Math.min(100, Math.round((uniqueToday / Math.max(1, dailyThreshold)) * 100));
+  const goalDoneToday = Boolean(todayStat?.goal_completed);
+
+  const week = useMemo(() => {
+    const locale = uiLang === 'tr' ? 'tr-TR' : 'en-US';
+    return Array.from({ length: 7 }, (_, i) => {
+      const d = new Date();
+      d.setDate(d.getDate() - (6 - i));
+      const key = dateKey(d);
+      const stat = dailyStats[key];
+      return {
+        key,
+        label: d.toLocaleDateString(locale, { weekday: 'narrow' }),
+        done: Boolean(stat?.goal_completed),
+        studied: (stat?.unique_words_studied ?? 0) > 0,
+        isToday: i === 6,
+      };
+    });
+  }, [dailyStats, uiLang]);
 
   return (
     <div className="mx-auto max-w-5xl space-y-8">
-      {/* Greeting + today */}
-      <section className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      {/* Greeting + daily streak tracker */}
+      <section className="grid gap-4 md:grid-cols-[1fr_auto] md:items-end">
         <div>
-          <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
-            {t(uiLang, 'Welcome back', 'Tekrar hoş geldin')}
-          </p>
-          <h1 className="font-display text-3xl font-extrabold tracking-tight text-slate-900 dark:text-slate-50">
+          <p className="text-sm text-slate-500 dark:text-slate-400">{greeting(uiLang)}</p>
+          <h1 className="font-display text-4xl text-slate-900 dark:text-slate-50">
             {profile.display_name}
           </h1>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="va-card flex items-center gap-2 px-3 py-2 text-xs font-semibold text-amber-600 dark:text-amber-400 tabular-nums">
-            <Flame className="h-4 w-4" aria-hidden="true" />
-            {profile.streak_count} {t(uiLang, 'day streak', 'gün seri')}
-          </div>
-          <div className="va-card flex items-center gap-2 px-3 py-2 text-xs tabular-nums text-slate-600 dark:text-slate-300">
-            <span>
-              {t(uiLang, 'Today', 'Bugün')}:{' '}
-              <strong className="text-slate-900 dark:text-slate-100">
-                {uniqueToday}/{dailyThreshold}
-              </strong>
+        <button
+          type="button"
+          onClick={onContinue}
+          className="va-btn-primary inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold cursor-pointer md:justify-self-end"
+        >
+          <Play className="h-4 w-4" aria-hidden="true" />
+          {uniqueToday > 0 ? t(uiLang, 'Keep going', 'Devam et') : t(uiLang, 'Start today’s words', 'Bugünün kelimelerine başla')}
+        </button>
+
+        <div className="va-card flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between md:col-span-2">
+          <div className="flex items-center gap-3">
+            <span
+              className={`flex h-11 w-11 items-center justify-center rounded-full ${
+                goalDoneToday
+                  ? 'bg-orange-100 text-orange-600 dark:bg-orange-950/60 dark:text-orange-400'
+                  : 'bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500'
+              }`}
+            >
+              <Flame className="h-5 w-5" aria-hidden="true" fill={goalDoneToday ? 'currentColor' : 'none'} />
             </span>
-            <div className="h-1.5 w-16 overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-800">
-              <div className="va-accent-bg h-full" style={{ width: `${dailyPct}%` }} />
+            <div>
+              <p className="font-display text-xl text-slate-900 dark:text-slate-100 tabular-nums">
+                {streak} {streak === 1 ? t(uiLang, 'day', 'gün') : t(uiLang, 'days', 'gün')}
+              </p>
+              <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                {goalDoneToday
+                  ? t(uiLang, 'Done for today. Nice.', 'Bugünlük tamam. Güzel.')
+                  : t(
+                      uiLang,
+                      `${Math.max(0, dailyThreshold - uniqueToday)} words left today`,
+                      `Bugün ${Math.max(0, dailyThreshold - uniqueToday)} kelime kaldı`,
+                    )}
+              </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={onContinue}
-            className="va-btn-primary inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold cursor-pointer"
-          >
-            <Play className="h-4 w-4" aria-hidden="true" />
-            {t(uiLang, 'Continue', 'Devam et')}
-          </button>
+
+          <ol className="flex items-end gap-2 sm:gap-3" aria-label={t(uiLang, 'Last 7 days', 'Son 7 gün')}>
+            {week.map((day) => (
+              <li key={day.key} className="flex flex-col items-center gap-1">
+                <span
+                  className={`flex h-8 w-8 items-center justify-center rounded-full border text-[11px] font-semibold ${
+                    day.done
+                      ? 'va-accent-bg border-transparent'
+                      : day.studied
+                        ? 'border-[var(--va-accent)] va-accent-text'
+                        : 'border-slate-200 text-slate-300 dark:border-slate-700 dark:text-slate-600'
+                  } ${day.isToday ? 'ring-2 ring-offset-2 ring-[var(--va-accent-soft)] ring-offset-transparent' : ''}`}
+                  title={
+                    day.done
+                      ? t(uiLang, 'Goal reached', 'Hedefe ulaşıldı')
+                      : day.studied
+                        ? t(uiLang, 'Studied a little', 'Biraz çalışıldı')
+                        : t(uiLang, 'No study', 'Çalışılmadı')
+                  }
+                >
+                  {day.done ? <Check className="h-4 w-4" aria-hidden="true" /> : day.studied ? '•' : ''}
+                </span>
+                <span className={`text-[11px] ${day.isToday ? 'font-semibold text-slate-700 dark:text-slate-200' : 'text-slate-400'}`}>
+                  {day.label}
+                </span>
+              </li>
+            ))}
+          </ol>
         </div>
       </section>
 
@@ -427,19 +487,23 @@ export function HomeView({
                 uiLang={uiLang}
                 bg="#D9CDE8"
                 ink="#4B3470"
-                title={t(uiLang, 'Medical anatomy', 'Tıbbi anatomi')}
-                subtitle={t(uiLang, 'Learn through images · coming soon', 'Görsellerle öğren · yakında')}
-                icon={<HeartPulse className="h-24 w-24" strokeWidth={1.5} />}
+                title={t(uiLang, 'Bones & muscles', 'Kemikler ve kaslar')}
+                subtitle={t(uiLang, 'Anatomy through images', 'Görsellerle anatomi')}
+                icon={<Bone className="h-24 w-24" strokeWidth={1.5} />}
               />
               <ComingSoonCard
                 uiLang={uiLang}
                 bg="#E9DCC8"
                 ink="#5B4630"
                 title={t(uiLang, 'More languages', 'Daha fazla dil')}
-                subtitle={t(uiLang, 'Chinese, Korean, Arabic · coming soon', 'Çince, Korece, Arapça · yakında')}
+                subtitle={t(
+                  uiLang,
+                  'Korean, Chinese, Arabic, Russian, Ancient Egyptian',
+                  'Korece, Çince, Arapça, Rusça, Eski Mısırca',
+                )}
                 icon={
                   <span style={{ fontFamily: SERIF, fontWeight: 700 }} className="text-[6.5rem] leading-none">
-                    中
+                    한
                   </span>
                 }
               />
@@ -486,6 +550,14 @@ export function HomeView({
       </section>
     </div>
   );
+}
+
+function greeting(uiLang: UiLanguage): string {
+  const h = new Date().getHours();
+  if (h < 5) return t(uiLang, 'Up late', 'Geç saatler');
+  if (h < 12) return t(uiLang, 'Good morning', 'Günaydın');
+  if (h < 18) return t(uiLang, 'Good afternoon', 'İyi günler');
+  return t(uiLang, 'Good evening', 'İyi akşamlar');
 }
 
 function ComingSoonCard({

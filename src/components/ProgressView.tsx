@@ -10,6 +10,7 @@ import type {
 } from '../types/vocab';
 import { LEAGUE_LABELS, t } from '../lib/i18n';
 import { getStreakRequirement, xpBoundsForLevel } from '../lib/xp';
+import { dateKey } from '../services/vocabStore';
 import { LeagueEmblem } from './LeagueEmblem';
 
 interface ProgressViewProps {
@@ -62,8 +63,9 @@ export function ProgressView({
 
   // Build last 7 days array
   const last7Days = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(Date.now() - (6 - i) * 86400000);
-    const key = d.toISOString().slice(0, 10);
+    const d = new Date();
+    d.setDate(d.getDate() - (6 - i));
+    const key = dateKey(d);
     const stat = dailyStats[key];
     return {
       key,
