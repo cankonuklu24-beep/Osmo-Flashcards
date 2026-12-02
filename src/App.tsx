@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, startTransition, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { Flame, Gamepad2, Heart, House, Layers, Moon, Plus, Settings, Sun, Trophy, Users } from 'lucide-react';
 import type {
@@ -35,9 +35,7 @@ import {
   type AnswerSubmissionResult,
   type LocalWorkspaceState,
 } from './services/vocabStore';
-import { StudyArena } from './components/StudyArena';
 import type { CustomCardInput } from './components/DecksView';
-import { AuthProfileModal } from './components/AuthProfileModal';
 import { COURSES, COURSE_GLYPH_FONT, courseIdForDirection, HomeView, type CourseId } from './components/HomeView';
 import { ThemeBackdrop } from './components/ThemeBackdrop';
 import { OsmoWordmark } from './components/OsmoLogo';
@@ -96,6 +94,8 @@ const AdminView = lazy(() => import('./components/AdminView').then((m) => ({ def
 const ModerationView = lazy(() => import('./components/ModerationView').then((m) => ({ default: m.ModerationView })));
 const SettingsView = lazy(() => import('./components/SettingsView').then((m) => ({ default: m.SettingsView })));
 const GamesHub = lazy(() => import('./components/GamesHub').then((m) => ({ default: m.GamesHub })));
+const StudyArena = lazy(() => import('./components/StudyArena').then((m) => ({ default: m.StudyArena })));
+const AuthProfileModal = lazy(() => import('./components/AuthProfileModal').then((m) => ({ default: m.AuthProfileModal })));
 const GamesView = lazy(() => import('./components/GamesView').then((m) => ({ default: m.GamesView })));
 
 type AppTab = 'home' | 'study' | 'languages' | 'decks' | 'games' | 'social' | 'progress' | 'settings' | 'admin' | 'moderation';
@@ -241,16 +241,20 @@ export default function App() {
     (async () => {
       const idb = await loadSpanishCorpusFromIdb();
       if (!cancelled && idb && idb.entries.length > 0) {
-        setSpanishCorpusEntries(idb.entries);
-        setSpanishCorpusSourceName(idb.manifest.sourceName);
+        startTransition(() => {
+          setSpanishCorpusEntries(idb.entries);
+          setSpanishCorpusSourceName(idb.manifest.sourceName);
+        });
         return;
       }
       const staticManifest = await fetchStaticSpanishManifest();
       if (!cancelled && staticManifest && staticManifest.totalEntries > 0) {
         const shards = await Promise.all(CEFR_LEVELS.map((lvl) => fetchStaticSpanishLevel(lvl)));
         if (!cancelled) {
-          setSpanishCorpusEntries(shards.flat());
-          setSpanishCorpusSourceName(staticManifest.sourceName);
+          startTransition(() => {
+            setSpanishCorpusEntries(shards.flat());
+            setSpanishCorpusSourceName(staticManifest.sourceName);
+          });
         }
       }
     })();
@@ -268,10 +272,10 @@ export default function App() {
         loadLanguageDatasetFromIdb('ja'),
       ]);
       if (cancelled) return;
-      if (fr) setFrenchDataset(fr);
+      if (fr) startTransition(() => setFrenchDataset(fr));
       // The old built-in Japanese set was kanji only; swap it for the words + kanji + radicals bundle
       const jaIsOldBuiltIn = ja?.fileName === 'kanji-n1.csv';
-      if (ja && !jaIsOldBuiltIn) setJapaneseDataset(ja);
+      if (ja && !jaIsOldBuiltIn) startTransition(() => setJapaneseDataset(ja));
 
       // Preloaded courses: if nothing was imported yet, load the bundled French and
       // Japanese/Kanji word lists so every course works out of the box.
@@ -338,8 +342,10 @@ export default function App() {
         ja && !jaIsOldBuiltIn ? Promise.resolve(null) : preloadJapanese(),
       ]);
       if (cancelled) return;
-      if (frLoaded) setFrenchDataset(frLoaded);
-      if (jaLoaded) setJapaneseDataset(jaLoaded);
+      startTransition(() => {
+        if (frLoaded) setFrenchDataset(frLoaded);
+        if (jaLoaded) setJapaneseDataset(jaLoaded);
+      });
       setLoadingCourses([]);
     })();
     return () => {
@@ -1429,6 +1435,8 @@ export default function App() {
         })}
       </nav>
 
+      {authModalOpen && (
+      <Suspense fallback={null}>
       <AuthProfileModal
         isOpen={authModalOpen}
         onClose={() => setAuthModalOpen(false)}
@@ -1476,6 +1484,8 @@ export default function App() {
         onOpenSettings={() => navigateTab('settings')}
         session={session}
       />
+      </Suspense>
+      )}
 
       {showOnboarding && (
         <Onboarding

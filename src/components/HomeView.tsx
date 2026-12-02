@@ -277,10 +277,18 @@ export function HomeView({
 
   const wordCounts = useMemo(() => {
     const counts = Object.fromEntries(COURSES.map((c) => [c.id, new Set<string>()])) as Record<CourseId, Set<string>>;
+    // One pass: each entry belongs to at most one course
     for (const e of entries) {
-      for (const c of COURSES) {
-        if (courseMatchesEntry(c.id, e)) counts[c.id].add(`${e.canonical_word.trim().toLowerCase()}|${e.hiragana ?? ''}`);
+      let id: CourseId | null = null;
+      if (e.language === 'ja') {
+        const kind = e.entry_kind ?? 'vocab';
+        id = kind === 'kanji' ? 'kanji' : kind === 'radical' ? 'radicals' : 'ja';
+      } else if ((e.language === 'en' && e.target_language === 'tr') || (e.language === 'tr' && e.target_language === 'en')) {
+        id = 'en';
+      } else if (e.language in counts) {
+        id = e.language as CourseId;
       }
+      if (id && counts[id]) counts[id].add(`${e.canonical_word.trim().toLowerCase()}|${e.hiragana ?? ''}`);
     }
     return Object.fromEntries(COURSES.map((c) => [c.id, counts[c.id].size])) as Record<CourseId, number>;
   }, [entries]);
