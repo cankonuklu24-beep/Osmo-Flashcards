@@ -1,0 +1,38 @@
+{
+  "decks": [
+    {
+      "id": "featured-sat-starter",
+      "file": "sat-starter.json",
+      "title": "SAT words: starter 20",
+      "description": "Common SAT vocabulary with short plain-English definitions.",
+      "direction": "en-en",
+      "level": "SAT",
+      "author": "Osmo",
+      "count": 20
+    },
+    {
+      "id": "featured-skeletal-anatomy",
+      "file": "skeletal-anatomy.json",
+      "title": "Skeletal anatomy",
+      "description": "The main bones of the human body, each shown on a skeleton.",
+      "direction": "en-en",
+      "level": "Anatomy",
+      "author": "Osmo",
+      "count": 30,
+      "cover": "anatomy/skeletal-cover.svg",
+      "category": "anatomy"
+    },
+    {
+      "id": "featured-muscular-anatomy",
+      "file": "muscular-anatomy.json",
+      "title": "Muscular anatomy",
+      "description": "The big muscles you see in anatomy class, front and back, with what each one does.",
+      "direction": "en-en",
+      "level": "Anatomy",
+      "author": "Osmo",
+      "count": 26,
+      "cover": "anatomy/muscular-cover.svg",
+      "category": "anatomy"
+    }
+  ]
+}

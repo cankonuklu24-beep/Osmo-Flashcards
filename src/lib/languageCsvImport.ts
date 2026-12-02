@@ -4,14 +4,15 @@ import type {
   JapaneseLevel,
   PartOfSpeech,
   RawVocabEntry,
+  VocabLevel,
   VocabularyDeck,
 } from '../types/vocab';
+import { normalizeCefrLevel, normalizeEntryLevels } from './levels';
 
 export type CsvDelimiter = ',' | ';' | '\t';
 
-export const FRENCH_LEVELS: FrenchLevel[] = ['A0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+export const FRENCH_LEVELS: FrenchLevel[] = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 export const JAPANESE_LEVELS: JapaneseLevel[] = [
-  'Beginner',
   'JLPT N5',
   'JLPT N4',
   'JLPT N3',
@@ -258,12 +259,9 @@ function normalizeFrenchLevel(
 ): { ok: true; level: FrenchLevel | null } | { ok: false } {
   const trimmed = raw.trim().toUpperCase();
   if (!trimmed) return { ok: true, level: null };
-  if ((FRENCH_LEVELS as string[]).includes(trimmed)) {
-    return { ok: true, level: trimmed as FrenchLevel };
-  }
-  if (trimmed === 'PRE-A1' || trimmed === 'PRE A1' || trimmed === 'STARTER') {
-    return { ok: true, level: 'A0' };
-  }
+  // Legacy A0 / pre-A1 / C3 labels fold into A1 / C2
+  const folded = normalizeCefrLevel(trimmed);
+  if (folded) return { ok: true, level: folded };
   return { ok: false };
 }
 
@@ -304,7 +302,7 @@ function normalizeJapaneseLevel(
 
   const upper = trimmed.toUpperCase().replace(/\s+/g, ' ');
   if (upper === 'BEGINNER' || upper === 'PRE-N5' || upper === 'PRE N5' || upper === 'STARTER') {
-    return { ok: true, level: 'Beginner' };
+    return { ok: true, level: 'JLPT N5' };
   }
   if (upper === 'N5' || upper === 'JLPT N5' || upper === 'JLPT-N5' || upper === 'JLPT5') {
     return { ok: true, level: 'JLPT N5' };
@@ -349,7 +347,7 @@ function getCell(fields: string[], idx: number): string {
 
 /**
  * Parses and validates a French vocabulary CSV (UTF-8 / UTF-8 BOM, `,` / `;` / `\t`).
- * Preserves French accents/ligatures, supports A0–C2 (never forcing C3), detects duplicates,
+ * Preserves French accents/ligatures, supports A1–C2, detects duplicates,
  * reports every invalid row transparently, and preserves the exact original CSV text.
  */
 export function parseFrenchCsv(
@@ -491,7 +489,7 @@ export function parseFrenchCsv(
     if (!levelParsed.ok) {
       baseResult.invalidRows.push({
         rowNumber: row.rowNumber,
-        reason: `Invalid French level "${levelRaw}" (expected A0–C2 or blank).`,
+        reason: `Invalid French level "${levelRaw}" (expected A1–C2 or blank).`,
         rawPreview: row.rawPreview,
       });
       continue;
@@ -755,7 +753,7 @@ export function parseJapaneseCsv(
     if (!jlptParsed.ok) {
       baseResult.invalidRows.push({
         rowNumber: row.rowNumber,
-        reason: `Invalid JLPT level "${jlptRaw}" (expected Beginner, JLPT N5–N1, N5–N1, N1+, or blank; CEFR is not used for Japanese).`,
+        reason: `Invalid JLPT level "${jlptRaw}" (expected JLPT N5–N1, N5–N1, N1+, or blank; CEFR is not used for Japanese).`,
         rawPreview: row.rawPreview,
       });
       continue;
@@ -785,6 +783,8 @@ export function parseJapaneseCsv(
     let entryKind: JapaneseEntryKind;
     if (kindRaw === 'kanji') {
       entryKind = 'kanji';
+    } else if (kindRaw === 'radical') {
+      entryKind = 'radical';
     } else if (kindRaw === 'vocab' || kindRaw === 'vocabulary' || kindRaw === 'word') {
       entryKind = 'vocab';
     } else if (
@@ -822,7 +822,7 @@ export function parseJapaneseCsv(
     const levelLabel = jlptParsed.level ?? 'Unassigned';
 
     baseResult.levelCounts[levelLabel] = (baseResult.levelCounts[levelLabel] ?? 0) + 1;
-    if (entryKind === 'kanji') {
+    if (entryKind === 'kanji' || entryKind === 'radical') {
       baseResult.kanjiCount++;
     } else {
       baseResult.vocabCount++;
@@ -841,7 +841,8 @@ export function parseJapaneseCsv(
       // Explicitly undefined: never force CEFR levels onto Japanese vocabulary
       cefr_level: undefined,
       level_label: levelLabel,
-      semantic_domain: entryKind === 'kanji' ? 'japanese_kanji' : 'japanese_vocabulary',
+      semantic_domain:
+        entryKind === 'kanji' ? 'japanese_kanji' : entryKind === 'radical' ? 'japanese_radical' : 'japanese_vocabulary',
       sense_index: 1,
       example_sentence: exJa,
       target_language: primaryTargetLang,
@@ -905,36 +906,58 @@ export function buildFrenchLevelDecks(
   return decks;
 }
 
+export const JA_KANJI_DECK_ID = 'deck-official-ja-kanji';
+export const JA_RADICALS_DECK_ID = 'deck-official-ja-radicals';
+
+/**
+ * Japanese decks: words per JLPT level, kanji per JLPT level plus one "all kanji" deck,
+ * and one radicals deck (the Kanji and Radicals courses on Home open those two).
+ */
 export function buildJapaneseLevelDecks(
   entries: RawVocabEntry[],
   ownerId: string,
 ): VocabularyDeck[] {
-  const levelsToCheck: Array<JapaneseLevel | 'Unassigned'> = [...JAPANESE_LEVELS, 'Unassigned'];
+  const ja = entries.filter((e) => e.language === 'ja' && e.id);
+  const kindOf = (e: RawVocabEntry) => e.entry_kind ?? 'vocab';
   const decks: VocabularyDeck[] = [];
+  const base = (id: string, title: string, description: string, list: RawVocabEntry[], level: VocabLevel): VocabularyDeck => ({
+    id,
+    owner_id: ownerId,
+    owner_username: 'owner',
+    title,
+    description,
+    direction: list.some((e) => e.target_language === 'en') ? 'ja-en' : 'ja-tr',
+    cefr_level: level,
+    is_public: true,
+    is_official: true,
+    share_code: id.replace('deck-official-', ''),
+    sense_ids: list.map((e) => e.id!),
+    created_at: '2026-12-01T00:00:00Z',
+  });
+  const levels: Array<JapaneseLevel | 'Unassigned'> = [...JAPANESE_LEVELS, 'Unassigned'];
 
-  for (const lvl of levelsToCheck) {
-    const matching = entries.filter(
-      (e) => e.language === 'ja' && (e.jlpt_level ?? 'Unassigned') === lvl && e.id,
-    );
-    if (matching.length === 0) continue;
-    const hasEn = matching.some((e) => e.target_language === 'en');
-    const slug = lvl.toLowerCase().replace(/\s+/g, '-');
-    decks.push({
-      id: `deck-official-ja-${slug}`,
-      owner_id: ownerId,
-      owner_username: 'owner',
-      title: `Japanese ${lvl}`,
-      description: `Imported Japanese / Kanji ${lvl} dataset (${matching.length.toLocaleString()} entries).`,
-      direction: hasEn ? 'ja-en' : 'ja-tr',
-      cefr_level: lvl,
-      is_public: true,
-      is_official: true,
-      share_code: `ja-${slug}`,
-      sense_ids: matching.map((e) => e.id!),
-      created_at: '2026-12-01T00:00:00Z',
-    });
+  for (const lvl of levels) {
+    const words = ja.filter((e) => kindOf(e) === 'vocab' && (e.jlpt_level ?? 'Unassigned') === lvl);
+    if (words.length === 0) continue;
+    const short = lvl.replace('JLPT ', '');
+    const slug = short.toLowerCase().replace(/\s+/g, '-');
+    decks.push(base(`deck-official-ja-words-${slug}`, `Japanese ${short} · words`, `${words.length.toLocaleString()} Japanese words at ${short}.`, words, lvl));
   }
-
+  for (const lvl of levels) {
+    const kanji = ja.filter((e) => kindOf(e) === 'kanji' && (e.jlpt_level ?? 'Unassigned') === lvl);
+    if (kanji.length === 0) continue;
+    const short = lvl.replace('JLPT ', '');
+    const slug = short.toLowerCase().replace(/\s+/g, '-');
+    decks.push(base(`deck-official-ja-kanji-${slug}`, `Kanji ${short}`, `${kanji.length.toLocaleString()} kanji at ${short}.`, kanji, lvl));
+  }
+  const allKanji = ja.filter((e) => kindOf(e) === 'kanji');
+  if (allKanji.length > 0) {
+    decks.push(base(JA_KANJI_DECK_ID, 'Kanji · all levels', `All ${allKanji.length.toLocaleString()} kanji, easiest first.`, allKanji, 'JLPT N5'));
+  }
+  const radicals = ja.filter((e) => kindOf(e) === 'radical');
+  if (radicals.length > 0) {
+    decks.push(base(JA_RADICALS_DECK_ID, 'Kanji radicals', `${radicals.length} building blocks of kanji, most useful first.`, radicals, 'Unassigned'));
+  }
   return decks;
 }
 
@@ -982,7 +1005,7 @@ export async function loadLanguageDatasetFromIdb(
     });
     db.close();
     if (!record || !Array.isArray(record.entries)) return null;
-    return record;
+    return { ...record, entries: record.entries.map(normalizeEntryLevels) };
   } catch {
     return null;
   }

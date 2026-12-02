@@ -1,14 +1,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { useImage } from '../lib/imageStore';
+import { StrokeOrder } from './StrokeOrder';
 import {
   ArrowRight,
   CheckCircle2,
   Eye,
+  EyeOff,
+  Lock,
   Flame,
   Info,
   RotateCcw,
+  SlidersHorizontal,
   Trophy,
   Volume2,
   VolumeX,
+  X,
   XCircle,
 } from 'lucide-react';
 import type {
@@ -32,7 +39,7 @@ import { getStreakRequirement } from '../lib/xp';
 import type { AnswerSubmissionResult } from '../services/vocabStore';
 import { HudDropdown, type HudDropdownOption } from './HudDropdown';
 
-const ALL_LEVELS: Array<CefrLevel | 'ALL'> = ['ALL', 'A0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'C3'];
+const ALL_LEVELS: Array<CefrLevel | 'ALL'> = ['ALL', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 const HUD_DIRECTIONS: StudyDirection[] = [
   'es-en',
   'en-es',
@@ -61,6 +68,9 @@ function learningLanguageOf(card: StudyCard): VocabLanguage {
 function spokenWordFor(card: StudyCard): string {
   const lang = learningLanguageOf(card);
   const promptIsLearning = card.promptLanguage === lang;
+  if (lang === 'ja' && card.entryKind === 'radical' && card.hiragana) {
+    return card.hiragana.split('/')[0].trim();
+  }
   if (lang === 'ja' && card.hiragana && card.entryKind !== 'kanji') {
     return promptIsLearning ? card.promptWord : card.correctTranslation;
   }
@@ -102,6 +112,8 @@ interface StudyArenaProps {
     challengeId?: string | null;
   }) => void;
   onRestartSession: () => void;
+  /** Leaves the lesson (phone close button). */
+  onExit?: () => void;
 }
 
 export function StudyArena({
@@ -120,6 +132,7 @@ export function StudyArena({
   onSubmitAnswer,
   onCompleteSession,
   onRestartSession,
+  onExit,
 }: StudyArenaProps) {
   const [queue, setQueue] = useState<StudyCard[]>(sessionQueueInitial);
   const [retrySet, setRetrySet] = useState<Set<string>>(new Set());
@@ -128,6 +141,8 @@ export function StudyArena({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [infoHeld, setInfoHeld] = useState(false);
   const [infoToggled, setInfoToggled] = useState(false);
+  // Phone: lesson settings (direction, audio, level) stay tucked away until asked for
+  const [showSettings, setShowSettings] = useState(false);
   const [sessionXp, setSessionXp] = useState(0);
   const [firstAttemptCorrect, setFirstAttemptCorrect] = useState(0);
   const [uniqueAttempted, setUniqueAttempted] = useState<Set<string>>(new Set());
@@ -336,6 +351,7 @@ export function StudyArena({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [selectedOption, options, handleContinue, handleSelectOption, speakPrompt, speakLearningWord]);
 
+  const cardImage = useImage(currentCard?.imageRef);
   const dailyThreshold = getStreakRequirement(profile.daily_goal);
   const uniqueToday = todayStat?.unique_words_studied ?? 0;
   const dailyPct = Math.min(100, Math.round((uniqueToday / dailyThreshold) * 100));
@@ -344,10 +360,98 @@ export function StudyArena({
   const totalUniqueSession = Math.max(sessionQueueInitial.length, uniqueAttempted.size);
   const completedCount = Math.max(0, totalUniqueSession - queue.length);
 
+  // Result + Continue. On phones it is portalled to <body> and pinned to the bottom of the
+  // screen (glass cards create their own containing block, so position: fixed can't live inside them).
+  const renderResultBar = (pinned: boolean) => {
+    if (!answerResult) return null;
+    const tone = answerResult.isCorrect
+      ? 'border-emerald-300 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950'
+      : 'border-rose-300 bg-rose-50 dark:border-rose-800 dark:bg-rose-950';
+    return (
+      <div
+        className={
+          pinned
+            ? `fixed inset-x-0 bottom-0 z-50 flex items-center justify-between gap-3 border-t-2 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] ${tone}`
+            : 'flex items-center justify-between gap-3'
+        }
+      >
+                  <div className="flex items-center gap-2.5">
+                    {answerResult.isCorrect ? (
+                      <CheckCircle2 className="h-5 w-5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                    ) : (
+                      <XCircle className="h-5 w-5 text-rose-600 dark:text-rose-400" aria-hidden="true" />
+                    )}
+                    <div>
+                      <div className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                        {answerResult.isCorrect
+                          ? t(uiLang, 'Correct', 'Doğru')
+                          : t(uiLang, 'Incorrect — Returning shortly', 'Yanlış — Kısa süre sonra tekrar sorulacak')}
+                      </div>
+                      <div className="text-xs text-slate-600 dark:text-slate-400 tabular-nums">
+                        {t(uiLang, 'Next review', 'Sonraki tekrar')}:{' '}
+                        {formatIntervalLabel(answerResult.nextSrs.due, uiLang)}
+                        {answerResult.xpAwarded > 0 && (
+                          <>
+                            <span className="mx-1.5" aria-hidden="true">·</span>
+                            <span className="font-semibold text-emerald-700 dark:text-emerald-400">
+                              +{answerResult.xpAwarded} XP
+                            </span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleContinue}
+                    className="va-btn-primary inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-extrabold uppercase tracking-wide whitespace-nowrap shrink-0 cursor-pointer lg:px-5 lg:py-2.5 lg:normal-case lg:tracking-normal"
+                  >
+                    {t(uiLang, 'Continue', 'Devam Et')}
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                      </div>
+    );
+  };
+
+  const sessionPct = Math.min(100, Math.round((completedCount / Math.max(1, totalUniqueSession)) * 100));
+
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className={`mx-auto max-w-5xl space-y-4 lg:space-y-6 ${selectedOption ? 'pb-28 lg:pb-0' : ''}`}>
+      {/* Lesson bar: close · progress · settings, like a Duolingo lesson (phones and desktop) */}
+      <div className="flex items-center gap-3">
+        <button
+          type="button"
+          onClick={onExit}
+          aria-label={t(uiLang, 'Close lesson', 'Dersi kapat')}
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-500 hover:bg-slate-200/60 dark:hover:bg-slate-800 cursor-pointer"
+        >
+          <X className="h-6 w-6" strokeWidth={2.75} aria-hidden="true" />
+        </button>
+        <div className="h-4 flex-1 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
+          <div
+            className="va-accent-bg h-full rounded-full shadow-[inset_0_-4px_0_rgba(0,0,0,0.12)] transition-[width] duration-300"
+            style={{ width: `${Math.max(sessionPct, 3)}%` }}
+          />
+        </div>
+        <span className="shrink-0 text-sm font-extrabold text-slate-500 tabular-nums">
+          {Math.min(completedCount + 1, Math.max(1, totalUniqueSession))}/{totalUniqueSession}
+        </span>
+        <button
+          type="button"
+          onClick={() => setShowSettings((v) => !v)}
+          aria-expanded={showSettings}
+          aria-label={t(uiLang, 'Lesson settings', 'Ders ayarları')}
+          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full cursor-pointer ${
+            showSettings ? 'va-accent-text bg-slate-200/70 dark:bg-slate-800' : 'text-slate-500'
+          }`}
+        >
+          <SlidersHorizontal className="h-5 w-5" strokeWidth={2.5} aria-hidden="true" />
+        </button>
+      </div>
+
       {/* Study Configuration & Daily Goal Bar */}
-      <section className="va-card p-4">
+      <section className={`va-card p-4 ${showSettings ? '' : 'hidden'}`}>
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap items-center gap-2">
             <HudDropdown<StudyDirection>
@@ -539,25 +643,15 @@ export function StudyArena({
       ) : (
         <div className="grid gap-6 lg:grid-cols-12">
           {/* Primary Flashcard Stage */}
-          <section className="va-card lg:col-span-8 p-6 sm:p-8">
+          <section className="va-card lg:col-span-8 p-4 sm:p-8">
             {/* Progress & Metadata Kicker */}
-            <div className="flex items-center justify-between gap-4">
+            <div className="hidden items-center justify-between gap-4 lg:flex">
               <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                <span>{DIRECTION_LABELS[currentCard.direction][uiLang]}</span>
+                <span>{DIRECTION_LABELS[currentCard.direction].short}</span>
                 <span aria-hidden="true">·</span>
                 <span className="font-semibold text-slate-700 dark:text-slate-200">
-                  {currentCard.levelLabel}
+                  {currentCard.entryKind === 'radical' ? t(uiLang, 'Kanji building block', 'Kanji parçası') : currentCard.levelLabel}
                 </span>
-                {currentCard.entryKind && (
-                  <>
-                    <span aria-hidden="true">·</span>
-                    <span className="font-semibold text-slate-600 dark:text-slate-300">
-                      {currentCard.entryKind === 'kanji'
-                        ? t(uiLang, 'Kanji Entry', 'Kanji Kaydı')
-                        : t(uiLang, 'Vocabulary Word', 'Kelime')}
-                    </span>
-                  </>
-                )}
                 {isCurrentRetry && (
                   <>
                     <span aria-hidden="true">·</span>
@@ -567,14 +661,14 @@ export function StudyArena({
                   </>
                 )}
               </div>
-              <div className="font-mono text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+              <div className="text-sm font-extrabold text-slate-500 dark:text-slate-400 tabular-nums">
                 {Math.min(completedCount + 1, totalUniqueSession)} / {totalUniqueSession}
               </div>
             </div>
 
-            <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-200/75 dark:bg-slate-800">
+            <div className="mt-3 hidden h-4 w-full overflow-hidden rounded-full bg-slate-200 lg:block dark:bg-slate-700">
               <div
-                className="va-accent-bg h-full transition-transform duration-200"
+                className="va-accent-bg h-full rounded-full shadow-[inset_0_-4px_0_rgba(0,0,0,0.12)] transition-[width] duration-300"
                 style={{
                   width: `${Math.min(100, Math.round((completedCount / Math.max(1, totalUniqueSession)) * 100))}%`,
                 }}
@@ -582,7 +676,14 @@ export function StudyArena({
             </div>
 
             {/* Prompt Word + Hold-to-Reveal Trigger */}
-            <div className="my-8 flex flex-col items-center text-center">
+            <div className="my-3 flex flex-col items-center text-center sm:my-8">
+              {cardImage && (
+                <img
+                  src={cardImage}
+                  alt=""
+                  className="mb-3 max-h-40 w-auto max-w-full rounded-xl object-contain sm:max-h-56"
+                />
+              )}
               <button
                 type="button"
                 onPointerDown={() => setInfoHeld(true)}
@@ -598,7 +699,16 @@ export function StudyArena({
                 )}
                 className="group select-none rounded-xl px-6 py-4 transition-colors hover:bg-slate-50/70 focus-visible:outline-2 focus-visible:outline-[var(--va-accent)] dark:hover:bg-slate-800/60 cursor-pointer"
               >
-                <span className="block font-display text-4xl font-bold tracking-tight text-slate-900 sm:text-5xl dark:text-slate-50">
+                {/* Japanese words: the reading sits above the word, like furigana */}
+                {currentCard.promptLanguage === 'ja' &&
+                  (currentCard.entryKind ?? 'vocab') === 'vocab' &&
+                  currentCard.hiragana &&
+                  currentCard.hiragana !== currentCard.promptWord && (
+                    <span className="mb-1 block text-base font-bold text-slate-500 sm:text-lg dark:text-slate-400">
+                      {currentCard.hiragana}
+                    </span>
+                  )}
+                <span className="block font-display text-4xl font-black tracking-tight text-slate-900 sm:text-5xl dark:text-slate-50">
                   {currentCard.spanishSide === 'prompt'
                     ? formatSpanishWithArticle(
                         currentCard.promptWord,
@@ -607,13 +717,9 @@ export function StudyArena({
                       )
                     : currentCard.promptWord}
                 </span>
-                <span className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 group-hover:text-slate-700 dark:text-slate-400 dark:group-hover:text-slate-200">
-                  <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                  {t(
-                    uiLang,
-                    'Hold word or press I for grammar & example',
-                    'Dilbilgisi ve örnek için kelimeye basılı tutun veya I tuşuna basın',
-                  )}
+                <span className="mt-2 inline-flex items-center gap-1.5 text-slate-400 group-hover:text-slate-600 sm:mt-3 dark:group-hover:text-slate-200">
+                  <Eye className="h-4 w-4" aria-hidden="true" />
+                  <kbd className="hidden rounded border border-current px-1 text-[10px] font-bold leading-4 sm:inline">I</kbd>
                 </span>
               </button>
               {speechOk && (
@@ -622,16 +728,15 @@ export function StudyArena({
                   onClick={speakPrompt}
                   aria-label={t(uiLang, 'Play pronunciation', 'Telaffuzu dinle')}
                   title={t(uiLang, 'Play pronunciation (P)', 'Telaffuzu dinle (P)')}
-                  className="va-btn-secondary va-radius-sm mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold cursor-pointer"
+                  className="va-btn-secondary mt-2 inline-flex h-11 w-11 items-center justify-center rounded-full cursor-pointer"
                 >
-                  <Volume2 className="h-4 w-4" aria-hidden="true" />
-                  {t(uiLang, 'Listen', 'Dinle')}
+                  <Volume2 className="h-5 w-5" aria-hidden="true" />
                 </button>
               )}
             </div>
 
             {/* 4 Multiple-Choice Answers */}
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
               {options.map((opt) => {
                 const isSelected = selectedOption?.senseId === opt.senseId;
                 const isRevealed = Boolean(selectedOption);
@@ -658,13 +763,13 @@ export function StudyArena({
                     type="button"
                     disabled={Boolean(selectedOption) || isSubmitting}
                     onClick={() => void handleSelectOption(opt)}
-                    className={`flex min-h-[56px] items-center justify-between gap-3 border px-4 py-3 text-left transition-all duration-150 focus-visible:outline-2 focus-visible:outline-[var(--va-accent)] cursor-pointer disabled:cursor-default va-radius-sm ${buttonStyle}`}
+                    className={`flex min-h-[72px] items-center justify-between gap-2 border-2 border-b-4 px-3 py-2.5 sm:min-h-[64px] sm:gap-3 sm:px-4 sm:py-3 text-left transition-all duration-100 active:translate-y-0.5 active:border-b-2 focus-visible:outline-2 focus-visible:outline-[var(--va-accent)] cursor-pointer disabled:cursor-default va-radius-sm ${buttonStyle}`}
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <span className="va-inset flex h-7 w-7 shrink-0 items-center justify-center font-mono text-xs font-semibold text-slate-700 dark:text-slate-200">
+                      <span className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-lg border-2 border-slate-200 text-sm font-extrabold text-slate-400 sm:flex dark:border-slate-600">
                         {opt.label}
                       </span>
-                      <span className="truncate text-base font-medium">
+                      <span className="line-clamp-2 break-words text-base font-bold leading-snug sm:text-lg">
                         {opt.spanishSide === 'target' && isRevealed
                           ? formatSpanishWithArticle(opt.translationText, opt.spanishArticle, true)
                           : opt.translationText}
@@ -690,47 +795,12 @@ export function StudyArena({
 
             {/* Post-Answer Feedback + All 4 Opposite-Language Translations */}
             {selectedOption && answerResult && (
-              <div className="va-inset mt-6 p-5">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="flex items-center gap-2.5">
-                    {answerResult.isCorrect ? (
-                      <CheckCircle2 className="h-5 w-5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
-                    ) : (
-                      <XCircle className="h-5 w-5 text-rose-600 dark:text-rose-400" aria-hidden="true" />
-                    )}
-                    <div>
-                      <div className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                        {answerResult.isCorrect
-                          ? t(uiLang, 'Correct', 'Doğru')
-                          : t(uiLang, 'Incorrect — Returning shortly', 'Yanlış — Kısa süre sonra tekrar sorulacak')}
-                      </div>
-                      <div className="text-xs text-slate-600 dark:text-slate-400 tabular-nums">
-                        {t(uiLang, 'Next review', 'Sonraki tekrar')}:{' '}
-                        {formatIntervalLabel(answerResult.nextSrs.due, uiLang)}
-                        {answerResult.xpAwarded > 0 && (
-                          <>
-                            <span className="mx-1.5" aria-hidden="true">·</span>
-                            <span className="font-semibold text-emerald-700 dark:text-emerald-400">
-                              +{answerResult.xpAwarded} XP
-                            </span>
-                          </>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={handleContinue}
-                    className="va-btn-primary inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer"
-                  >
-                    {t(uiLang, 'Continue', 'Devam Et')}
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                </div>
+              <div className="mt-4 sm:mt-6">
+                {createPortal(<div className="lg:hidden">{renderResultBar(true)}</div>, document.body)}
+                <div className="mb-4 hidden lg:block">{renderResultBar(false)}</div>
 
                 {/* Translation of ALL 4 Options in Opposite Language */}
-                <div className="mt-4 border-t border-slate-200 pt-4 dark:border-slate-800">
+                <div className="va-inset p-4 lg:mt-4">
                   <div className="mb-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
                     {t(uiLang, 'All four choices translated', 'Dört şıkkın karşılıkları')}
                   </div>
@@ -784,21 +854,24 @@ export function StudyArena({
           </section>
 
           {/* Word Information & SRS Inspector Side Panel */}
-          <aside className="lg:col-span-4 space-y-4">
-            <div className="va-card p-6">
+          <aside className={`lg:col-span-4 space-y-4 ${infoHeld || infoToggled ? '' : 'hidden'} lg:block`}>
+            <div className={showInfoPanel ? 'va-card p-6' : ''}>
               <div className="flex items-center justify-between">
-                <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-slate-100">
-                  <Info className="h-4 w-4 text-slate-500" aria-hidden="true" />
-                  {t(uiLang, 'Word Information', 'Kelime Bilgisi')}
+                <h3 className={`items-center gap-2 text-slate-500 ${showInfoPanel ? 'flex' : 'hidden'}`} aria-label={t(uiLang, 'Word details', 'Kelime ayrıntıları')}>
+                  <Info className="h-5 w-5" aria-hidden="true" />
                 </h3>
                 <button
                   type="button"
                   onClick={() => setInfoToggled((prev) => !prev)}
-                  className="va-accent-text text-xs font-semibold hover:underline cursor-pointer"
+                  aria-label={showInfoPanel ? t(uiLang, 'Hide details', 'Ayrıntıları gizle') : t(uiLang, 'Show details (I)', 'Ayrıntıları göster (I)')}
+                  title={showInfoPanel ? t(uiLang, 'Hide details', 'Ayrıntıları gizle') : t(uiLang, 'Show details (I)', 'Ayrıntıları göster (I)')}
+                  className={`inline-flex items-center justify-center rounded-full cursor-pointer ${
+                    showInfoPanel
+                      ? 'va-accent-text h-9 w-9 hover:bg-slate-200/50 dark:hover:bg-slate-700/50'
+                      : 'va-btn-secondary h-11 w-11'
+                  }`}
                 >
-                  {showInfoPanel
-                    ? t(uiLang, 'Hide', 'Gizle')
-                    : t(uiLang, 'Reveal (I)', 'Göster (I)')}
+                  {showInfoPanel ? <EyeOff className="h-5 w-5" aria-hidden="true" /> : <Info className="h-5 w-5" aria-hidden="true" />}
                 </button>
               </div>
 
@@ -818,7 +891,7 @@ export function StudyArena({
                         {t(uiLang, 'Level', 'Düzey')}
                       </div>
                       <div className="font-semibold text-slate-900 dark:text-slate-100">
-                        {currentCard.levelLabel}
+                        {currentCard.entryKind === 'radical' ? t(uiLang, 'Radical', 'Radikal') : currentCard.levelLabel}
                       </div>
                     </div>
                   </div>
@@ -886,15 +959,27 @@ export function StudyArena({
                         </span>
                         <span className="font-semibold text-slate-900 dark:text-slate-100">
                           {currentCard.entryKind === 'kanji'
-                            ? t(uiLang, 'Individual Kanji', 'Tekil Kanji')
-                            : t(uiLang, 'Vocabulary Word', 'Japonca Kelime')}
+                            ? t(uiLang, 'Kanji', 'Kanji')
+                            : currentCard.entryKind === 'radical'
+                              ? t(uiLang, 'Radical (kanji building block)', 'Radikal (kanji parçası)')
+                              : t(uiLang, 'Word', 'Kelime')}
                           {currentCard.strokeCount ? ` · ${currentCard.strokeCount} ${t(uiLang, 'strokes', 'çizgi')}` : ''}
                         </span>
                       </div>
 
+                      <StrokeOrder
+                        uiLang={uiLang}
+                        text={
+                          currentCard.kanji ||
+                          (currentCard.promptLanguage === 'ja' ? currentCard.promptWord : currentCard.correctTranslation)
+                        }
+                      />
+
                       {currentCard.hiragana && (
                         <div>
-                          <div className="text-xs text-slate-500 dark:text-slate-400">Hiragana</div>
+                          <div className="text-xs text-slate-500 dark:text-slate-400">
+                            {currentCard.entryKind === 'radical' ? t(uiLang, 'Japanese name', 'Japonca adı') : t(uiLang, 'Reading', 'Okunuş')}
+                          </div>
                           <div className="font-semibold text-slate-900 dark:text-slate-100">
                             {currentCard.hiragana}
                           </div>
@@ -959,7 +1044,11 @@ export function StudyArena({
 
                   <div>
                     <div className="text-xs text-slate-500 dark:text-slate-400">
-                      {t(uiLang, 'Example Sentence', 'Örnek Cümle')}
+                      {currentCard.entryKind === 'radical'
+                        ? t(uiLang, 'Kanji that use it', 'Bunu kullanan kanjiler')
+                        : currentCard.entryKind === 'kanji'
+                          ? t(uiLang, 'Example words', 'Örnek kelimeler')
+                          : t(uiLang, 'Example', 'Örnek')}
                     </div>
                     <p className="mt-1 text-slate-800 dark:text-slate-200 leading-relaxed">
                       {currentCard.exampleSentence ||
@@ -982,78 +1071,15 @@ export function StudyArena({
                       </p>
                     </div>
                   ) : !selectedOption ? (
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
-                      {t(
-                        uiLang,
-                        'Translation stays hidden until you submit an answer.',
-                        'Çeviri siz yanıt verene kadar gizli tutulur.',
-                      )}
+                    <p className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+                      <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                      {t(uiLang, 'Answer hidden', 'Cevap gizli')}
                     </p>
                   ) : null}
                 </div>
-              ) : (
-                <p className="mt-4 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-                  {t(
-                    uiLang,
-                    'Press and hold the word card (or press I) to inspect part of speech, Spanish gender/article, level, and an example sentence without revealing the answer.',
-                    'Yanıtı görmeden sözcük türünü, İspanyolca artikel/cinsiyetini, düzeyi ve örnek cümleyi incelemek için kelimeye basılı tutun (veya I tuşuna basın).',
-                  )}
-                </p>
-              )}
+              ) : null}
             </div>
 
-            {/* SRS Card Memory Status */}
-            <div className="va-card p-6">
-              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                {t(uiLang, 'Spaced Repetition', 'Aralıklı Tekrar (FSRS)')}
-              </h3>
-              {(() => {
-                const srs = srsMap[`${currentCard.direction}:${currentCard.senseId}`];
-                if (!srs) {
-                  return (
-                    <p className="mt-2 text-xs text-slate-600 dark:text-slate-400">
-                      {t(uiLang, 'New card · Not yet reviewed in this direction.', 'Yeni kart · Bu yönde henüz çalışılmadı.')}
-                    </p>
-                  );
-                }
-                return (
-                  <div className="mt-3 grid grid-cols-2 gap-3 text-xs tabular-nums">
-                    <div>
-                      <span className="text-slate-500 dark:text-slate-400">
-                        {t(uiLang, 'Repetitions', 'Tekrar')}
-                      </span>
-                      <div className="font-semibold text-slate-900 dark:text-slate-100">
-                        {srs.reps}
-                      </div>
-                    </div>
-                    <div>
-                      <span className="text-slate-500 dark:text-slate-400">
-                        {t(uiLang, 'Lapses', 'Hata')}
-                      </span>
-                      <div className="font-semibold text-slate-900 dark:text-slate-100">
-                        {srs.lapses}
-                      </div>
-                    </div>
-                    <div>
-                      <span className="text-slate-500 dark:text-slate-400">
-                        {t(uiLang, 'Stability', 'Kararlılık')}
-                      </span>
-                      <div className="font-semibold text-slate-900 dark:text-slate-100">
-                        {srs.stability.toFixed(1)}d
-                      </div>
-                    </div>
-                    <div>
-                      <span className="text-slate-500 dark:text-slate-400">
-                        {t(uiLang, 'Next Due', 'Sonraki')}
-                      </span>
-                      <div className="font-semibold text-slate-900 dark:text-slate-100">
-                        {formatIntervalLabel(srs.due, uiLang)}
-                      </div>
-                    </div>
-                  </div>
-                );
-              })()}
-            </div>
           </aside>
         </div>
       )}

@@ -1,6 +1,6 @@
 {
-  "name": "VocabArena",
-  "description": "Spaced-repetition vocabulary learning arena with multiple-choice flashcards, FSRS scheduling, and social deck challenges across Spanish, English, and Turkish.",
+  "name": "Osmo",
+  "description": "Ready-made flashcard decks with spaced repetition, daily streaks and community-made decks.",
   "requestFramePermissions": [],
   "majorCapabilities": []
 }

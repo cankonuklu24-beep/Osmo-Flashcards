@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Moon, Settings, Sun } from 'lucide-react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { Session } from '@supabase/supabase-js';
+import { Flame, Heart, House, Layers, Moon, Plus, Settings, Sun, Trophy, Users } from 'lucide-react';
 import type {
   CefrLevel,
   ChallengeDef,
@@ -16,6 +17,7 @@ import type {
   VocabularyDeck,
 } from './types/vocab';
 import { t } from './lib/i18n';
+import { CEFR_LEVELS } from './lib/levels';
 import {
   BUILTIN_ACHIEVEMENTS,
   BUILTIN_CHALLENGES,
@@ -29,19 +31,32 @@ import {
   selectSessionCards,
   submitLocalAnswer,
   todayDateKey,
+  liveStreak,
   type AnswerSubmissionResult,
   type LocalWorkspaceState,
 } from './services/vocabStore';
 import { StudyArena } from './components/StudyArena';
-import { LanguagesView } from './components/LanguagesView';
-import { DecksView } from './components/DecksView';
-import { SocialView } from './components/SocialView';
-import { ProgressView } from './components/ProgressView';
-import { AdminView } from './components/AdminView';
+import type { CustomCardInput } from './components/DecksView';
 import { AuthProfileModal } from './components/AuthProfileModal';
-import { SettingsView } from './components/SettingsView';
-import { HomeView, type CourseId } from './components/HomeView';
+import { COURSES, COURSE_GLYPH_FONT, courseIdForDirection, HomeView, type CourseId } from './components/HomeView';
 import { ThemeBackdrop } from './components/ThemeBackdrop';
+import { OsmoWordmark } from './components/OsmoLogo';
+import { Splash } from './components/Splash';
+import { DonateModal } from './components/DonateModal';
+import type { GameKind } from './components/GamesView';
+import { AddMenu } from './components/AddMenu';
+import { Onboarding, markOnboarded, needsOnboarding } from './components/Onboarding';
+import { newImageRef, putImage } from './lib/imageStore';
+import { usePrefs } from './lib/prefs';
+import {
+  cloudEnabled,
+  getSession,
+  onSessionChange,
+  pullWorkspace,
+  pushWorkspace,
+  submitDeckForReview,
+  type CommunityDeck,
+} from './lib/cloud';
 import { useThemeCustomization } from './context/ThemeContext';
 import {
   buildSpanishLevelDecks,
@@ -55,6 +70,8 @@ import {
 import {
   buildFrenchLevelDecks,
   buildJapaneseLevelDecks,
+  JA_KANJI_DECK_ID,
+  JA_RADICALS_DECK_ID,
   clearLanguageDatasetFromIdb,
   loadLanguageDatasetFromIdb,
   parseFrenchCsv,
@@ -62,6 +79,15 @@ import {
   saveLanguageDatasetToIdb,
   type StoredLanguageDataset,
 } from './lib/languageCsvImport';
+
+// Pages other than Home and the lesson load on first visit, so the app opens faster
+const LanguagesView = lazy(() => import('./components/LanguagesView').then((m) => ({ default: m.LanguagesView })));
+const DecksView = lazy(() => import('./components/DecksView').then((m) => ({ default: m.DecksView })));
+const SocialView = lazy(() => import('./components/SocialView').then((m) => ({ default: m.SocialView })));
+const ProgressView = lazy(() => import('./components/ProgressView').then((m) => ({ default: m.ProgressView })));
+const AdminView = lazy(() => import('./components/AdminView').then((m) => ({ default: m.AdminView })));
+const SettingsView = lazy(() => import('./components/SettingsView').then((m) => ({ default: m.SettingsView })));
+const GamesView = lazy(() => import('./components/GamesView').then((m) => ({ default: m.GamesView })));
 
 type AppTab = 'home' | 'study' | 'languages' | 'decks' | 'social' | 'progress' | 'settings' | 'admin';
 
@@ -98,8 +124,15 @@ export default function App() {
   const [spanishCorpusSourceName, setSpanishCorpusSourceName] = useState<string | null>(null);
   const [frenchDataset, setFrenchDataset] = useState<StoredLanguageDataset | null>(null);
   const [japaneseDataset, setJapaneseDataset] = useState<StoredLanguageDataset | null>(null);
-  const [loadingCourses, setLoadingCourses] = useState<CourseId[]>(['fr', 'ja']);
+  const [loadingCourses, setLoadingCourses] = useState<CourseId[]>(['fr', 'ja', 'kanji', 'radicals']);
   const [browseTrack, setBrowseTrack] = useState<CourseId | null>(null);
+  const [donateOpen, setDonateOpen] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
+  const [showOnboarding, setShowOnboarding] = useState(false);
+  const [builderRequest, setBuilderRequest] = useState<{ n: number; mode: 'write' | 'paste' } | null>(null);
+  const [game, setGame] = useState<{ deck: VocabularyDeck; kind: GameKind } | null>(null);
+  const [session, setSession] = useState<Session | null>(null);
+  const syncReady = useRef(false);
 
   const activeProfile: UserProfile = workspace.profiles[workspace.activeUserId];
   const uiLang: UiLanguage = activeProfile.ui_language;
@@ -107,6 +140,7 @@ export default function App() {
 
   const navigateTab = useCallback((next: AppTab) => {
     setActiveTab(next);
+    setGame(null);
     if (typeof window !== 'undefined') {
       const targetHash = `#${next}`;
       if (window.location.hash !== targetHash) {
@@ -128,7 +162,48 @@ export default function App() {
     saveLocalWorkspace(workspace);
   }, [workspace]);
 
-  // Load persisted A0-C3 Spanish corpus from IndexedDB or static JSON shards
+  // Optional account: guests keep everything on this device. When someone signs in,
+  // their saved progress is pulled from the cloud (or this device's progress is uploaded
+  // the first time), and changes are pushed back a few seconds after they happen.
+  useEffect(() => {
+    if (!cloudEnabled) return;
+    void getSession().then(setSession);
+    return onSessionChange(setSession);
+  }, []);
+
+  useEffect(() => {
+    syncReady.current = false;
+    if (!session) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const remote = await pullWorkspace(session.user.id);
+        if (cancelled) return;
+        if (remote && typeof remote === 'object' && 'profiles' in remote) {
+          setWorkspace(remote as LocalWorkspaceState);
+        } else {
+          await pushWorkspace(session.user.id, workspace);
+        }
+        syncReady.current = true;
+      } catch {
+        setBannerInfo(t(uiLang, 'Could not sync your progress. It is still saved on this device.', 'İlerlemen eşitlenemedi. Bu cihazda kayıtlı duruyor.'));
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session?.user.id]);
+
+  useEffect(() => {
+    if (!session || !syncReady.current) return;
+    const handle = window.setTimeout(() => {
+      void pushWorkspace(session.user.id, workspace).catch(() => undefined);
+    }, 4000);
+    return () => window.clearTimeout(handle);
+  }, [workspace, session]);
+
+  // Load persisted A1–C2 Spanish corpus from IndexedDB or static JSON shards
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -140,8 +215,7 @@ export default function App() {
       }
       const staticManifest = await fetchStaticSpanishManifest();
       if (!cancelled && staticManifest && staticManifest.totalEntries > 0) {
-        const levels: CefrLevel[] = ['A0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'C3'];
-        const shards = await Promise.all(levels.map((lvl) => fetchStaticSpanishLevel(lvl)));
+        const shards = await Promise.all(CEFR_LEVELS.map((lvl) => fetchStaticSpanishLevel(lvl)));
         if (!cancelled) {
           setSpanishCorpusEntries(shards.flat());
           setSpanishCorpusSourceName(staticManifest.sourceName);
@@ -163,7 +237,9 @@ export default function App() {
       ]);
       if (cancelled) return;
       if (fr) setFrenchDataset(fr);
-      if (ja) setJapaneseDataset(ja);
+      // The old built-in Japanese set was kanji only; swap it for the words + kanji + radicals bundle
+      const jaIsOldBuiltIn = ja?.fileName === 'kanji-n1.csv';
+      if (ja && !jaIsOldBuiltIn) setJapaneseDataset(ja);
 
       // Preloaded courses: if nothing was imported yet, load the bundled French and
       // Japanese/Kanji word lists so every course works out of the box.
@@ -194,9 +270,40 @@ export default function App() {
         }
       };
 
+      // Japanese course = 8,000 JLPT words; the Kanji and Radicals courses use the other two files
+      const preloadJapanese = async (): Promise<StoredLanguageDataset | null> => {
+        try {
+          const base = `${import.meta.env.BASE_URL}assets/aistudio/`;
+          const [kanjiRaw, wordsRaw, radicalsRaw] = await Promise.all(
+            ['kanji-n1_56f41f84.csv', 'japanese-words.csv', 'japanese-radicals.csv'].map(async (f) => {
+              const res = await fetch(base + f);
+              return res.ok ? res.text() : '';
+            }),
+          );
+          const kanji = kanjiRaw ? parseJapaneseCsv(kanjiRaw, 'kanji-n1.csv').entries : [];
+          const words = wordsRaw ? parseJapaneseCsv(wordsRaw, 'japanese-words.csv').entries : [];
+          const radicals = radicalsRaw ? parseJapaneseCsv(radicalsRaw, 'japanese-radicals.csv').entries : [];
+          const entries = [...kanji, ...words, ...radicals];
+          if (entries.length === 0) return null;
+          const dataset: StoredLanguageDataset = {
+            language: 'ja',
+            fileName: 'osmo-japanese-v2',
+            uploadedAt: new Date().toISOString(),
+            byteSize: wordsRaw.length,
+            detectedDelimiter: ',',
+            originalCsv: wordsRaw,
+            entries,
+          };
+          await saveLanguageDatasetToIdb(dataset).catch(() => undefined);
+          return dataset;
+        } catch {
+          return null;
+        }
+      };
+
       const [frLoaded, jaLoaded] = await Promise.all([
-        fr ? Promise.resolve(null) : preload('fr', '/assets/aistudio/french-15k_779fc026.csv', 'french-15k.csv'),
-        ja ? Promise.resolve(null) : preload('ja', '/assets/aistudio/kanji-n1_56f41f84.csv', 'kanji-n1.csv'),
+        fr ? Promise.resolve(null) : preload('fr', `${import.meta.env.BASE_URL}assets/aistudio/french-15k_779fc026.csv`, 'french-15k.csv'),
+        ja && !jaIsOldBuiltIn ? Promise.resolve(null) : preloadJapanese(),
       ]);
       if (cancelled) return;
       if (frLoaded) setFrenchDataset(frLoaded);
@@ -326,11 +433,17 @@ export default function App() {
     () => buildStudyCardsForDirection(mergedEntries, activeDirection),
     [mergedEntries, activeDirection],
   );
+  // The Japanese course itself is words only; kanji and radicals have their own courses (decks)
+  const courseCards = useMemo(() => {
+    if (activeDeck || !activeDirection.includes('ja')) return allCardsForDirection;
+    const words = allCardsForDirection.filter((c) => (c.entryKind ?? 'vocab') === 'vocab');
+    return words.length > 0 ? words : allCardsForDirection;
+  }, [allCardsForDirection, activeDeck, activeDirection]);
 
   const sessionQueueInitial = useMemo(
     () =>
       selectSessionCards(
-        allCardsForDirection,
+        courseCards,
         activeSrsMap,
         activeDirection,
         levelFilter,
@@ -339,7 +452,7 @@ export default function App() {
       ),
     // Rebuild queue only when explicitly starting a new session, changing direction, level, or deck
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [allCardsForDirection, activeDirection, levelFilter, activeDeck?.id, sessionSeed],
+    [courseCards, activeDirection, levelFilter, activeDeck?.id, sessionSeed],
   );
 
   const leaderboardRows = useMemo(
@@ -447,17 +560,106 @@ export default function App() {
     });
   };
 
+  /** Turns hand-written front/back pairs into vocab entries so they study like any other word. */
+  const buildCustomEntries = (
+    deckId: string,
+    direction: StudyDirection,
+    level: string,
+    cards: CustomCardInput[],
+  ): RawVocabEntry[] => {
+    const [promptLang, targetLang] = direction.split('-') as [RawVocabEntry['language'], RawVocabEntry['language']];
+    const cefr = (CEFR_LEVELS as string[]).includes(level) ? (level as CefrLevel) : null;
+    return cards.map((c, i) => {
+      let imageRef: string | undefined;
+      if (c.image?.startsWith('data:')) {
+        imageRef = newImageRef();
+        void putImage(imageRef, c.image);
+      } else if (c.image) {
+        imageRef = c.image; // web address (community decks)
+      }
+      return {
+      id: `${deckId}-card-${i + 1}`,
+      image_ref: imageRef,
+      source_id: 'user-made',
+      language: promptLang,
+      target_language: targetLang,
+      canonical_word: c.front,
+      translation_text: c.back,
+      part_of_speech: 'phrase',
+      semantic_domain: 'custom',
+      sense_index: 1,
+      cefr_level: cefr,
+      level_label: (cefr ? undefined : level) as RawVocabEntry['level_label'],
+      example_sentence: '',
+      example_translation: '',
+      };
+    });
+  };
+
   const handleCreateDeck = async (
     deckInput: Omit<VocabularyDeck, 'id' | 'owner_id' | 'share_code' | 'created_at'>,
-  ) => {
+    customCards?: CustomCardInput[],
+  ): Promise<VocabularyDeck> => {
+    const id = `deck-${Date.now()}`;
+    const customEntries = customCards?.length
+      ? buildCustomEntries(id, deckInput.direction, String(deckInput.cefr_level), customCards)
+      : [];
     const newDeck: VocabularyDeck = {
       ...deckInput,
-      id: `deck-${Date.now()}`,
+      sense_ids: [...deckInput.sense_ids, ...customEntries.map((e) => e.id!)],
+      id,
       owner_id: workspace.activeUserId,
       share_code: Math.random().toString(36).slice(2, 10),
       created_at: new Date().toISOString(),
     };
-    setWorkspace((prev) => ({ ...prev, decks: [newDeck, ...prev.decks] }));
+    setWorkspace((prev) => ({
+      ...prev,
+      entries: customEntries.length ? [...prev.entries, ...customEntries] : prev.entries,
+      decks: [newDeck, ...prev.decks],
+    }));
+    return newDeck;
+  };
+
+  const handlePublishDeck = async (deck: VocabularyDeck) => {
+    const cards = buildStudyCardsForDirection(
+      mergedEntries.filter((e) => e.id && deck.sense_ids.includes(e.id)),
+      deck.direction,
+    ).map((c) => ({ front: c.promptWord, back: c.correctTranslation }));
+    if (cards.length === 0) throw new Error(t(uiLang, 'This deck has no cards to publish.', 'Bu destede yayınlanacak kart yok.'));
+    await submitDeckForReview(deck, cards, activeProfile.display_name);
+    setWorkspace((prev) => ({
+      ...prev,
+      decks: prev.decks.map((d) => (d.id === deck.id ? { ...d, publish_status: 'pending' } : d)),
+    }));
+  };
+
+  const handleImportCommunityDeck = (cd: CommunityDeck) => {
+    const localId = `community-${cd.id}`;
+    if (workspace.decks.some((d) => d.id === localId)) return;
+    const direction = cd.direction as StudyDirection;
+    const entries = buildCustomEntries(
+      localId,
+      direction,
+      cd.level,
+      cd.cards.map((c) => ({ front: c.front, back: c.back, image: c.image_url ?? null })),
+    );
+    const deck: VocabularyDeck = {
+      id: localId,
+      owner_id: cd.owner_id,
+      owner_username: cd.owner_name,
+      title: cd.title,
+      description: cd.description,
+      direction,
+      cefr_level: cd.level as VocabularyDeck['cefr_level'],
+      is_public: true,
+      is_official: false,
+      share_code: Math.random().toString(36).slice(2, 10),
+      sense_ids: entries.map((e) => e.id!),
+      created_at: new Date().toISOString(),
+      cover_image: cd.cover_url,
+      publish_status: 'private',
+    };
+    setWorkspace((prev) => ({ ...prev, entries: [...prev.entries, ...entries], decks: [deck, ...prev.decks] }));
   };
 
   const handleChallengeFriend = async (deck: VocabularyDeck, friendId: string) => {
@@ -517,107 +719,196 @@ export default function App() {
     }));
   };
 
-  const navItems: Array<{ id: AppTab; label: string }> = [
-    { id: 'home', label: t(uiLang, 'Home', 'Ana Sayfa') },
-    { id: 'study', label: t(uiLang, 'Study', 'Çalış') },
-    { id: 'languages', label: t(uiLang, 'Languages', 'Diller') },
-    { id: 'decks', label: t(uiLang, 'Decks', 'Desteler') },
-    { id: 'social', label: t(uiLang, 'Social', 'Sosyal') },
-    { id: 'progress', label: t(uiLang, 'Progress', 'İlerleme') },
+  const navItems: Array<{ id: AppTab; label: string; icon: typeof House; color: string }> = [
+    { id: 'home', label: t(uiLang, 'Learn', 'Öğren'), icon: House, color: '#F2552C' },
+    { id: 'decks', label: t(uiLang, 'Decks', 'Desteler'), icon: Layers, color: '#2F9BFF' },
+    { id: 'social', label: t(uiLang, 'Community', 'Topluluk'), icon: Users, color: '#8E5CF7' },
+    { id: 'progress', label: t(uiLang, 'Progress', 'İlerleme'), icon: Trophy, color: '#F5A400' },
+    { id: 'settings', label: t(uiLang, 'Settings', 'Ayarlar'), icon: Settings, color: '#80848E' },
   ];
+
+  const activeCourseId: CourseId =
+    activeDeck?.id === JA_KANJI_DECK_ID
+      ? 'kanji'
+      : activeDeck?.id === JA_RADICALS_DECK_ID
+        ? 'radicals'
+        : courseIdForDirection(activeDirection);
+
+  // First visit: short setup (course, level check, daily goal). People who already studied skip it.
+  useEffect(() => {
+    if (!needsOnboarding()) return;
+    if (Object.keys(activeSrsMap).length > 0) {
+      markOnboarded();
+      return;
+    }
+    setShowOnboarding(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const { navIcons } = usePrefs();
+  // Lessons and games take the whole phone screen (no top bar / tab bar), like Duolingo
+  const immersive = activeTab === 'study' || game !== null;
+  const startCourse = (dir: StudyDirection, deckId?: string) => {
+    const deck = deckId ? activeDecks.find((d) => d.id === deckId) : undefined;
+    if (deck) {
+      setActiveDeck(deck);
+      setActiveChallengeId(null);
+      setLevelFilter('ALL');
+      navigateTab('study');
+      setSessionSeed((s) => s + 1);
+      return;
+    }
+    void handleChangeDirection(dir);
+    setLevelFilter('ALL');
+    navigateTab('study');
+    setSessionSeed((s) => s + 1);
+  };
+
+  const todayGoalDone = Boolean(activeDailyStats[todayDateKey()]?.goal_completed);
+  const currentStreak = liveStreak(activeProfile);
+  const accountLabel = session
+    ? (session.user.email ?? activeProfile.display_name)
+    : activeProfile.display_name;
+  const accountInitial = (accountLabel.trim()[0] ?? 'O').toUpperCase();
 
   return (
     <div className="relative min-h-screen text-slate-900 dark:text-slate-100">
       <ThemeBackdrop />
+      <Splash />
 
-      {/* Main Navigation Bar */}
-      <header className="va-header sticky top-0 z-30">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3 sm:px-6 md:flex-nowrap">
+      <div className="flex min-h-screen">
+        {/* Sidebar (tablet: icons only, desktop: icons + labels) */}
+        <aside className="osmo-sidebar sticky top-0 hidden h-screen w-[84px] shrink-0 flex-col px-3 py-5 md:flex lg:w-60">
           <a
             href="#home"
             onClick={(e) => {
               e.preventDefault();
               navigateTab('home');
             }}
-            className="font-display text-lg font-extrabold tracking-tight text-slate-900 dark:text-slate-50 whitespace-nowrap shrink-0"
+            aria-label="Osmo"
+            className="mb-6 hidden px-3 text-[2rem] leading-none lg:block"
           >
-            VocabArena
+            <OsmoWordmark />
           </a>
-
-          <nav
-            aria-label={t(uiLang, 'Primary Navigation', 'Ana Gezinme')}
-            className="order-3 flex w-full items-center gap-5 overflow-x-auto border-t border-slate-200/60 pt-2 text-sm font-medium dark:border-slate-700/50 md:order-2 md:w-auto md:border-t-0 md:pt-0"
-          >
+          <nav aria-label={t(uiLang, 'Primary Navigation', 'Ana Gezinme')} className="flex flex-col gap-1.5">
             {navItems.map((item) => {
-              const active = activeTab === item.id;
+              const Icon = item.icon;
               return (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => navigateTab(item.id)}
-                  aria-current={active ? 'page' : undefined}
-                  className={`border-b-2 py-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                    active
-                      ? 'font-semibold text-slate-900 dark:text-slate-50'
-                      : 'border-transparent text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-slate-100'
-                  }`}
-                  style={active ? { borderColor: 'var(--va-accent)' } : undefined}
+                  aria-current={activeTab === item.id ? 'page' : undefined}
+                  title={item.label}
+                  className="osmo-nav-link cursor-pointer justify-center lg:justify-start"
                 >
-                  {item.label}
+                  <span
+                    className={`osmo-nav-icon ${navIcons === 'theme' ? 'osmo-nav-icon-theme' : ''}`}
+                    style={navIcons === 'colour' ? { backgroundColor: item.color } : undefined}
+                  >
+                    <Icon className="h-[18px] w-[18px]" strokeWidth={2.5} aria-hidden="true" />
+                  </span>
+                  <span className="hidden lg:inline">{item.label}</span>
                 </button>
               );
             })}
           </nav>
 
-          <div className="order-2 flex items-center gap-2 shrink-0 md:order-3">
+          <div className="mt-auto flex flex-col gap-2">
             <button
               type="button"
-              onClick={handleToggleColorMode}
-              aria-label={
-                theme === 'dark'
-                  ? t(uiLang, 'Switch to light mode', 'Açık moda geç')
-                  : t(uiLang, 'Switch to dark mode', 'Koyu moda geç')
-              }
-              title={
-                theme === 'dark'
-                  ? t(uiLang, 'Dark mode active — switch to Light', 'Koyu mod etkin — Açık moda geç')
-                  : t(uiLang, 'Light mode active — switch to Dark', 'Açık mod etkin — Koyu moda geç')
-              }
-              className="va-btn-secondary inline-flex h-9 w-9 items-center justify-center p-0 transition-all duration-200 active:scale-95 shrink-0 cursor-pointer va-radius-sm"
+              onClick={() => setDonateOpen(true)}
+              title={t(uiLang, 'Support Osmo', 'Osmo’yu destekle')}
+              className="va-btn-secondary inline-flex items-center justify-center gap-2 px-3 py-2.5 text-sm cursor-pointer"
             >
-              {theme === 'light' ? (
-                <Sun className="h-4 w-4 transition-transform duration-200" aria-hidden="true" />
-              ) : (
-                <Moon className="h-4 w-4 transition-transform duration-200" aria-hidden="true" />
-              )}
+              <Heart className="h-4 w-4 text-rose-500" fill="currentColor" aria-hidden="true" />
+              <span className="hidden lg:inline">{t(uiLang, 'Support Osmo', 'Destekle')}</span>
             </button>
-
-            <button
-              type="button"
-              onClick={() => navigateTab('settings')}
-              aria-current={activeTab === 'settings' ? 'page' : undefined}
-              className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold transition-all whitespace-nowrap shrink-0 cursor-pointer va-radius-sm ${
-                activeTab === 'settings'
-                  ? 'va-btn-primary shadow-sm'
-                  : 'va-btn-secondary'
-              }`}
-            >
-              <Settings className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{t(uiLang, 'Settings', 'Ayarlar')}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setAuthModalOpen(true)}
-              className="va-btn-primary px-3.5 py-2 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              @{activeProfile.username}
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setAuthModalOpen(true)}
+                title={accountLabel}
+                className="flex min-w-0 flex-1 items-center gap-2 rounded-xl p-1.5 text-left hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+              >
+                <span className="va-accent-bg flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-extrabold">
+                  {accountInitial}
+                </span>
+                <span className="hidden min-w-0 lg:block">
+                  <span className="block truncate text-sm font-extrabold text-slate-900 dark:text-slate-100">
+                    {activeProfile.display_name}
+                  </span>
+                  <span className="block truncate text-xs font-semibold text-slate-500">
+                    {cloudEnabled && !session ? t(uiLang, 'Guest · sign in', 'Misafir · giriş yap') : `@${activeProfile.username}`}
+                  </span>
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={handleToggleColorMode}
+                aria-label={
+                  theme === 'dark'
+                    ? t(uiLang, 'Switch to light mode', 'Açık moda geç')
+                    : t(uiLang, 'Switch to dark mode', 'Koyu moda geç')
+                }
+                className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer lg:flex"
+              >
+                {theme === 'light' ? <Moon className="h-4 w-4" aria-hidden="true" /> : <Sun className="h-4 w-4" aria-hidden="true" />}
+              </button>
+            </div>
           </div>
-        </div>
-      </header>
+        </aside>
 
-      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
+        <div className="min-w-0 flex-1">
+          {/* Phone top bar */}
+          <header
+            className={`va-header sticky top-0 z-30 items-center justify-between gap-3 px-4 py-2 md:hidden ${
+              immersive ? 'hidden' : 'flex'
+            }`}
+          >
+            <a
+              href="#home"
+              onClick={(e) => {
+                e.preventDefault();
+                navigateTab('home');
+              }}
+              aria-label="Osmo"
+              className="text-2xl leading-none"
+            >
+              <OsmoWordmark />
+            </a>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => navigateTab('progress')}
+                className={`inline-flex h-9 items-center gap-1 px-2 text-sm font-extrabold tabular-nums cursor-pointer ${
+                  todayGoalDone ? 'text-orange-500' : 'text-slate-400'
+                }`}
+                aria-label={t(uiLang, `${currentStreak} day streak`, `${currentStreak} günlük seri`)}
+              >
+                <Flame className="h-5 w-5" aria-hidden="true" fill={todayGoalDone ? 'currentColor' : 'none'} />
+                {currentStreak}
+              </button>
+              <button
+                type="button"
+                onClick={() => setDonateOpen(true)}
+                aria-label={t(uiLang, 'Support Osmo', 'Osmo’yu destekle')}
+                className="inline-flex h-9 w-9 items-center justify-center text-rose-500 cursor-pointer"
+              >
+                <Heart className="h-5 w-5" fill="currentColor" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setAuthModalOpen(true)}
+                aria-label={t(uiLang, 'Account', 'Hesap')}
+                className="va-accent-bg inline-flex h-8 w-8 items-center justify-center rounded-full text-sm font-extrabold cursor-pointer"
+              >
+                {accountInitial}
+              </button>
+            </div>
+          </header>
+
+      <main className={`mx-auto max-w-5xl px-4 sm:px-6 md:pb-12 md:pt-8 ${immersive ? 'pb-6 pt-3' : 'pb-24 pt-4'}`}>
+        <Suspense fallback={<div className="py-16 text-center text-sm font-bold text-slate-400">…</div>}>
         {bannerInfo && (
           <div className="va-card mb-6 flex items-center justify-between px-4 py-3 text-sm">
             <span>{bannerInfo}</span>
@@ -638,13 +929,10 @@ export default function App() {
             entries={mergedEntries}
             srsMap={activeSrsMap}
             todayStat={activeDailyStats[todayDateKey()]}
+            dailyStats={activeDailyStats}
+            streak={currentStreak}
             loadingCourses={loadingCourses}
-            onStartCourse={(dir) => {
-              void handleChangeDirection(dir);
-              setLevelFilter('ALL');
-              navigateTab('study');
-              setSessionSeed((s) => s + 1);
-            }}
+            onStartCourse={startCourse}
             onBrowseCourse={(id) => {
               setBrowseTrack(id);
               navigateTab('languages');
@@ -656,6 +944,7 @@ export default function App() {
             onOpenDecks={() => navigateTab('decks')}
             onOpenSocial={() => navigateTab('social')}
             onOpenProgress={() => navigateTab('progress')}
+            onOpenAdd={() => setAddOpen(true)}
           />
         ) : activeTab === 'study' ? (
           <StudyArena
@@ -677,6 +966,7 @@ export default function App() {
             onSubmitAnswer={handleSubmitAnswer}
             onCompleteSession={(summary) => void handleCompleteSession(summary)}
             onRestartSession={() => setSessionSeed((s) => s + 1)}
+            onExit={() => navigateTab('home')}
           />
         ) : activeTab === 'languages' ? (
           <LanguagesView
@@ -688,7 +978,7 @@ export default function App() {
                   ? 'english'
                   : browseTrack === 'fr'
                     ? 'french'
-                    : browseTrack === 'ja'
+                    : browseTrack === 'ja' || browseTrack === 'kanji' || browseTrack === 'radicals'
                       ? 'japanese'
                       : undefined
             }
@@ -708,17 +998,8 @@ export default function App() {
                 dir === 'es-en' || dir === 'en-es' || dir === 'en-tr' || dir === 'tr-en';
               if (isMainHudDir) {
                 await handleChangeDirection(dir);
-                if (
-                  level === 'A0' ||
-                  level === 'A1' ||
-                  level === 'A2' ||
-                  level === 'B1' ||
-                  level === 'B2' ||
-                  level === 'C1' ||
-                  level === 'C2' ||
-                  level === 'C3'
-                ) {
-                  setLevelFilter(level);
+                if ((CEFR_LEVELS as string[]).includes(level)) {
+                  setLevelFilter(level as CefrLevel);
                 }
               }
               if (batchSenseIds && batchSenseIds.length > 0) {
@@ -742,7 +1023,9 @@ export default function App() {
               navigateTab('study');
               setSessionSeed((s) => s + 1);
             }}
-            onCreateDeck={handleCreateDeck}
+            onCreateDeck={async (deck) => {
+              await handleCreateDeck(deck);
+            }}
             onLoadSplitSpanishCorpus={async (result: SpanishSplitResult) => {
               await saveSpanishCorpusToIdb(result.entries, result.manifest);
               setSpanishCorpusEntries(result.entries);
@@ -773,6 +1056,19 @@ export default function App() {
               activeProfile.role === 'owner' ? () => navigateTab('admin') : undefined
             }
           />
+        ) : activeTab === 'decks' && game ? (
+          <GamesView
+            key={`${game.deck.id}-${game.kind}`}
+            uiLang={uiLang}
+            deck={game.deck}
+            kind={game.kind}
+            cards={buildStudyCardsForDirection(
+              mergedEntries.filter((e) => e.id && game.deck.sense_ids.includes(e.id)),
+              game.deck.direction,
+            )}
+            onSwitch={(kind) => setGame({ deck: game.deck, kind })}
+            onExit={() => setGame(null)}
+          />
         ) : activeTab === 'decks' ? (
           <DecksView
             profile={activeProfile}
@@ -780,6 +1076,15 @@ export default function App() {
             decks={activeDecks}
             entries={mergedEntries}
             friends={activeFriendships}
+            signedIn={Boolean(session)}
+            onPublishDeck={handlePublishDeck}
+            onImportCommunityDeck={handleImportCommunityDeck}
+            onPlayGame={(deck, kind) => {
+              setGame({ deck, kind });
+              window.scrollTo({ top: 0 });
+            }}
+            builderRequest={builderRequest}
+            onRequestSignIn={() => setAuthModalOpen(true)}
             onStartDeck={(deck) => {
               setActiveDeck(deck);
               setActiveChallengeId(null);
@@ -793,6 +1098,14 @@ export default function App() {
           <SocialView
             profile={activeProfile}
             uiLang={uiLang}
+            decks={activeDecks}
+            onImportCommunityDeck={handleImportCommunityDeck}
+            onStartDeck={(deck) => {
+              setActiveDeck(deck);
+              setActiveChallengeId(null);
+              navigateTab('study');
+              setSessionSeed((s) => s + 1);
+            }}
             friendships={activeFriendships}
             deckChallenges={activeDeckChallenges}
             leaderboardPeriod={leaderboardPeriod}
@@ -896,6 +1209,17 @@ export default function App() {
               })
             }
             onBackToApp={() => navigateTab('home')}
+            dailyGoal={activeProfile.daily_goal}
+            onChangeDailyGoal={(goal) => void handleChangeDailyGoal(goal)}
+            onChangeUiLang={(lang) =>
+              void handleUpdatePreferences({
+                display_name: activeProfile.display_name,
+                ui_language: lang,
+                theme,
+                privacy_settings: activeProfile.privacy_settings,
+              })
+            }
+            onOpenAccount={() => setAuthModalOpen(true)}
           />
         ) : (
           <AdminView
@@ -950,7 +1274,33 @@ export default function App() {
             }}
           />
         )}
+        </Suspense>
       </main>
+        </div>
+      </div>
+
+      {/* Phone bottom tab bar */}
+      <nav
+        aria-label={t(uiLang, 'Primary Navigation', 'Ana Gezinme')}
+        className={`osmo-tabbar fixed inset-x-0 bottom-0 z-30 md:hidden ${immersive ? 'hidden' : 'flex'}`}
+      >
+        {navItems.map((item) => {
+          const Icon = item.icon;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => navigateTab(item.id)}
+              aria-current={activeTab === item.id ? 'page' : undefined}
+              aria-label={item.label}
+              title={item.label}
+              className="osmo-tab cursor-pointer"
+            >
+              <Icon className="h-7 w-7" strokeWidth={2.4} aria-hidden="true" />
+            </button>
+          );
+        })}
+      </nav>
 
       <AuthProfileModal
         isOpen={authModalOpen}
@@ -997,6 +1347,58 @@ export default function App() {
         onUpdatePreferences={handleUpdatePreferences}
         onOpenAdmin={() => navigateTab('admin')}
         onOpenSettings={() => navigateTab('settings')}
+        session={session}
+      />
+
+      {showOnboarding && (
+        <Onboarding
+          uiLang={uiLang}
+          entries={mergedEntries}
+          loadingCourses={loadingCourses}
+          onChangeUiLang={(lang) =>
+            setWorkspace((prev) => ({
+              ...prev,
+              profiles: {
+                ...prev.profiles,
+                [prev.activeUserId]: { ...prev.profiles[prev.activeUserId], ui_language: lang },
+              },
+            }))
+          }
+          onSkip={() => {
+            markOnboarded();
+            setShowOnboarding(false);
+          }}
+          onFinish={({ direction, level, dailyGoal }) => {
+            setShowOnboarding(false);
+            void handleChangeDirection(direction);
+            void handleChangeDailyGoal(dailyGoal);
+            setLevelFilter(level);
+            navigateTab('study');
+            setSessionSeed((n) => n + 1);
+          }}
+        />
+      )}
+
+      <DonateModal isOpen={donateOpen} onClose={() => setDonateOpen(false)} uiLang={uiLang} />
+
+      <AddMenu
+        isOpen={addOpen}
+        uiLang={uiLang}
+        onClose={() => setAddOpen(false)}
+        onCreateDeck={(mode) => {
+          setAddOpen(false);
+          navigateTab('decks');
+          setBuilderRequest((prev) => ({ n: (prev?.n ?? 0) + 1, mode }));
+        }}
+        onBrowseDecks={() => {
+          setAddOpen(false);
+          navigateTab('decks');
+        }}
+        onAllCourses={() => {
+          setAddOpen(false);
+          setBrowseTrack(null);
+          navigateTab('languages');
+        }}
       />
     </div>
   );

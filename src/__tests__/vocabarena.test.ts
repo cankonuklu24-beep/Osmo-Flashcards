@@ -7,7 +7,7 @@ import { isCardDue, scheduleSrsOutcome } from '../lib/fsrs';
 import {
   buildSpanishLevelDecks,
   extractSpanishNounInfo,
-  splitSpanishCsvToA0C3,
+  splitSpanishCsvByLevel,
 } from '../lib/spanishCorpus';
 import { buildStudyCardsForDirection, getStarterRawEntries, parseImportPayload } from '../lib/vocabLoader';
 import { calculateLevelFromXp, computeLeagueTier, evaluateAnswerXp, getStreakRequirement } from '../lib/xp';
@@ -19,7 +19,7 @@ import {
   type LocalWorkspaceState,
 } from '../services/vocabStore';
 
-describe('VocabArena Core Study & Distractor Engine', () => {
+describe('Osmo Core Study & Distractor Engine', () => {
   const starterEntries = getStarterRawEntries();
 
   it('builds directional StudyCards for all 4 supported modes and preserves Spanish article/gender', () => {
@@ -63,7 +63,7 @@ describe('VocabArena Core Study & Distractor Engine', () => {
   });
 });
 
-describe('VocabArena FSRS Spaced Repetition', () => {
+describe('Osmo FSRS Spaced Repetition', () => {
   it('assigns shorter interval on incorrect answer and progressively longer interval on correct answers', () => {
     const now = new Date('2026-12-01T10:00:00Z');
     const wrongState = scheduleSrsOutcome(undefined, 's1', 'es-en', false, now, false);
@@ -86,7 +86,7 @@ describe('VocabArena FSRS Spaced Repetition', () => {
   });
 });
 
-describe('VocabArena XP, Anti-Farming & Streak Rules', () => {
+describe('Osmo XP, Anti-Farming & Streak Rules', () => {
   it('prevents XP farming on session retries and same-day repeats', () => {
     const first = evaluateAnswerXp({
       isCorrect: true,
@@ -134,7 +134,7 @@ describe('VocabArena XP, Anti-Farming & Streak Rules', () => {
   });
 });
 
-describe('VocabArena Social Permissions & Importer Validation', () => {
+describe('Osmo Social Permissions & Importer Validation', () => {
   it('respects leaderboard privacy and friend-only filtering', () => {
     const base = loadLocalWorkspace();
     const state: LocalWorkspaceState = {
@@ -201,7 +201,7 @@ describe('VocabArena Social Permissions & Importer Validation', () => {
   });
 });
 
-describe('VocabArena Spanish A0–C3 Corpus Splitter', () => {
+describe('Osmo Spanish A1–C2 Corpus Splitter', () => {
   it('extracts el/la articles and feminine el-noun exceptions accurately', () => {
     expect(extractSpanishNounInfo('el perro', 'noun')).toEqual({
       canonicalWord: 'perro',
@@ -225,7 +225,7 @@ describe('VocabArena Spanish A0–C3 Corpus Splitter', () => {
     });
   });
 
-  it('partitions BOM-prefixed A1–C2 CSV rows into A0 through C3 and deduplicates lemmas', () => {
+  it('sorts BOM-prefixed CSV rows into A1 through C2, folds legacy A0/C3 rows and deduplicates lemmas', () => {
     const sampleCsv = '\uFEFF' + [
       'Level,Spanish,English,Type,Frequency rank,Source',
       'A1,hola,hello,expression / other,,curated',
@@ -239,30 +239,36 @@ describe('VocabArena Spanish A0–C3 Corpus Splitter', () => {
       'C2,efímero,ephemeral,adjective,9100,frequency',
       'C2,el palimpsesto,palimpsest,noun,11850,frequency',
       'C2,inmarcesible,unfading,adjective,12200,frequency',
+      'A0,gracias,thank you,expression / other,,curated',
+      'C3,el abigeato,cattle rustling,noun,14900,frequency',
     ].join('\n');
 
-    const res = splitSpanishCsvToA0C3(sampleCsv, 'test-spanish.csv');
+    const res = splitSpanishCsvByLevel(sampleCsv, 'test-spanish.csv');
     expect(res.duplicatesSkipped).toBe(1);
-    expect(res.byLevel.A0.map((e) => e.canonical_word)).toContain('hola');
-    expect(res.byLevel.A0.map((e) => e.canonical_word)).toContain('agua');
+    expect(res.errors).toHaveLength(0);
+    expect(Object.keys(res.byLevel)).toEqual(['A1', 'A2', 'B1', 'B2', 'C1', 'C2']);
+    expect(res.byLevel.A1.map((e) => e.canonical_word)).toContain('hola');
+    expect(res.byLevel.A1.map((e) => e.canonical_word)).toContain('agua');
+    expect(res.byLevel.A1.map((e) => e.canonical_word)).toContain('gracias');
     expect(res.byLevel.A1.map((e) => e.canonical_word)).toContain('perro');
     expect(res.byLevel.A2.map((e) => e.canonical_word)).toContain('equipaje');
     expect(res.byLevel.B1.map((e) => e.canonical_word)).toContain('lograr');
     expect(res.byLevel.B2.map((e) => e.canonical_word)).toContain('desafío');
     expect(res.byLevel.C1.map((e) => e.canonical_word)).toContain('dilucidar');
     expect(res.byLevel.C2.map((e) => e.canonical_word)).toContain('efímero');
-    expect(res.byLevel.C3.map((e) => e.canonical_word)).toContain('palimpsesto');
-    expect(res.byLevel.C3.map((e) => e.canonical_word)).toContain('inmarcesible');
+    expect(res.byLevel.C2.map((e) => e.canonical_word)).toContain('palimpsesto');
+    expect(res.byLevel.C2.map((e) => e.canonical_word)).toContain('inmarcesible');
+    expect(res.byLevel.C2.map((e) => e.canonical_word)).toContain('abigeato');
   });
 
-  it('distributes all 2,500+ lemmas into un-capped A0–C3 official decks and builds 4 distinct distractors', () => {
+  it('distributes all 2,500+ lemmas into un-capped A1–C2 official decks and builds 4 distinct distractors', () => {
     const rows = ['Level,Spanish,English,Type,Frequency rank,Source'];
     const levels = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
     for (let i = 0; i < 2500; i++) {
       const lvl = levels[i % levels.length];
       rows.push(`${lvl},el termino_${i},meaning_${i},noun,${i + 1},frequency`);
     }
-    const split = splitSpanishCsvToA0C3(rows.join('\n'), 'scale.csv');
+    const split = splitSpanishCsvByLevel(rows.join('\n'), 'scale.csv');
     const decks = buildSpanishLevelDecks(split.entries, 'owner');
     const totalInDecks = decks.reduce((sum, d) => sum + d.sense_ids.length, 0);
     expect(totalInDecks).toBe(2500);
@@ -336,32 +342,36 @@ import {
   validateBackgroundImageFile,
 } from '../lib/customization';
 
-describe('VocabArena Customization System (6 Themes, Font Pairings, Validation & Persistence)', () => {
-  it('defines all 6 distinct themes (no Frosted Glass) and exact theme-default font pairings', () => {
+describe('Osmo Customization System (7 Themes, Font Pairings, Validation & Persistence)', () => {
+  it('defines all 7 distinct themes (no Frosted Glass) and exact theme-default font pairings', () => {
     expect(VISUAL_THEMES.map((t) => t.id)).toEqual([
+      'osmo',
       'liquid-glass',
       'frutiger-aero',
       'neon',
-      'classic',
-      'minimal',
       'retro',
+      'chalkboard',
+      'risograph',
     ]);
     expect(VISUAL_THEMES.some((t) => (t.id as string) === 'frosted-glass')).toBe(false);
 
+    expect(getThemeDefaultFont('osmo')).toBe('nunito');
     expect(getThemeDefaultFont('liquid-glass')).toBe('inter');
     expect(getThemeDefaultFont('frutiger-aero')).toBe('nunito-sans');
     expect(getThemeDefaultFont('neon')).toBe('space-grotesk');
-    expect(getThemeDefaultFont('classic')).toBe('roboto');
-    expect(getThemeDefaultFont('minimal')).toBe('dm-sans');
     expect(getThemeDefaultFont('retro')).toBe('space-mono');
+    expect(getThemeDefaultFont('chalkboard')).toBe('patrick-hand');
+    expect(getThemeDefaultFont('risograph')).toBe('space-grotesk');
 
     expect(FONT_OPTIONS.map((f) => f.id)).toEqual([
+      'nunito',
       'inter',
       'roboto',
       'nunito-sans',
       'dm-sans',
       'space-grotesk',
       'space-mono',
+      'patrick-hand',
     ]);
     for (const font of FONT_OPTIONS) {
       expect(font.license).toBe('SIL OFL 1.1');
@@ -408,8 +418,8 @@ describe('VocabArena Customization System (6 Themes, Font Pairings, Validation &
     });
 
     const defaults = getDefaultCustomization();
-    expect(defaults.visualTheme).toBe('liquid-glass');
-    expect(defaults.fontFamily).toBe('inter');
+    expect(defaults.visualTheme).toBe('frutiger-aero');
+    expect(defaults.fontFamily).toBe('nunito-sans');
     expect(defaults.fontOverride).toBe(false);
     expect(loadCustomizationSettings()).toEqual(defaults);
 
@@ -473,8 +483,8 @@ describe('VocabArena Customization System (6 Themes, Font Pairings, Validation &
       }),
     );
     const sanitized = loadCustomizationSettings();
-    expect(sanitized.visualTheme).toBe('liquid-glass');
-    expect(sanitized.fontFamily).toBe('inter');
+    expect(sanitized.visualTheme).toBe('frutiger-aero');
+    expect(sanitized.fontFamily).toBe('nunito-sans');
     expect(sanitized.fontOverride).toBe(false);
     expect(sanitized.accentColor).toBe(defaults.accentColor);
     expect(sanitized.glassOpacity).toBe(95);
@@ -499,7 +509,7 @@ describe('French & Japanese (Kanji) CSV Import System', () => {
     expect(detectCsvDelimiter('\uFEFFkanji\thiragana\tenglish\n日本語\tにほんご\tJapanese')).toBe('\t');
   });
 
-  it('parses French CSV with semicolon delimiter, UTF-8 accents, A0–C2, optional fields, duplicates, and explicit invalid rows', () => {
+  it('parses French CSV with semicolon delimiter, UTF-8 accents, A1–C2 (folding legacy A0/C3), optional fields, duplicates, and explicit invalid rows', () => {
     const csv = '\uFEFF' + [
       'french;english;turkish;level;part_of_speech;gender;plural;pronunciation;example_french;example_english;frequency_rank',
       'le cœur;heart;kalp;A0;noun;m;les cœurs;/kœʁ/;Il a un grand cœur.;He has a big heart.;120',
@@ -507,21 +517,23 @@ describe('French & Japanese (Kanji) CSV Import System', () => {
       'le cœur;heart;kalp;A0;noun;m;les cœurs;/kœʁ/;;;121', // duplicate
       ';missing french word;eksik;A1;noun;;;;;;5', // invalid: missing french
       'façade;;;B1;noun;f;;;;;400', // invalid: missing translation
-      'éphémère;ephemeral;;C3;adjective;;;;;;999', // invalid: C3 is not in French A0–C2
+      'éphémère;ephemeral;;C3;adjective;;;;;;999', // legacy C3 folds into C2
+      'merveilleux;wonderful;;Z9;adjective;;;;;;998', // invalid: unknown level
     ].join('\n');
 
     const res = parseFrenchCsv(csv, 'french-semicolon.csv');
     expect(res.detectedDelimiter).toBe(';');
     expect(res.structuralErrors).toHaveLength(0);
-    expect(res.entries).toHaveLength(2);
+    expect(res.entries).toHaveLength(3);
     expect(res.duplicateRows).toHaveLength(1);
     expect(res.invalidRows).toHaveLength(3); // Never silently discarded
-    expect(res.invalidRows.map((r) => r.rowNumber)).toEqual([5, 6, 7]);
+    expect(res.invalidRows.map((r) => r.rowNumber)).toEqual([5, 6, 8]);
     expect(res.originalCsv).toBe(csv);
 
     const coeur = res.entries[0];
     expect(coeur.canonical_word).toBe('le cœur');
-    expect(coeur.cefr_level).toBe('A0');
+    expect(coeur.cefr_level).toBe('A1');
+    expect(res.entries.find((e) => e.canonical_word === 'éphémère')?.cefr_level).toBe('C2');
     expect(coeur.french_gender).toBe('m');
     expect(coeur.plural).toBe('les cœurs');
     expect(coeur.pronunciation).toBe('/kœʁ/');
@@ -565,10 +577,10 @@ describe('French & Japanese (Kanji) CSV Import System', () => {
     expect(toshokan.level_label).toBe('Unassigned');
     expect(toshokan.onyomi).toBeUndefined(); // Missing readings are never invented
 
-    // Katakana & Beginner level preserved
+    // Katakana kept; legacy "Beginner" level folds into JLPT N5
     const coffee = res.entries.find((e) => e.canonical_word === 'コーヒー')!;
     expect(coffee.katakana).toBe('コーヒー');
-    expect(coffee.jlpt_level).toBe('Beginner');
+    expect(coffee.jlpt_level).toBe('JLPT N5');
 
     // Individual Kanji entry clearly distinguished from vocabulary words
     const hiKanji = res.entries.find((e) => e.canonical_word === '日')!;
@@ -627,13 +639,14 @@ describe('French & Japanese (Kanji) CSV Import System', () => {
     expect(sunKanji?.stroke_count).toBe(4);
 
     const jaDecks = buildJapaneseLevelDecks(kanjiParsed.entries, 'owner');
-    expect(jaDecks.map((d) => d.cefr_level)).toEqual([
+    expect(jaDecks.filter((d) => d.id.startsWith('deck-official-ja-kanji-')).map((d) => d.cefr_level)).toEqual([
       'JLPT N5',
       'JLPT N4',
       'JLPT N3',
       'JLPT N2',
       'JLPT N1',
     ]);
+    expect(jaDecks.some((d) => d.id === 'deck-official-ja-kanji')).toBe(true);
 
     const jaCards = buildStudyCardsForDirection(kanjiParsed.entries, 'ja-en');
     expect(jaCards.length).toBe(kanjiParsed.entries.length);

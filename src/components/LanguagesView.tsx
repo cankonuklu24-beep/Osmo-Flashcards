@@ -29,7 +29,7 @@ import { LEVEL_DESCRIPTIONS, t } from '../lib/i18n';
 import { formatIntervalLabel } from '../lib/fsrs';
 import {
   buildSpanishManifest,
-  splitSpanishCsvToA0C3,
+  splitSpanishCsvByLevel,
   type SpanishSplitResult,
 } from '../lib/spanishCorpus';
 import type { StoredLanguageDataset } from '../lib/languageCsvImport';
@@ -47,7 +47,7 @@ interface PlannedLanguageSlot {
 }
 
 const PLANNED_LANGS_KEY = 'vocabarena_planned_languages_v1';
-const LEVELS: CefrLevel[] = ['A0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'C3'];
+const LEVELS: CefrLevel[] = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 const BATCH_SIZE = 25;
 const PAGE_SIZE = 50;
 
@@ -127,7 +127,7 @@ export function LanguagesView({
     profile.preferred_direction === 'tr-en' ? 'tr-en' : 'en-tr',
   );
 
-  const [selectedLevel, setSelectedLevel] = useState<CefrLevel | 'ALL'>('A0');
+  const [selectedLevel, setSelectedLevel] = useState<CefrLevel | 'ALL'>('A1');
   const [posFilter, setPosFilter] = useState<PartOfSpeech | 'ALL'>('ALL');
   const [articleFilter, setArticleFilter] = useState<'ALL' | 'el' | 'la'>('ALL');
   const [search, setSearch] = useState('');
@@ -167,7 +167,7 @@ export function LanguagesView({
     () =>
       buildSpanishManifest(
         spanishEntries,
-        uploadedSourceName ?? 'VocabArena Spanish A0–C3 Lexicon',
+        uploadedSourceName ?? 'Osmo Spanish A1–C2 Lexicon',
       ),
     [spanishEntries, uploadedSourceName],
   );
@@ -305,7 +305,7 @@ export function LanguagesView({
 
   const handleSelectTrack = (track: LanguageHubTrack) => {
     setActiveTrack(track);
-    setSelectedLevel('A0');
+    setSelectedLevel('A1');
     setPosFilter('ALL');
     setArticleFilter('ALL');
     setSearch('');
@@ -318,7 +318,7 @@ export function LanguagesView({
     const reader = new FileReader();
     reader.onload = () => {
       const text = String(reader.result ?? '');
-      const result = splitSpanishCsvToA0C3(text, file.name);
+      const result = splitSpanishCsvByLevel(text, file.name);
       setPendingFilename(file.name);
       setPendingSplit(result);
     };
@@ -333,8 +333,8 @@ export function LanguagesView({
       setStatusMsg(
         t(
           uiLang,
-          `Loaded ${pendingSplit.entries.length.toLocaleString()} Spanish lemmas distributed across A0–C3.`,
-          `${pendingSplit.entries.length.toLocaleString()} İspanyolca sözcük A0–C3 destelerine dağıtılıp yüklendi.`,
+          `Loaded ${pendingSplit.entries.length.toLocaleString()} Spanish lemmas distributed across A1–C2.`,
+          `${pendingSplit.entries.length.toLocaleString()} İspanyolca sözcük A1–C2 destelerine dağıtılıp yüklendi.`,
         ),
       );
       setPendingSplit(null);
@@ -432,7 +432,7 @@ export function LanguagesView({
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <div className="va-accent-text text-xs font-semibold uppercase tracking-wider">
-              {t(uiLang, 'Language Tracks · A0–C3 Architecture', 'Dil Bölümleri · A0–C3 Yapısı')}
+              {t(uiLang, 'Language Tracks · A1–C2 Architecture', 'Dil Bölümleri · A1–C2 Yapısı')}
             </div>
             <h1 className="mt-1 font-display text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
               {t(uiLang, 'Languages', 'Diller')}
@@ -482,8 +482,8 @@ export function LanguagesView({
               <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
                 {t(
                   uiLang,
-                  'Full A0–C3 corpus with el/la gender tags and frequency progression.',
-                  'el/la cinsiyet etiketleri ve frekans sıralamasıyla tam A0–C3 sözlüğü.',
+                  'Full A1–C2 corpus with el/la gender tags and frequency progression.',
+                  'el/la cinsiyet etiketleri ve frekans sıralamasıyla tam A1–C2 sözlüğü.',
                 )}
               </p>
             </div>
@@ -518,8 +518,8 @@ export function LanguagesView({
               <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
                 {t(
                   uiLang,
-                  'Bidirectional English–Turkish vocabulary from A0 essentials to C3.',
-                  'A0 temelinden C3 uzmanlığına çift yönlü İngilizce–Türkçe sözlük.',
+                  'Bidirectional English–Turkish vocabulary from A1 to C2.',
+                  'A1’den C2’ye çift yönlü İngilizce–Türkçe sözlük.',
                 )}
               </p>
             </div>
@@ -542,7 +542,7 @@ export function LanguagesView({
             <div>
               <div className="flex items-center justify-between gap-2">
                 <span className="va-accent-text font-mono text-xs font-bold">
-                  FR · A0–C2
+                  FR · A1–C2
                 </span>
                 <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
                   {frenchEntries.length.toLocaleString()} {t(uiLang, 'words', 'kelime')}
@@ -554,8 +554,8 @@ export function LanguagesView({
               <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
                 {t(
                   uiLang,
-                  'CSV import with UTF-8 accents, gender, plural, and A0–C2 levels.',
-                  'UTF-8 aksanlar, cinsiyet, çoğul ve A0–C2 düzeyleriyle CSV içe aktarma.',
+                  'CSV import with UTF-8 accents, gender, plural, and A1–C2 levels.',
+                  'UTF-8 aksanlar, cinsiyet, çoğul ve A1–C2 düzeyleriyle CSV içe aktarma.',
                 )}
               </p>
             </div>
@@ -701,7 +701,7 @@ export function LanguagesView({
                 <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
                   {t(
                     uiLang,
-                    'Keep track of upcoming languages you want to add next (e.g. German, French, Italian, Japanese). When you upload a verified dataset later, VocabArena keeps vocabulary separate from application code.',
+                    'Keep track of upcoming languages you want to add next (e.g. German, French, Italian, Japanese). When you upload a verified dataset later, Osmo keeps vocabulary separate from application code.',
                     'Sonradan ekleyeceğiniz dilleri (ör. Almanca, Fransızca, İtalyanca, Japonca) burada planlayın. Yeni bir kelime listesi yüklediğinizde sözlük verisi uygulama kodundan ayrı tutulur.',
                   )}
                 </p>
@@ -773,7 +773,7 @@ export function LanguagesView({
                   type="text"
                   value={newLangNotes}
                   onChange={(e) => setNewLangNotes(e.target.value)}
-                  placeholder={t(uiLang, 'e.g. A0–C3 Goethe list', 'ör. A0–C3 kelime listesi')}
+                  placeholder={t(uiLang, 'e.g. A1–C2 Goethe list', 'ör. A1–C2 kelime listesi')}
                   className="va-input mt-1 w-full px-3 py-1.5 text-sm"
                 />
               </div>
@@ -826,7 +826,7 @@ export function LanguagesView({
                       )}
                     </div>
                     <div className="mt-3 border-t border-slate-200/60 pt-2 text-xs text-slate-500 dark:border-slate-700/60 dark:text-slate-400">
-                      {t(uiLang, 'Awaiting canonical A0–C3 CSV/JSON upload', 'A0–C3 CSV/JSON yüklemesi bekleniyor')}
+                      {t(uiLang, 'Awaiting canonical A1–C2 CSV/JSON upload', 'A1–C2 CSV/JSON yüklemesi bekleniyor')}
                     </div>
                   </article>
                 ))}
@@ -841,8 +841,8 @@ export function LanguagesView({
             <p className="text-xs text-slate-600 dark:text-slate-400">
               {t(
                 uiLang,
-                'Every language added later follows the same canonical headword schema across A0–C3:',
-                'Sonradan eklenecek her dil aynı A0–C3 temel sözcük yapısını kullanır:',
+                'Every language added later follows the same canonical headword schema across A1–C2:',
+                'Sonradan eklenecek her dil aynı A1–C2 temel sözcük yapısını kullanır:',
               )}
             </p>
             <div className="va-inset overflow-x-auto p-3 font-mono text-xs text-slate-700 dark:text-slate-300">
@@ -858,8 +858,8 @@ export function LanguagesView({
             <div>
               <div className="font-display text-lg font-bold text-slate-900 dark:text-slate-50">
                 {activeTrack === 'spanish'
-                  ? t(uiLang, 'Spanish A0–C3 Lexicon', 'İspanyolca A0–C3 Sözlüğü')
-                  : t(uiLang, 'English–Turkish A0–C3 Lexicon', 'İngilizce–Türkçe A0–C3 Sözlüğü')}
+                  ? t(uiLang, 'Spanish A1–C2 Lexicon', 'İspanyolca A1–C2 Sözlüğü')
+                  : t(uiLang, 'English–Turkish A1–C2 Lexicon', 'İngilizce–Türkçe A1–C2 Sözlüğü')}
               </div>
               <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400 tabular-nums">
                 {activeLanguageEntries.length.toLocaleString()}{' '}
@@ -867,7 +867,7 @@ export function LanguagesView({
                 {activeTrack === 'spanish'
                   ? hasUploadedCorpus && uploadedSourceName
                     ? uploadedSourceName
-                    : t(uiLang, 'Distributed A0–C3 Spanish Corpus', 'A0–C3 Dağıtılmış İspanyolca Sözlüğü')
+                    : t(uiLang, 'Distributed A1–C2 Spanish Corpus', 'A1–C2 Dağıtılmış İspanyolca Sözlüğü')
                   : t(uiLang, 'Open Starter Lexicon + Imported EN–TR', 'Başlangıç & İçe Aktarılan EN–TR Sözlüğü')}
               </p>
             </div>
@@ -934,19 +934,19 @@ export function LanguagesView({
             </div>
           </section>
 
-          {/* Spanish CSV A0-C3 Splitter Drawer */}
+          {/* Spanish CSV level splitter drawer */}
           {activeTrack === 'spanish' && showSplitter && (
             <section className="va-card p-6 space-y-4">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <h2 className="font-display text-lg font-bold text-slate-900 dark:text-slate-100">
-                    {t(uiLang, 'Spanish Deck A0–C3 Partitioner', 'İspanyolca Deste A0–C3 Ayırıcı')}
+                    {t(uiLang, 'Spanish Deck A1–C2 Partitioner', 'İspanyolca Deste A1–C2 Ayırıcı')}
                   </h2>
                   <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
                     {t(
                       uiLang,
-                      'Upload a Spanish CSV (Level, Spanish, English, Type, Frequency rank, Source) to automatically extract el/la articles, gender, and partition entries from A0 through C3.',
-                      '(Level, Spanish, English, Type, Frequency rank, Source) biçimindeki CSV dosyanızı seçin; el/la artikkelleri ve A0–C3 seviye dağılımı otomatik oluşturulur.',
+                      'Upload a Spanish CSV (Level, Spanish, English, Type, Frequency rank, Source) to automatically extract el/la articles, gender, and sort entries into A1 through C2.',
+                      '(Level, Spanish, English, Type, Frequency rank, Source) biçimindeki CSV dosyanızı seçin; el/la artikkelleri ve A1–C2 seviye dağılımı otomatik oluşturulur.',
                     )}
                   </p>
                 </div>
@@ -958,7 +958,7 @@ export function LanguagesView({
                     className="va-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold cursor-pointer"
                   >
                     <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                    {t(uiLang, 'Export A0–C3 JSON', 'A0–C3 JSON İndir')}
+                    {t(uiLang, 'Export A1–C2 JSON', 'A1–C2 JSON İndir')}
                   </button>
 
                   {hasUploadedCorpus && (
@@ -979,7 +979,7 @@ export function LanguagesView({
                 <span className="mt-2 text-sm font-semibold text-slate-900 dark:text-slate-100">
                   {pendingFilename
                     ? pendingFilename
-                    : t(uiLang, 'Select Spanish CSV to split A0 → C3', 'A0 → C3 ayırmak için İspanyolca CSV seçin')}
+                    : t(uiLang, 'Select Spanish CSV to split A1 → C2', 'A1 → C2 ayırmak için İspanyolca CSV seçin')}
                 </span>
                 <span className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                   {t(
@@ -1014,7 +1014,7 @@ export function LanguagesView({
                     >
                       {busyImport
                         ? t(uiLang, 'Saving...', 'Kaydediliyor...')
-                        : t(uiLang, 'Activate Spanish A0–C3 Deck', 'İspanyolca A0–C3 Destesini Etkinleştir')}
+                        : t(uiLang, 'Activate Spanish A1–C2 Deck', 'İspanyolca A1–C2 Destesini Etkinleştir')}
                     </button>
                   </div>
 
@@ -1038,19 +1038,12 @@ export function LanguagesView({
             </section>
           )}
 
-          {/* A0 - C3 Level Progression Grid */}
+          {/* A1–C2 level progression grid */}
           <section className="space-y-3">
             <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
               <h2 className="font-display text-lg font-bold text-slate-900 dark:text-slate-100">
-                {t(uiLang, 'A0–C3 Level Decks', 'A0–C3 Seviye Desteleri')}
+                {t(uiLang, 'A1–C2 Level Decks', 'A1–C2 Seviye Desteleri')}
               </h2>
-              <span className="text-xs text-slate-500 dark:text-slate-400">
-                {t(
-                  uiLang,
-                  'A0 (Starter Essentials) and C3 (Scholarly & Rare) are custom VocabArena tiers',
-                  'A0 (Başlangıç Temelleri) ve C3 (Akademik & Nadir) özel VocabArena düzeyleridir',
-                )}
-              </span>
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

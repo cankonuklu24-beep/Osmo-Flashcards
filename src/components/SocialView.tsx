@@ -1,12 +1,15 @@
 import { useState } from 'react';
-import { Check, Copy, Play, Swords, UserCheck, UserPlus, X } from 'lucide-react';
+import { Check, Copy, Link2, Play, Swords, Trophy, UserCheck, UserPlus, X } from 'lucide-react';
 import type {
   DeckChallengeRecord,
   FriendshipRecord,
   LeaderboardRow,
   UiLanguage,
   UserProfile,
+  VocabularyDeck,
 } from '../types/vocab';
+import type { CommunityDeck } from '../lib/cloud';
+import { FeaturedLibrary } from './FeaturedLibrary';
 import { LEAGUE_LABELS, t } from '../lib/i18n';
 import { LeagueEmblem } from './LeagueEmblem';
 
@@ -25,6 +28,9 @@ interface SocialViewProps {
   onRespondFriendRequest: (friendshipId: string, action: 'accepted' | 'declined') => Promise<void>;
   onRemoveFriendship: (friendshipId: string) => Promise<void>;
   onPlayDeckChallenge: (challenge: DeckChallengeRecord) => void;
+  decks: VocabularyDeck[];
+  onImportCommunityDeck: (deck: CommunityDeck) => void;
+  onStartDeck: (deck: VocabularyDeck) => void;
 }
 
 export function SocialView({
@@ -41,6 +47,9 @@ export function SocialView({
   onAcceptInviteCode,
   onRespondFriendRequest,
   onRemoveFriendship,
+  decks,
+  onImportCommunityDeck,
+  onStartDeck,
   onPlayDeckChallenge,
 }: SocialViewProps) {
   const [friendUsername, setFriendUsername] = useState('');
@@ -48,7 +57,7 @@ export function SocialView({
   const [copiedInvite, setCopiedInvite] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; msg: string } | null>(null);
 
-  const inviteUrl = `${window.location.origin}/?invite=${profile.invite_code}`;
+  const inviteUrl = `${window.location.origin}${import.meta.env.BASE_URL}?invite=${profile.invite_code}`;
 
   const incomingRequests = friendships.filter(
     (f) => f.status === 'pending' && f.direction === 'incoming',
@@ -104,6 +113,31 @@ export function SocialView({
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
+      {/* Library: extra courses you can pick (anatomy, exam words …); none of them are on by default */}
+      <section>
+        <h1 className="mb-3 text-2xl text-slate-900 dark:text-slate-100">{t(uiLang, 'Library', 'Kütüphane')}</h1>
+        <FeaturedLibrary uiLang={uiLang} decks={decks} onImportCommunityDeck={onImportCommunityDeck} onStartDeck={onStartDeck} />
+      </section>
+
+      {/* Friends, leaderboard and challenges: folded away until you have friends here */}
+      <details className="group space-y-6" open={friendships.length > 0 || deckChallenges.length > 0}>
+        <summary className="va-card flex cursor-pointer list-none items-center gap-3 p-4 [&::-webkit-details-marker]:hidden">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-sky-200 text-sky-900">
+            <UserPlus className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-extrabold text-slate-900 dark:text-slate-100">
+              {t(uiLang, 'Friends & leaderboard', 'Arkadaşlar ve sıralama')}
+            </span>
+            <span className="mt-0.5 flex items-center gap-2 text-slate-400" aria-hidden="true">
+              <Trophy className="h-4 w-4" />
+              <Swords className="h-4 w-4" />
+              <Link2 className="h-4 w-4" />
+            </span>
+          </span>
+          <span className="text-xl font-black text-slate-400 transition-transform group-open:rotate-90" aria-hidden="true">›</span>
+        </summary>
+        <div className="mt-6 space-y-6">
       {/* Header & Shareable Invite Link */}
       <section className="va-card p-6">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
@@ -393,8 +427,8 @@ export function SocialView({
               <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
                 {t(
                   uiLang,
-                  'Share your invite link above to connect with friends studying on VocabArena.',
-                  'VocabArena’da çalışan arkadaşlarınla bağlantı kurmak için yukarıdaki davet bağlantını paylaş.',
+                  'Share your invite link above to connect with friends studying on Osmo.',
+                  'Osmo’da çalışan arkadaşlarınla bağlantı kurmak için yukarıdaki davet bağlantını paylaş.',
                 )}
               </p>
             ) : (
@@ -426,6 +460,8 @@ export function SocialView({
           </section>
         </div>
       </div>
+        </div>
+      </details>
     </div>
   );
 }

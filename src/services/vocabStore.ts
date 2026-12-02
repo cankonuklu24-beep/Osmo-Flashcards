@@ -23,6 +23,7 @@ import {
   getStarterSource,
 } from '../lib/vocabLoader';
 import { buildSpanishLevelDecks } from '../lib/spanishCorpus';
+import { normalizeCefrLevel, normalizeEntryLevels } from '../lib/levels';
 import {
   calculateLevelFromXp,
   computeLeagueTier,
@@ -153,8 +154,25 @@ export interface LocalWorkspaceState {
 
 const LOCAL_STORAGE_KEY = 'vocabarena_workspace_v1';
 
+/** YYYY-MM-DD in the learner's own time zone, so "today" flips at their midnight, not UTC's. */
+export function dateKey(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
 export function todayDateKey(): string {
-  return new Date().toISOString().slice(0, 10);
+  return dateKey(new Date());
+}
+
+/** Streak as it stands right now: it is broken if the last finished goal was before yesterday. */
+export function liveStreak(profile: Pick<UserProfile, 'streak_count' | 'last_study_date'>): number {
+  if (!profile.last_study_date) return 0;
+  const yesterday = new Date();
+  yesterday.setDate(yesterday.getDate() - 1);
+  const ok = profile.last_study_date === todayDateKey() || profile.last_study_date === dateKey(yesterday);
+  return ok ? profile.streak_count : 0;
 }
 
 export function currentWeekKey(): string {
@@ -188,7 +206,7 @@ function createInitialLocalState(): LocalWorkspaceState {
   const ownerProfile: UserProfile = {
     id: ownerId,
     username: 'owner',
-    display_name: 'Arena Owner',
+    display_name: 'Learner',
     role: 'owner',
     ui_language: 'en',
     preferred_direction: 'es-en',
@@ -250,10 +268,19 @@ export function loadLocalWorkspace(): LocalWorkspaceState {
     if (!parsed.entries || parsed.entries.length === 0) {
       parsed.entries = getStarterRawEntries();
     }
+    // Fold legacy A0 / C3 / "Beginner" levels into real ones and drop their old decks
+    parsed.entries = parsed.entries.map(normalizeEntryLevels);
+    parsed.decks = (parsed.decks ?? [])
+      .filter((d) => d.id !== 'deck-official-es-a0' && d.id !== 'deck-official-es-c3')
+      .map((d) => normalizeEntryLevels({ ...d, cefr_level: d.cefr_level as string }) as typeof d);
+    for (const p of Object.values(parsed.profiles ?? {})) {
+      p.preferred_level = normalizeCefrLevel(p.preferred_level) ?? 'A1';
+      if (p.display_name === 'Arena Owner') p.display_name = 'Learner'; // old VocabArena default
+    }
     if (!parsed.sources || parsed.sources.length === 0) {
       parsed.sources = [getStarterSource()];
     }
-    // Hydrate official Spanish A0-C3 decks cleanly if missing from an earlier saved workspace
+    // Hydrate official Spanish A1–C2 decks cleanly if missing from an earlier saved workspace
     const existingIds = new Set((parsed.decks ?? []).map((d) => d.id));
     const missingSpanishDecks = buildSpanishLevelDecks(parsed.entries, 'local-owner').filter(
       (d) => !existingIds.has(d.id),
@@ -361,7 +388,9 @@ export function submitLocalAnswer(
 
   if (xpEval.goalCompleted && !bonusAlreadyAwarded) {
     dailyBonuses.add(today);
-    const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+    const y = new Date();
+    y.setDate(y.getDate() - 1);
+    const yesterday = dateKey(y);
     if (profile.last_study_date === yesterday) {
       newStreak = profile.streak_count + 1;
     } else if (profile.last_study_date !== today) {
@@ -456,6 +485,15 @@ function shuffleCards<T>(items: T[]): T[] {
   return arr;
 }
 
+const LEVEL_ORDER = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'JLPT N5', 'JLPT N4', 'JLPT N3', 'JLPT N2', 'JLPT N1'];
+
+function levelRank(card: StudyCard): number {
+  const label = card.cefrLevel ?? card.jlptLevel ?? card.levelLabel;
+  const idx = LEVEL_ORDER.indexOf(String(label));
+  // JLPT N5 sits with A1, N4 with A2, and so on
+  return idx < 0 ? 99 : idx % 6;
+}
+
 export function selectSessionCards(
   allCards: StudyCard[],
   srsMap: Record<string, SrsStateRecord>,
@@ -499,6 +537,9 @@ export function selectSessionCards(
   });
 
   const sessionLimit = dailyGoal === 0 ? 15 : Math.min(dailyGoal, 20);
+
+  // Easiest words first: lower level, then more frequent words
+  newCards.sort((a, b) => levelRank(a) - levelRank(b) || (a.frequencyRank ?? 1e9) - (b.frequencyRank ?? 1e9));
 
   // New cards: keep the easy-first (dataset/frequency) order as a rough guide, but pick
   // randomly from a sliding window so sessions never repeat the same word sequence.

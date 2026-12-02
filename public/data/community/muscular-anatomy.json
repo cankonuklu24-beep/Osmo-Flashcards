@@ -1,0 +1,134 @@
+{
+ "cards": [
+  {
+   "front": "Sternocleidomastoid",
+   "back": "Neck strap from behind the ear to the breastbone; turns and bends the head",
+   "image": "anatomy/muscular-sternocleidomastoid.svg"
+  },
+  {
+   "front": "Trapezius",
+   "back": "Diamond-shaped upper-back muscle; lifts and pulls back the shoulders",
+   "image": "anatomy/muscular-trapezius.svg"
+  },
+  {
+   "front": "Deltoid",
+   "back": "Rounded shoulder cap; lifts the arm out to the side",
+   "image": "anatomy/muscular-deltoid.svg"
+  },
+  {
+   "front": "Pectoralis major",
+   "back": "Large chest muscle; pulls the arm across the body",
+   "image": "anatomy/muscular-pectoralis-major.svg"
+  },
+  {
+   "front": "Biceps brachii",
+   "back": "Front of the upper arm; bends the elbow",
+   "image": "anatomy/muscular-biceps-brachii.svg"
+  },
+  {
+   "front": "Triceps brachii",
+   "back": "Back of the upper arm; straightens the elbow",
+   "image": "anatomy/muscular-triceps-brachii.svg"
+  },
+  {
+   "front": "Brachioradialis",
+   "back": "Forearm muscle on the thumb side; helps bend the elbow",
+   "image": "anatomy/muscular-brachioradialis.svg"
+  },
+  {
+   "front": "Serratus anterior",
+   "back": "Saw-toothed muscle on the side of the ribs; moves the shoulder blade forward",
+   "image": "anatomy/muscular-serratus-anterior.svg"
+  },
+  {
+   "front": "Rectus abdominis",
+   "back": "The “six-pack”; bends the trunk forward",
+   "image": "anatomy/muscular-rectus-abdominis.svg"
+  },
+  {
+   "front": "External oblique",
+   "back": "Side of the belly; twists and bends the trunk",
+   "image": "anatomy/muscular-external-oblique.svg"
+  },
+  {
+   "front": "Latissimus dorsi",
+   "back": "Broad muscle of the mid and lower back; pulls the arm down and back",
+   "image": "anatomy/muscular-latissimus-dorsi.svg"
+  },
+  {
+   "front": "Infraspinatus",
+   "back": "Rotator-cuff muscle on the shoulder blade; turns the arm outward",
+   "image": "anatomy/muscular-infraspinatus.svg"
+  },
+  {
+   "front": "Teres major",
+   "back": "Below the shoulder blade; pulls the arm down and in",
+   "image": "anatomy/muscular-teres-major.svg"
+  },
+  {
+   "front": "Erector spinae",
+   "back": "Muscle columns along the spine; straighten and hold up the back",
+   "image": "anatomy/muscular-erector-spinae.svg"
+  },
+  {
+   "front": "Gluteus maximus",
+   "back": "Largest buttock muscle; extends the hip (standing up, climbing)",
+   "image": "anatomy/muscular-gluteus-maximus.svg"
+  },
+  {
+   "front": "Gluteus medius",
+   "back": "Upper outer buttock; lifts the leg out to the side",
+   "image": "anatomy/muscular-gluteus-medius.svg"
+  },
+  {
+   "front": "Sartorius",
+   "back": "Longest muscle in the body; runs diagonally across the front of the thigh",
+   "image": "anatomy/muscular-sartorius.svg"
+  },
+  {
+   "front": "Rectus femoris",
+   "back": "Middle quadriceps muscle; straightens the knee and lifts the thigh",
+   "image": "anatomy/muscular-rectus-femoris.svg"
+  },
+  {
+   "front": "Vastus lateralis",
+   "back": "Outer quadriceps muscle; straightens the knee",
+   "image": "anatomy/muscular-vastus-lateralis.svg"
+  },
+  {
+   "front": "Vastus medialis",
+   "back": "Inner quadriceps muscle just above the knee; straightens the knee",
+   "image": "anatomy/muscular-vastus-medialis.svg"
+  },
+  {
+   "front": "Adductor longus",
+   "back": "Inner thigh; pulls the leg toward the middle",
+   "image": "anatomy/muscular-adductor-longus.svg"
+  },
+  {
+   "front": "Biceps femoris",
+   "back": "Outer hamstring; bends the knee",
+   "image": "anatomy/muscular-biceps-femoris.svg"
+  },
+  {
+   "front": "Semitendinosus",
+   "back": "Inner hamstring; bends the knee",
+   "image": "anatomy/muscular-semitendinosus.svg"
+  },
+  {
+   "front": "Tibialis anterior",
+   "back": "Front of the shin; pulls the foot up",
+   "image": "anatomy/muscular-tibialis-anterior.svg"
+  },
+  {
+   "front": "Gastrocnemius",
+   "back": "Two-headed calf muscle; points the foot down",
+   "image": "anatomy/muscular-gastrocnemius.svg"
+  },
+  {
+   "front": "Soleus",
+   "back": "Flat calf muscle under the gastrocnemius; points the foot down",
+   "image": "anatomy/muscular-soleus.svg"
+  }
+ ]
+}
