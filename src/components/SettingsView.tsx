@@ -25,6 +25,7 @@ import {
   type VisualThemeId,
 } from '../lib/customization';
 import { useThemeCustomization } from '../context/ThemeContext';
+import { setPref, usePrefs } from '../lib/prefs';
 
 interface SettingsViewProps {
   uiLang: UiLanguage;
@@ -222,6 +223,59 @@ function ThemeMiniPreview({ themeId, accentColor }: { themeId: VisualThemeId; ac
     );
   }
 
+  if (themeId === 'chalkboard') {
+    return (
+      <div
+        className="relative h-32 w-full overflow-hidden rounded-md border-4 border-[#6b4a2b] p-3"
+        style={{ backgroundColor: '#2c4a3a', fontFamily: "'Patrick Hand', sans-serif" }}
+      >
+        <div className="flex h-full flex-col justify-between rounded border-2 border-dashed border-[rgba(239,236,225,0.5)] p-2.5 text-[#efece1]">
+          <div className="flex items-center justify-between">
+            <span className="text-[15px]">el libro</span>
+            <span className="text-[11px] opacity-75">book · A1</span>
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            <div className="h-1.5 w-24 rounded-full bg-[rgba(239,236,225,0.2)]">
+              <div className="h-full w-3/5 rounded-full" style={{ backgroundColor: accentColor }} />
+            </div>
+            <span className="rounded px-2 py-0.5 text-[11px] text-[#2c4a3a]" style={{ backgroundColor: accentColor }}>
+              Check
+            </span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (themeId === 'risograph') {
+    return (
+      <div className="relative h-32 w-full overflow-hidden rounded-sm bg-[#f3eee3] p-3">
+        <div
+          className="flex h-full flex-col justify-between border-2 border-[#0078bf] bg-[#faf7f0] p-2.5 text-[#0078bf]"
+          style={{ boxShadow: '4px 4px 0 #ff48b0' }}
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-[13px] font-extrabold uppercase tracking-wide" style={{ textShadow: '1.5px 1.5px 0 rgba(255,72,176,0.55)' }}>
+              el libro
+            </span>
+            <span className="text-[10px] font-bold">book · A1</span>
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            <div className="h-1.5 w-24 bg-[#d9dcec]">
+              <div className="h-full w-3/5" style={{ backgroundColor: accentColor }} />
+            </div>
+            <span
+              className="border-2 border-[#0078bf] px-2 py-0.5 text-[10px] font-extrabold uppercase text-white"
+              style={{ backgroundColor: accentColor, boxShadow: '2px 2px 0 #0078bf' }}
+            >
+              Check
+            </span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (themeId === 'retro') {
     return (
       <div
@@ -319,6 +373,7 @@ export function SettingsView({
   onChangeDarkMode,
   onBackToApp,
 }: SettingsViewProps) {
+  const prefs = usePrefs();
   const {
     settings,
     colorMode,
@@ -371,8 +426,8 @@ export function SettingsView({
         type: 'ok',
         msg: t(
           uiLang,
-          `Saved "${file.name}" in IndexedDB and applied as background.`,
-          `"${file.name}" IndexedDB içine kaydedildi ve arka plan olarak uygulandı.`,
+          `"${file.name}" is now your wallpaper.`,
+          `"${file.name}" artık duvar kağıdın.`,
         ),
       });
     } else if ('error' in res && res.error === 'type') {
@@ -411,8 +466,8 @@ export function SettingsView({
       type: 'ok',
       msg: t(
         uiLang,
-        'Custom background removed from IndexedDB.',
-        'Özel arka plan IndexedDB deposundan kaldırıldı.',
+        'Wallpaper removed.',
+        'Duvar kağıdı kaldırıldı.',
       ),
     });
   };
@@ -510,7 +565,7 @@ export function SettingsView({
         )}
       </section>
 
-      {/* SECTION 1: SIX DISTINCT THEMES */}
+      {/* SECTION 1: THEMES */}
       <section aria-labelledby="settings-themes-heading" className="va-card p-6 space-y-5">
         <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
           <div>
@@ -519,13 +574,13 @@ export function SettingsView({
               className="flex items-center gap-2 font-display text-xl font-bold"
             >
               <Sparkles className="h-5 w-5 va-accent-text" aria-hidden="true" />
-              {t(uiLang, 'Visual Theme Collection (6 Themes)', 'Görsel Tema Koleksiyonu (6 Tema)')}
+              {t(uiLang, 'Themes', 'Temalar')}
             </h2>
             <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
               {t(
                 uiLang,
-                'Each theme defines its own architecture, borders, atmosphere, and default typography pairing in both Light and Dark modes.',
-                'Her tema hem Açık hem Koyu modda kendine özgü yüzey mimarisi, kenarlık stili, atmosfer ve varsayılan yazı tipi eşleşmesi sunar.',
+                'Pick a look. Each one works in light and dark mode.',
+                'Bir görünüm seç. Hepsi açık ve koyu modda çalışır.',
               )}
             </p>
           </div>
@@ -584,6 +639,62 @@ export function SettingsView({
         </div>
       </section>
 
+      {/* Course pictures + menu icons */}
+      <section aria-labelledby="settings-extras-heading" className="va-card p-6 space-y-5">
+        <h2 id="settings-extras-heading" className="font-display text-xl font-bold">
+          {t(uiLang, 'Extras', 'Ekstralar')}
+        </h2>
+        {(
+          [
+            {
+              key: 'courseArt' as const,
+              label: t(uiLang, 'Course pictures', 'Kurs resimleri'),
+              hint: t(uiLang, 'What the course cards on Learn show.', 'Öğren sayfasındaki kurs kartlarında ne görünsün.'),
+              options: [
+                { value: 'posters', label: t(uiLang, 'Posters', 'Posterler') },
+                { value: 'letters', label: t(uiLang, 'Letters', 'Harfler') },
+                { value: 'plain', label: t(uiLang, 'Plain', 'Sade') },
+              ],
+            },
+            {
+              key: 'navIcons' as const,
+              label: t(uiLang, 'Menu icons', 'Menü simgeleri'),
+              hint: t(uiLang, 'Match the theme, or one colour each.', 'Temaya uysun ya da her biri ayrı renk olsun.'),
+              options: [
+                { value: 'theme', label: t(uiLang, 'Match theme', 'Temaya uy') },
+                { value: 'colour', label: t(uiLang, 'Colourful', 'Renkli') },
+              ],
+            },
+          ]
+        ).map((row) => (
+          <div key={row.key} className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <div className="text-sm font-bold">{row.label}</div>
+              <div className="text-xs text-slate-500 dark:text-slate-400">{row.hint}</div>
+            </div>
+            <div className="va-inset inline-flex w-fit p-1" role="radiogroup" aria-label={row.label}>
+              {row.options.map((opt) => {
+                const active = prefs[row.key] === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => setPref(row.key, opt.value as never)}
+                    className={`px-3 py-1.5 text-xs font-bold va-radius-xs cursor-pointer ${
+                      active ? 'va-accent-bg' : 'text-slate-600 dark:text-slate-300'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </section>
+
       {/* SECTION 2: TYPOGRAPHY & THEME PAIRING / MANUAL OVERRIDE */}
       <section aria-labelledby="settings-fonts-heading" className="va-card p-6 space-y-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -593,7 +704,7 @@ export function SettingsView({
               className="flex items-center gap-2 font-display text-xl font-bold"
             >
               <Type className="h-5 w-5 va-accent-text" aria-hidden="true" />
-              {t(uiLang, 'Typography & Fonts', 'Yazı Tipleri')}
+              {t(uiLang, 'Font', 'Yazı tipi')}
             </h2>
             <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
               {t(
@@ -621,7 +732,7 @@ export function SettingsView({
               >
                 <Wand2 className="h-3 w-3" aria-hidden="true" />
                 {isFontOverridden
-                  ? t(uiLang, 'Manual Font Override', 'Manuel Yazı Tipi Geçersiz Kılma')
+                  ? t(uiLang, 'Custom font', 'Özel yazı tipi')
                   : t(uiLang, 'Automatic Theme Default', 'Otomatik Tema Varsayılanı')}
               </span>
               <span className="text-xs font-semibold">
@@ -654,7 +765,7 @@ export function SettingsView({
             }`}
           >
             <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-            {t(uiLang, 'Restore Theme Default Font', 'Tema Varsayılan Yazı Tipini Geri Yükle')}
+            {t(uiLang, 'Reset font', 'Yazı tipini sıfırla')}
           </button>
         </div>
 
@@ -759,7 +870,7 @@ export function SettingsView({
           <div className="space-y-3 border-t border-slate-200/60 pt-5 dark:border-slate-700/60">
             <div className="flex items-center justify-between gap-2">
               <label htmlFor="va-accent-picker" className="text-sm font-bold">
-                {t(uiLang, 'Theme Accent Color', 'Tema Vurgu Rengi')}
+                {t(uiLang, 'Accent colour', 'Vurgu rengi')}
               </label>
               <span className="font-mono text-xs font-semibold text-slate-600 dark:text-slate-300 tabular-nums uppercase">
                 {settings.accentColor}
@@ -812,7 +923,7 @@ export function SettingsView({
                 <div>
                   <div className="flex items-center justify-between text-sm">
                     <label htmlFor="va-opacity-slider" className="font-bold">
-                      {t(uiLang, 'Glass Transparency (Panel Opacity)', 'Cam Saydamlığı (Panel Opaklığı)')}
+                      {t(uiLang, 'Transparency', 'Saydamlık')}
                     </label>
                     <span className="font-mono text-xs font-bold tabular-nums va-accent-text">
                       {settings.glassOpacity}%
@@ -837,7 +948,7 @@ export function SettingsView({
                 <div>
                   <div className="flex items-center justify-between text-sm">
                     <label htmlFor="va-blur-slider" className="font-bold">
-                      {t(uiLang, 'Background Blur Intensity', 'Arka Plan Bulanıklığı')}
+                      {t(uiLang, 'Background blur', 'Arka plan bulanıklığı')}
                     </label>
                     <span className="font-mono text-xs font-bold tabular-nums va-accent-text">
                       {settings.blurIntensity} px
@@ -865,7 +976,7 @@ export function SettingsView({
               <div>
                 <div className="flex items-center justify-between text-sm">
                   <label htmlFor="va-glow-slider" className="font-bold">
-                    {t(uiLang, 'Neon Glow Intensity', 'Neon Parlaklık Yoğunluğu')}
+                    {t(uiLang, 'Glow', 'Parlaklık')}
                   </label>
                   <span className="font-mono text-xs font-bold tabular-nums va-accent-text">
                     {settings.glowIntensity}%
@@ -892,7 +1003,7 @@ export function SettingsView({
               <div>
                 <div className="flex items-center justify-between text-sm">
                   <label htmlFor="va-radius-slider" className="font-bold">
-                    {t(uiLang, 'Border Radius (Roundness)', 'Köşe Yuvarlaklığı')}
+                    {t(uiLang, 'Roundness', 'Yuvarlaklık')}
                   </label>
                   <span className="font-mono text-xs font-bold tabular-nums va-accent-text">
                     {settings.borderRadius} px
@@ -955,7 +1066,7 @@ export function SettingsView({
             <div className="flex items-center justify-between gap-4">
               <div>
                 <div className="text-sm font-bold">
-                  {t(uiLang, 'Interface Animations', 'Arayüz Animasyonları')}
+                  {t(uiLang, 'Animations', 'Animasyonlar')}
                 </div>
                 <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">
                   {systemReducedMotion
@@ -1002,8 +1113,8 @@ export function SettingsView({
               <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">
                 {t(
                   uiLang,
-                  'Select a theme-matched or custom CSS atmosphere preset, or upload a local image stored in IndexedDB.',
-                  'Temaya uyumlu ya da özel bir CSS arka plan atmosferi seçin veya IndexedDB içinde saklanan yerel bir resim yükleyin.',
+                  'Pick a background, or upload your own picture.',
+                  'Bir arka plan seç ya da kendi resmini yükle.',
                 )}
               </p>
             </div>
@@ -1043,7 +1154,7 @@ export function SettingsView({
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">
                   <div className="text-xs font-bold">
-                    {t(uiLang, 'Custom Local Background Image (IndexedDB)', 'Özel Yerel Arka Plan Resmi (IndexedDB)')}
+                    {t(uiLang, 'Upload wallpaper', 'Duvar kağıdı yükle')}
                   </div>
                   <div className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
                     {customBackgroundMeta

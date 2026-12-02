@@ -7,7 +7,9 @@ export type VisualThemeId =
   | 'neon'
   | 'classic'
   | 'minimal'
-  | 'retro';
+  | 'retro'
+  | 'chalkboard'
+  | 'risograph';
 
 export type FontFamilyId =
   | 'nunito'
@@ -16,7 +18,8 @@ export type FontFamilyId =
   | 'nunito-sans'
   | 'dm-sans'
   | 'space-grotesk'
-  | 'space-mono';
+  | 'space-mono'
+  | 'patrick-hand';
 
 export type BackgroundPresetId =
   | 'theme-default'
@@ -221,6 +224,36 @@ export const VISUAL_THEMES: ThemeMeta[] = [
     supportsGlow: false,
     supportsRadiusControl: false,
   },
+  {
+    id: 'chalkboard',
+    nameEn: 'Chalkboard',
+    nameTr: 'Kara Tahta',
+    taglineEn: 'Classroom · Hand-lettered · Always dark',
+    taglineTr: 'Sınıf · El yazısı · Hep koyu',
+    descriptionEn: 'A green school board with chalk-white writing, dusty edges and a yellow chalk accent.',
+    descriptionTr: 'Tebeşir beyazı yazılı yeşil okul tahtası, tozlu kenarlar ve sarı tebeşir vurgusu.',
+    defaultFont: 'patrick-hand',
+    defaultAccent: '#F4D35E',
+    defaultRadius: 6,
+    supportsGlass: false,
+    supportsGlow: false,
+    supportsRadiusControl: true,
+  },
+  {
+    id: 'risograph',
+    nameEn: 'Risograph',
+    nameTr: 'Risograf',
+    taglineEn: 'Zine print · Pink & blue ink · Grainy',
+    taglineTr: 'Fanzin baskı · Pembe & mavi mürekkep · Grenli',
+    descriptionEn: 'Two-colour print on rough paper, with the slightly off-register look of a hand-run printer.',
+    descriptionTr: 'Pürüzlü kağıda iki renkli baskı; elle basılmış gibi hafif kaymış renkler.',
+    defaultFont: 'space-grotesk',
+    defaultAccent: '#FF48B0',
+    defaultRadius: 4,
+    supportsGlass: false,
+    supportsGlow: false,
+    supportsRadiusControl: true,
+  },
 ];
 
 export const FONT_OPTIONS: FontMeta[] = [
@@ -294,6 +327,16 @@ export const FONT_OPTIONS: FontMeta[] = [
     isRetro: true,
     descriptionEn: 'Retro monospace aesthetic with sharp editorial grids.',
     descriptionTr: 'Keskin ızgara hissi veren retro eş aralıklı yazı tipi.',
+  },
+  {
+    id: 'patrick-hand',
+    name: 'Patrick Hand',
+    cssFamily: "'Patrick Hand', 'Comic Neue', system-ui, sans-serif",
+    displayCssFamily: "'Patrick Hand', 'Comic Neue', system-ui, sans-serif",
+    weightsLabel: '400',
+    license: 'SIL OFL 1.1',
+    descriptionEn: 'Neat handwriting, like chalk on a board.',
+    descriptionTr: 'Tahtadaki tebeşir gibi düzgün el yazısı.',
   },
 ];
 
@@ -504,6 +547,8 @@ export function loadCustomizationSettings(): CustomizationSettings {
       'classic',
       'minimal',
       'retro',
+      'chalkboard',
+      'risograph',
     ]);
     const validFonts = new Set<FontFamilyId>([
       'nunito',
@@ -513,6 +558,7 @@ export function loadCustomizationSettings(): CustomizationSettings {
       'dm-sans',
       'space-grotesk',
       'space-mono',
+      'patrick-hand',
     ]);
     const validPresets = new Set<BackgroundPresetId>([
       'theme-default',
@@ -586,7 +632,8 @@ export function applyCustomizationToDom(
   const effectiveAnimations = settings.animationsEnabled && !systemReducedMotion;
 
   if (colorMode) {
-    root.classList.toggle('dark', colorMode === 'dark');
+    // A chalkboard is always dark, whatever the light/dark switch says
+  root.classList.toggle('dark', colorMode === 'dark' || settings.visualTheme === 'chalkboard');
   }
 
   root.setAttribute('data-va-theme', settings.visualTheme);

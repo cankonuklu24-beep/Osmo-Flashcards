@@ -49,6 +49,7 @@ import { DonateModal } from './components/DonateModal';
 import { GamesView, type GameKind } from './components/GamesView';
 import { AddMenu } from './components/AddMenu';
 import { newImageRef, putImage } from './lib/imageStore';
+import { usePrefs } from './lib/prefs';
 import {
   cloudEnabled,
   getSession,
@@ -678,6 +679,7 @@ export default function App() {
   ];
 
   const activeCourseId = courseIdForDirection(activeDirection);
+  const { navIcons } = usePrefs();
   // Lessons and games take the whole phone screen (no top bar / tab bar), like Duolingo
   const immersive = activeTab === 'study' || game !== null;
   const startCourse = (dir: StudyDirection) => {
@@ -768,7 +770,10 @@ export default function App() {
                   title={item.label}
                   className="osmo-nav-link cursor-pointer justify-center lg:justify-start"
                 >
-                  <span className="osmo-nav-icon" style={{ backgroundColor: item.color }}>
+                  <span
+                    className={`osmo-nav-icon ${navIcons === 'theme' ? 'osmo-nav-icon-theme' : ''}`}
+                    style={navIcons === 'colour' ? { backgroundColor: item.color } : undefined}
+                  >
                     <Icon className="h-[18px] w-[18px]" strokeWidth={2.5} aria-hidden="true" />
                   </span>
                   <span className="hidden lg:inline">{item.label}</span>

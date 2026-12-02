@@ -342,8 +342,8 @@ import {
   validateBackgroundImageFile,
 } from '../lib/customization';
 
-describe('Osmo Customization System (7 Themes, Font Pairings, Validation & Persistence)', () => {
-  it('defines all 7 distinct themes (no Frosted Glass) and exact theme-default font pairings', () => {
+describe('Osmo Customization System (9 Themes, Font Pairings, Validation & Persistence)', () => {
+  it('defines all 9 distinct themes (no Frosted Glass) and exact theme-default font pairings', () => {
     expect(VISUAL_THEMES.map((t) => t.id)).toEqual([
       'osmo',
       'liquid-glass',
@@ -352,6 +352,8 @@ describe('Osmo Customization System (7 Themes, Font Pairings, Validation & Persi
       'classic',
       'minimal',
       'retro',
+      'chalkboard',
+      'risograph',
     ]);
     expect(VISUAL_THEMES.some((t) => (t.id as string) === 'frosted-glass')).toBe(false);
 
@@ -362,6 +364,8 @@ describe('Osmo Customization System (7 Themes, Font Pairings, Validation & Persi
     expect(getThemeDefaultFont('classic')).toBe('roboto');
     expect(getThemeDefaultFont('minimal')).toBe('dm-sans');
     expect(getThemeDefaultFont('retro')).toBe('space-mono');
+    expect(getThemeDefaultFont('chalkboard')).toBe('patrick-hand');
+    expect(getThemeDefaultFont('risograph')).toBe('space-grotesk');
 
     expect(FONT_OPTIONS.map((f) => f.id)).toEqual([
       'nunito',
@@ -371,6 +375,7 @@ describe('Osmo Customization System (7 Themes, Font Pairings, Validation & Persi
       'dm-sans',
       'space-grotesk',
       'space-mono',
+      'patrick-hand',
     ]);
     for (const font of FONT_OPTIONS) {
       expect(font.license).toBe('SIL OFL 1.1');

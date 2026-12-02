@@ -1177,6 +1177,231 @@ html.dark[data-va-theme="retro"] .va-btn-secondary {
 }
 
 /* ============================================================================
+   THEME 7: CHALKBOARD
+   A green school board: chalk-white writing, dusty smudges, yellow chalk accent.
+   Always dark (see applyCustomizationToDom). The slate greys become chalk/board tones.
+   ============================================================================ */
+
+[data-va-theme="chalkboard"] {
+  --color-slate-50: #f8f6ee;
+  --color-slate-100: #efece1;
+  --color-slate-200: #dedac9;
+  --color-slate-300: #c6c3b1;
+  --color-slate-400: #a9b09d;
+  --color-slate-500: #8c9a88;
+  --color-slate-600: #6b7f6c;
+  --color-slate-700: #4e6a57;
+  --color-slate-800: #3a5a47;
+  --color-slate-900: #2f4d3c;
+  --color-slate-950: #223a2d;
+  --chalk: rgba(239, 236, 225, 0.92);
+  --chalk-line: rgba(239, 236, 225, 0.5);
+  --board: #2c4a3a;
+  color: var(--chalk);
+}
+html[data-va-theme="chalkboard"] {
+  background-color: var(--board);
+}
+[data-va-theme="chalkboard"] h1,
+[data-va-theme="chalkboard"] h2,
+[data-va-theme="chalkboard"] h3 {
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  text-shadow: 0 0 1px rgba(255, 255, 255, 0.35);
+}
+[data-va-theme="chalkboard"] body {
+  font-size: 1.06rem;
+}
+[data-va-theme="chalkboard"] .va-header {
+  background-color: rgba(34, 58, 45, 0.92);
+  border-bottom: 3px solid #6b4a2b; /* wooden frame */
+}
+[data-va-theme="chalkboard"] .va-card,
+[data-va-theme="chalkboard"] .va-modal {
+  background-color: rgba(255, 255, 255, 0.04);
+  border: 2px solid var(--chalk-line);
+  box-shadow: inset 0 0 18px rgba(255, 255, 255, 0.04);
+}
+[data-va-theme="chalkboard"] .va-modal {
+  background-color: #2f4d3c;
+}
+[data-va-theme="chalkboard"] .va-subcard {
+  background-color: rgba(255, 255, 255, 0.03);
+  border: 2px dashed var(--chalk-line);
+}
+[data-va-theme="chalkboard"] .va-subcard:hover {
+  border-style: solid;
+}
+[data-va-theme="chalkboard"] .va-inset {
+  background-color: rgba(0, 0, 0, 0.16);
+  border: 1.5px solid rgba(239, 236, 225, 0.25);
+}
+[data-va-theme="chalkboard"] .va-input {
+  background-color: rgba(0, 0, 0, 0.18);
+  border: 2px solid rgba(239, 236, 225, 0.4);
+  color: var(--chalk);
+}
+[data-va-theme="chalkboard"] .va-btn-primary {
+  border: 2px solid rgba(0, 0, 0, 0.15);
+  box-shadow: 0 0 10px rgba(244, 211, 94, 0.18);
+}
+[data-va-theme="chalkboard"] .va-btn-secondary {
+  background-color: transparent;
+  border: 2px dashed var(--chalk-line);
+  color: var(--chalk);
+}
+[data-va-theme="chalkboard"] .va-btn-secondary:hover:not(:disabled) {
+  background-color: rgba(255, 255, 255, 0.06);
+}
+.va-bg-default-chalkboard {
+  background-color: #2c4a3a;
+  background-image:
+    radial-gradient(ellipse 40% 25% at 20% 30%, rgba(255, 255, 255, 0.06), transparent 70%),
+    radial-gradient(ellipse 35% 20% at 75% 65%, rgba(255, 255, 255, 0.05), transparent 70%),
+    radial-gradient(ellipse 30% 15% at 55% 15%, rgba(255, 255, 255, 0.04), transparent 70%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+[data-va-theme="chalkboard"] .osmo-course {
+  --c-bg-eff: rgba(255, 255, 255, 0.05);
+  --c-ink-eff: var(--c-bg);
+  --c-shape-eff: color-mix(in srgb, var(--c-bg) 28%, transparent);
+  border: 2px dashed color-mix(in srgb, var(--c-bg) 75%, transparent);
+}
+
+/* ============================================================================
+   THEME 8: RISOGRAPH
+   Two-colour zine print: blue and fluorescent-pink inks on grainy paper,
+   with the slightly off-register pink "shadow" of a hand-run printer.
+   ============================================================================ */
+
+[data-va-theme="risograph"] {
+  --color-slate-50: #f7f3ea;
+  --color-slate-100: #ede8dd;
+  --color-slate-200: #d9dcec;
+  --color-slate-300: #b9c1e2;
+  --color-slate-400: #8e9bd0;
+  --color-slate-500: #6476ba;
+  --color-slate-600: #4058a8;
+  --color-slate-700: #2a469c;
+  --color-slate-800: #1d3784;
+  --color-slate-900: #132b6e;
+  --color-slate-950: #0c1d4d;
+  --riso-blue: #0078bf;
+  --riso-pink: #ff48b0;
+  --riso-paper: #f3eee3;
+}
+html.dark[data-va-theme="risograph"] {
+  --riso-paper: #151a3a;
+  --color-slate-800: #232b5e;
+  --color-slate-900: #1a2150;
+  --color-slate-950: #121738;
+}
+html[data-va-theme="risograph"] {
+  background-color: var(--riso-paper);
+}
+[data-va-theme="risograph"] h1,
+[data-va-theme="risograph"] h2 {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-weight: 800;
+  text-shadow: 2px 2px 0 color-mix(in srgb, var(--riso-pink) 55%, transparent);
+}
+[data-va-theme="risograph"] .va-header {
+  background-color: var(--riso-paper);
+  border-bottom: 2px solid var(--riso-blue);
+}
+[data-va-theme="risograph"] .va-card,
+[data-va-theme="risograph"] .va-modal {
+  background-color: color-mix(in srgb, var(--riso-paper) 70%, #ffffff);
+  border: 2px solid var(--riso-blue);
+  box-shadow: 5px 5px 0 var(--riso-pink);
+}
+html.dark[data-va-theme="risograph"] .va-card,
+html.dark[data-va-theme="risograph"] .va-modal {
+  background-color: #1b2148;
+}
+[data-va-theme="risograph"] .va-subcard {
+  background-color: transparent;
+  border: 2px solid var(--riso-blue);
+  box-shadow: 3px 3px 0 color-mix(in srgb, var(--riso-pink) 70%, transparent);
+}
+[data-va-theme="risograph"] .va-inset {
+  background-color: color-mix(in srgb, var(--riso-blue) 7%, transparent);
+  border: 1.5px dashed var(--riso-blue);
+}
+[data-va-theme="risograph"] .va-input {
+  background-color: transparent;
+  border: 2px solid var(--riso-blue);
+}
+[data-va-theme="risograph"] .va-btn-primary {
+  border: 2px solid var(--riso-blue);
+  box-shadow: 3px 3px 0 var(--riso-blue);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+[data-va-theme="risograph"] .va-btn-primary:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--riso-blue);
+}
+[data-va-theme="risograph"] .va-btn-secondary {
+  background-color: transparent;
+  border: 2px solid var(--riso-blue);
+  color: var(--riso-blue);
+  box-shadow: 3px 3px 0 color-mix(in srgb, var(--riso-pink) 70%, transparent);
+}
+html.dark[data-va-theme="risograph"] .va-btn-secondary {
+  color: #7fc4ee;
+}
+.va-bg-default-risograph {
+  background-color: var(--riso-paper, #f3eee3);
+  background-image:
+    radial-gradient(circle at 1px 1px, rgba(0, 120, 191, 0.09) 1px, transparent 1.4px),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.95' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .2 0 0 0 0 .2 0 0 0 0 .3 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 7px 7px, 160px 160px;
+}
+[data-va-theme="risograph"] .osmo-course {
+  --c-bg-eff: color-mix(in srgb, var(--riso-paper) 70%, #ffffff);
+  --c-ink-eff: var(--riso-blue);
+  --c-shape-eff: color-mix(in srgb, var(--riso-pink) 60%, transparent);
+  border: 2px solid var(--riso-blue);
+  box-shadow: 5px 5px 0 var(--riso-pink);
+}
+html.dark[data-va-theme="risograph"] .osmo-course {
+  --c-bg-eff: #1b2148;
+  --c-ink-eff: #7fc4ee;
+}
+[data-va-theme="risograph"] .osmo-course svg {
+  mix-blend-mode: multiply;
+}
+html.dark[data-va-theme="risograph"] .osmo-course svg {
+  mix-blend-mode: screen;
+}
+
+/* Sidebar icons tinted to the theme (default) instead of one colour per item */
+.osmo-nav-icon-theme {
+  background-color: var(--va-accent-soft);
+  color: var(--va-accent);
+  box-shadow: inset 0 0 0 1.5px var(--va-accent-border);
+}
+html.dark .osmo-nav-icon-theme {
+  color: var(--va-accent-light);
+}
+[data-va-theme="retro"] .osmo-nav-icon-theme {
+  border-radius: 2px;
+}
+[data-va-theme="chalkboard"] .osmo-nav-icon-theme {
+  background-color: transparent;
+  box-shadow: none;
+  border: 1.5px dashed currentColor;
+}
+[data-va-theme="risograph"] .osmo-nav-icon-theme {
+  border-radius: 3px;
+  background-color: transparent;
+  color: var(--riso-blue);
+  box-shadow: 2px 2px 0 var(--riso-pink), inset 0 0 0 1.5px var(--riso-blue);
+}
+
+/* ============================================================================
    DEFAULT THEME BACKDROPS & BUILT-IN BACKGROUND PRESETS
    ============================================================================ */
 

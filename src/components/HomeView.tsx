@@ -25,6 +25,8 @@ import type {
 import { t } from '../lib/i18n';
 import { getStreakRequirement } from '../lib/xp';
 import { dateKey } from '../services/vocabStore';
+import { usePrefs } from '../lib/prefs';
+import { COURSE_POSTERS } from './CoursePosters';
 
 export type CourseId = 'es' | 'ja' | 'fr' | 'en';
 
@@ -217,6 +219,7 @@ export function HomeView({
 }: HomeViewProps) {
   const [layout, setLayout] = useState<HomeLayout>(() => loadLayout());
   const [editing, setEditing] = useState(false);
+  const { courseArt } = usePrefs();
 
   const updateLayout = (next: HomeLayout) => {
     setLayout(next);
@@ -492,6 +495,7 @@ export function HomeView({
             const loading = loadingCourses.includes(course.id);
             const count = wordCounts[course.id];
             const learned = learnedCounts[course.id];
+            const poster = courseArt === 'posters' ? COURSE_POSTERS[course.id]() : null;
             const subtitle =
               count > 0
                 ? `${count.toLocaleString(uiLang === 'tr' ? 'tr-TR' : 'en-US')} ${t(uiLang, 'words', 'kelime')}`
@@ -511,9 +515,9 @@ export function HomeView({
                   style={{ containerType: 'inline-size' }}
                   aria-label={t(uiLang, `Study ${course.title.en}`, `${course.title.tr} çalış`)}
                 >
-                  {course.art('var(--c-shape-eff)')}
+                  {poster ? poster.art : courseArt === 'letters' ? course.art('var(--c-shape-eff)') : null}
                   <span
-                    className="absolute left-[7%] top-[5%] select-none leading-none"
+                    className={`absolute left-[7%] top-[5%] select-none leading-none ${poster ? 'hidden' : ''}`}
                     style={{
                       fontFamily: COURSE_GLYPH_FONT,
                       fontWeight: 900,
@@ -524,7 +528,10 @@ export function HomeView({
                   >
                     {course.glyph}
                   </span>
-                  <span className="absolute bottom-[7%] left-[6%] right-[5%] flex items-end justify-between gap-3">
+                  <span
+                    className="absolute bottom-[7%] left-[6%] right-[5%] flex items-end justify-between gap-3"
+                    style={poster ? { color: poster.textColor } : undefined}
+                  >
                     <span>
                       <span className="block text-2xl font-black">{course.title[uiLang]}</span>
                       <span className="block text-sm font-bold opacity-80">
