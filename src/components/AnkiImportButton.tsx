@@ -77,8 +77,8 @@ export function AnkiImportButton({
       <p className="text-[11px] text-slate-500">
         {t(
           uiLang,
-          'In Anki: File → Export → “Anki Deck Package (.apkg)”. The file stays on your device. Imported decks are private.',
-          'Anki’de: Dosya → Dışa aktar → “Anki Deck Package (.apkg)”. Dosya cihazında kalır. Aktarılan desteler gizlidir.',
+          'Pick the deck’s language above first. In Anki: File → Export → “Anki Deck Package (.apkg)”. The file stays on your device, and imported decks are private.',
+          'Önce yukarıdan destenin dilini seç. Anki’de: Dosya → Dışa aktar → “Anki Deck Package (.apkg)”. Dosya cihazında kalır, aktarılan desteler gizlidir.',
         )}
       </p>
     </div>
