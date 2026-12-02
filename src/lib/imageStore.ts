@@ -41,7 +41,7 @@ const cache = new Map<string, string>();
 export async function getImage(ref: string): Promise<string | null> {
   if (cache.has(ref)) return cache.get(ref)!;
   // Remote pictures (community decks) are plain URLs
-  if (/^(https?:|data:)/.test(ref)) return ref;
+  if (/^(https?:|data:|\/)/.test(ref)) return ref;
   try {
     const db = await openDb();
     const value = await new Promise<string | null>((resolve, reject) => {
