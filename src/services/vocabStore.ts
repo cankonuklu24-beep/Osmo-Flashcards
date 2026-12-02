@@ -447,6 +447,15 @@ export function submitLocalAnswer(
   };
 }
 
+function shuffleCards<T>(items: T[]): T[] {
+  const arr = [...items];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
 export function selectSessionCards(
   allCards: StudyCard[],
   srsMap: Record<string, SrsStateRecord>,
@@ -482,15 +491,26 @@ export function selectSessionCards(
     }
   }
 
-  // Sort due cards earliest-due first; shuffle new cards gently; limit session batch nicely
+  // Sort due cards earliest-due first (most overdue reviews get priority)
   dueCards.sort((a, b) => {
     const da = new Date(srsMap[`${direction}:${a.senseId}`].due).getTime();
     const db = new Date(srsMap[`${direction}:${b.senseId}`].due).getTime();
     return da - db;
   });
 
-  const ordered = [...dueCards, ...newCards];
   const sessionLimit = dailyGoal === 0 ? 15 : Math.min(dailyGoal, 20);
+
+  // New cards: keep the easy-first (dataset/frequency) order as a rough guide, but pick
+  // randomly from a sliding window so sessions never repeat the same word sequence.
+  const newWindow = shuffleCards(newCards.slice(0, Math.max(sessionLimit * 4, 60)));
+
+  // Mix reviews and new words (≈70% reviews when available), then shuffle the whole
+  // session so the order of questions is never predictable.
+  const reviewSlots = Math.min(dueCards.length, Math.ceil(sessionLimit * 0.7));
+  const pickedDue = dueCards.slice(0, reviewSlots);
+  const pickedNew = newWindow.slice(0, sessionLimit - pickedDue.length);
+  const topUpDue = dueCards.slice(reviewSlots, reviewSlots + (sessionLimit - pickedDue.length - pickedNew.length));
+  const ordered = shuffleCards([...pickedDue, ...pickedNew, ...topUpDue]);
 
   if (ordered.length >= sessionLimit) {
     return ordered.slice(0, sessionLimit);

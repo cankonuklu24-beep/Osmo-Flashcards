@@ -1,5 +1,18 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Check, ChevronDown } from 'lucide-react';
+
+interface MenuPosition {
+  left: number;
+  top?: number;
+  bottom?: number;
+  maxHeight: number;
+  placement: 'below' | 'above';
+}
+
+const MENU_GAP = 6;
+const VIEWPORT_PADDING = 12;
+const PREFERRED_MAX_HEIGHT = 320;
 
 export interface HudDropdownOption<T extends string> {
   value: T;
@@ -31,16 +44,61 @@ export function HudDropdown<T extends string>({
 
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
   const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const menuId = useId();
+  const [position, setPosition] = useState<MenuPosition | null>(null);
 
   const selectedOption = options.find((o) => o.value === value) ?? options[0];
+
+  // The menu is rendered in a portal on <body> with fixed positioning, so it can never be
+  // clipped or covered by neighbouring cards (cards use backdrop-filter, which traps z-index).
+  const updatePosition = useCallback(() => {
+    const trigger = triggerRef.current;
+    if (!trigger) return;
+    const rect = trigger.getBoundingClientRect();
+    const viewportH = window.innerHeight;
+    const viewportW = window.innerWidth;
+    const spaceBelow = viewportH - rect.bottom - MENU_GAP - VIEWPORT_PADDING;
+    const spaceAbove = rect.top - MENU_GAP - VIEWPORT_PADDING;
+    const naturalHeight = menuRef.current?.scrollHeight ?? PREFERRED_MAX_HEIGHT;
+    const wanted = Math.min(naturalHeight, PREFERRED_MAX_HEIGHT);
+    const placeBelow = spaceBelow >= wanted || spaceBelow >= spaceAbove;
+    const maxHeight = Math.max(120, Math.min(PREFERRED_MAX_HEIGHT, placeBelow ? spaceBelow : spaceAbove));
+    const menuWidth = menuRef.current?.offsetWidth ?? 200;
+    const left = Math.max(
+      VIEWPORT_PADDING,
+      Math.min(rect.left, viewportW - menuWidth - VIEWPORT_PADDING),
+    );
+    setPosition(
+      placeBelow
+        ? { left, top: rect.bottom + MENU_GAP, maxHeight, placement: 'below' }
+        : { left, bottom: viewportH - rect.top + MENU_GAP, maxHeight, placement: 'above' },
+    );
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    updatePosition();
+    // Re-measure once the menu has rendered with its real size
+    const raf = requestAnimationFrame(updatePosition);
+    window.addEventListener('resize', updatePosition);
+    window.addEventListener('scroll', updatePosition, true);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', updatePosition);
+      window.removeEventListener('scroll', updatePosition, true);
+    };
+  }, [open, updatePosition, options.length]);
 
   // Close on outside click
   useEffect(() => {
     if (!open) return;
     const onPointerDown = (e: PointerEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      const insideTrigger = containerRef.current?.contains(target);
+      const insideMenu = menuRef.current?.contains(target);
+      if (!insideTrigger && !insideMenu) {
         setOpen(false);
       }
     };
@@ -141,15 +199,29 @@ export function HudDropdown<T extends string>({
         />
       </button>
 
+      {typeof document !== 'undefined' &&
+        createPortal(
       <div
+        ref={menuRef}
         id={menuId}
         role="listbox"
         aria-label={ariaLabel}
         aria-hidden={!open}
-        className={`va-modal absolute left-0 top-full z-40 mt-1.5 max-h-72 max-w-[calc(100vw-2rem)] overflow-y-auto p-1.5 shadow-xl origin-top-left transition-all duration-150 ${minMenuWidthClass} ${
-          open
-            ? 'pointer-events-auto scale-100 opacity-100 translate-y-0'
-            : 'pointer-events-none scale-95 opacity-0 -translate-y-1 invisible'
+        data-hud-dropdown="true"
+        style={{
+          position: 'fixed',
+          left: position?.left ?? 0,
+          top: position?.top,
+          bottom: position?.bottom,
+          maxHeight: position?.maxHeight ?? PREFERRED_MAX_HEIGHT,
+          zIndex: 1000,
+        }}
+        className={`va-modal max-w-[calc(100vw-1.5rem)] overflow-y-auto overscroll-contain p-1.5 shadow-xl transition-[opacity,transform] duration-150 ${
+          position?.placement === 'above' ? 'origin-bottom-left' : 'origin-top-left'
+        } ${minMenuWidthClass} ${
+          open && position
+            ? 'pointer-events-auto scale-100 opacity-100'
+            : 'pointer-events-none scale-95 opacity-0 invisible'
         }`}
       >
         {options.map((opt, idx) => {
@@ -188,7 +260,9 @@ export function HudDropdown<T extends string>({
             </button>
           );
         })}
-      </div>
+      </div>,
+          document.body,
+        )}
     </div>
   );
 }

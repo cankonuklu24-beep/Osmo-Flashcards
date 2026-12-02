@@ -7,20 +7,23 @@ import {
   Info,
   RotateCcw,
   Trophy,
+  Volume2,
+  VolumeX,
   XCircle,
 } from 'lucide-react';
 import type {
   CefrLevel,
   DailyStat,
-  MainHudDirection,
   MultipleChoiceOption,
   SrsStateRecord,
   StudyCard,
   StudyDirection,
   UiLanguage,
   UserProfile,
+  VocabLanguage,
   VocabularyDeck,
 } from '../types/vocab';
+import { isSpeechSupported, loadAutoSpeak, saveAutoSpeak, speak } from '../lib/speech';
 import { buildMultipleChoiceOptions, requeueMissedCard } from '../lib/distractors';
 import { formatIntervalLabel } from '../lib/fsrs';
 import { DIRECTION_LABELS, t } from '../lib/i18n';
@@ -30,7 +33,46 @@ import type { AnswerSubmissionResult } from '../services/vocabStore';
 import { HudDropdown, type HudDropdownOption } from './HudDropdown';
 
 const ALL_LEVELS: Array<CefrLevel | 'ALL'> = ['ALL', 'A0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'C3'];
-const MAIN_DIRECTIONS: MainHudDirection[] = ['es-en', 'en-es', 'en-tr', 'tr-en'];
+const HUD_DIRECTIONS: StudyDirection[] = [
+  'es-en',
+  'en-es',
+  'fr-en',
+  'en-fr',
+  'ja-en',
+  'en-ja',
+  'en-tr',
+  'tr-en',
+  'fr-tr',
+  'tr-fr',
+  'ja-tr',
+  'tr-ja',
+];
+
+const FOREIGN_LANGS: VocabLanguage[] = ['es', 'fr', 'ja'];
+
+/** The language being learned on this card (the one worth hearing pronounced). */
+function learningLanguageOf(card: StudyCard): VocabLanguage {
+  if (FOREIGN_LANGS.includes(card.promptLanguage)) return card.promptLanguage;
+  if (FOREIGN_LANGS.includes(card.targetLanguage)) return card.targetLanguage;
+  return card.promptLanguage === 'en' ? 'en' : card.targetLanguage;
+}
+
+/** Text to pronounce for a card's word in the learning language. */
+function spokenWordFor(card: StudyCard): string {
+  const lang = learningLanguageOf(card);
+  const promptIsLearning = card.promptLanguage === lang;
+  if (lang === 'ja' && card.hiragana && card.entryKind !== 'kanji') {
+    return promptIsLearning ? card.promptWord : card.correctTranslation;
+  }
+  if (promptIsLearning) {
+    return card.spanishSide === 'prompt'
+      ? formatSpanishWithArticle(card.promptWord, card.spanishArticle, true)
+      : card.promptWord;
+  }
+  return card.spanishSide === 'target'
+    ? formatSpanishWithArticle(card.correctTranslation, card.spanishArticle, true)
+    : card.correctTranslation;
+}
 
 interface StudyArenaProps {
   profile: UserProfile;
@@ -91,6 +133,8 @@ export function StudyArena({
   const [uniqueAttempted, setUniqueAttempted] = useState<Set<string>>(new Set());
   const [sessionFinished, setSessionFinished] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [autoSpeak, setAutoSpeak] = useState<boolean>(() => loadAutoSpeak());
+  const speechOk = isSpeechSupported();
 
   const cardStartRef = useRef<number>(Date.now());
   const sessionStartRef = useRef<number>(Date.now());
@@ -113,6 +157,40 @@ export function StudyArena({
 
   const currentCard = queue[0] ?? null;
   const isCurrentRetry = currentCard ? retrySet.has(currentCard.senseId) : false;
+
+  const promptSpokenText = currentCard
+    ? currentCard.spanishSide === 'prompt'
+      ? formatSpanishWithArticle(currentCard.promptWord, currentCard.spanishArticle, true)
+      : currentCard.promptWord
+    : '';
+
+  const speakPrompt = useCallback(() => {
+    if (!currentCard) return;
+    speak(promptSpokenText, currentCard.promptLanguage);
+  }, [currentCard, promptSpokenText]);
+
+  const speakLearningWord = useCallback(() => {
+    if (!currentCard) return;
+    speak(spokenWordFor(currentCard), learningLanguageOf(currentCard));
+  }, [currentCard]);
+
+  // Auto-pronounce new prompts (only when the prompt itself is in the language being learned,
+  // so audio never gives away the answer).
+  useEffect(() => {
+    if (!autoSpeak || !currentCard || sessionFinished) return;
+    if (currentCard.promptLanguage !== learningLanguageOf(currentCard)) return;
+    const id = window.setTimeout(speakPrompt, 250);
+    return () => window.clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentCard?.senseId, queue.length, autoSpeak, sessionFinished]);
+
+  // After answering a card whose prompt was in the learner's own language, say the answer aloud.
+  useEffect(() => {
+    if (!autoSpeak || !currentCard || !selectedOption) return;
+    if (currentCard.promptLanguage === learningLanguageOf(currentCard)) return;
+    speakLearningWord();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedOption]);
 
   const options = useMemo(() => {
     if (!currentCard) return [];
@@ -222,6 +300,13 @@ export function StudyArena({
         return;
       }
 
+      if (e.key.toLowerCase() === 'p') {
+        e.preventDefault();
+        if (selectedOption) speakLearningWord();
+        else speakPrompt();
+        return;
+      }
+
       if (selectedOption) {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
@@ -249,7 +334,7 @@ export function StudyArena({
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [selectedOption, options, handleContinue, handleSelectOption]);
+  }, [selectedOption, options, handleContinue, handleSelectOption, speakPrompt, speakLearningWord]);
 
   const dailyThreshold = getStreakRequirement(profile.daily_goal);
   const uniqueToday = todayStat?.unique_words_studied ?? 0;
@@ -265,15 +350,11 @@ export function StudyArena({
       <section className="va-card p-4">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap items-center gap-2">
-            <HudDropdown<MainHudDirection>
+            <HudDropdown<StudyDirection>
               ariaLabel={t(uiLang, 'Language Direction', 'Dil Yönü')}
               triggerPrefix={t(uiLang, 'Direction', 'Yön')}
-              value={
-                (MAIN_DIRECTIONS as string[]).includes(profile.preferred_direction)
-                  ? (profile.preferred_direction as MainHudDirection)
-                  : 'es-en'
-              }
-              options={MAIN_DIRECTIONS.map<HudDropdownOption<MainHudDirection>>((dir) => ({
+              value={activeDeck ? activeDeck.direction : profile.preferred_direction}
+              options={HUD_DIRECTIONS.map<HudDropdownOption<StudyDirection>>((dir) => ({
                 value: dir,
                 label: DIRECTION_LABELS[dir].short,
                 subtitle: DIRECTION_LABELS[dir][uiLang],
@@ -282,7 +363,31 @@ export function StudyArena({
               minMenuWidthClass="min-w-[196px]"
             />
 
-            {!activeDeck && (
+            {speechOk && (
+              <button
+                type="button"
+                onClick={() => {
+                  setAutoSpeak((prev) => {
+                    saveAutoSpeak(!prev);
+                    return !prev;
+                  });
+                }}
+                aria-pressed={autoSpeak}
+                title={t(uiLang, 'Auto-pronounce words (P to play)', 'Kelimeleri otomatik seslendir (P ile çal)')}
+                className={`va-radius-sm inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold whitespace-nowrap cursor-pointer ${
+                  autoSpeak ? 'va-btn-primary' : 'va-btn-secondary'
+                }`}
+              >
+                {autoSpeak ? (
+                  <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
+                ) : (
+                  <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+                {t(uiLang, 'Audio', 'Ses')}
+              </button>
+            )}
+
+            {!activeDeck && !profile.preferred_direction.includes('ja') && (
               <HudDropdown<CefrLevel | 'ALL'>
                 ariaLabel={t(uiLang, 'Level Filter', 'Seviye Filtresi')}
                 triggerPrefix={t(uiLang, 'Level', 'Düzey')}
@@ -511,6 +616,18 @@ export function StudyArena({
                   )}
                 </span>
               </button>
+              {speechOk && (
+                <button
+                  type="button"
+                  onClick={speakPrompt}
+                  aria-label={t(uiLang, 'Play pronunciation', 'Telaffuzu dinle')}
+                  title={t(uiLang, 'Play pronunciation (P)', 'Telaffuzu dinle (P)')}
+                  className="va-btn-secondary va-radius-sm mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold cursor-pointer"
+                >
+                  <Volume2 className="h-4 w-4" aria-hidden="true" />
+                  {t(uiLang, 'Listen', 'Dinle')}
+                </button>
+              )}
             </div>
 
             {/* 4 Multiple-Choice Answers */}
@@ -638,7 +755,25 @@ export function StudyArena({
                         >
                           <span>{leftWord}</span>
                           <span className="text-slate-400" aria-hidden="true">=</span>
-                          <span>{rightWord}</span>
+                          <span className="inline-flex items-center gap-1.5">
+                            {rightWord}
+                            {speechOk && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const lang = learningLanguageOf(currentCard);
+                                  speak(
+                                    lang === currentCard.promptLanguage ? rightWord : leftWord,
+                                    lang,
+                                  );
+                                }}
+                                aria-label={t(uiLang, 'Play pronunciation', 'Telaffuzu dinle')}
+                                className="opacity-60 hover:opacity-100 cursor-pointer"
+                              >
+                                <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
+                              </button>
+                            )}
+                          </span>
                         </div>
                       );
                     })}
