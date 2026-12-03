@@ -12,7 +12,7 @@ import type {
 } from '../types/vocab';
 
 const VALID_LEVELS: CefrLevel[] = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
-const VALID_LANGS: VocabLanguage[] = ['es', 'en', 'tr', 'fr', 'ja'];
+const VALID_LANGS: VocabLanguage[] = ['es', 'en', 'tr', 'fr', 'ja', 'de', 'it', 'pt', 'ru', 'el', 'ar', 'hi', 'ko', 'zh'];
 const VALID_POS: PartOfSpeech[] = [
   'noun',
   'verb',
@@ -39,13 +39,11 @@ export function getStarterSource(): DatasetSource {
 }
 
 export function getStarterRawEntries(): RawVocabEntry[] {
-  return (starterData.entries as RawVocabEntry[]).map((entry, idx) =>
-    normalizeSpanishEntry({
-      ...entry,
-      id: entry.id ?? `starter-${idx + 1}`,
-      source_id: 'starter-cc0',
-    }),
-  );
+  return (starterData.entries as RawVocabEntry[]).map((entry, idx) => ({
+    ...entry,
+    id: entry.id ?? `starter-${idx + 1}`,
+    source_id: 'starter-cc0',
+  }));
 }
 
 export function directionLanguages(direction: StudyDirection): {
@@ -111,6 +109,10 @@ function buildCardBase(
     kunyomiNote: e.kunyomi_note,
     strokeCount: e.stroke_count ?? null,
     imageRef: e.image_ref,
+    // Written wrong answers only fit the card's own direction (front → back)
+    choices: correctTranslation === e.translation_text && e.choices?.length ? e.choices : undefined,
+    altAnswers: correctTranslation === e.translation_text ? e.alt_answers : undefined,
+    spokenText: e.spoken_text,
   };
 }
 
@@ -355,24 +357,22 @@ export function parseImportPayload(
     }
     payloadKeys.add(dedupeKey);
 
-    valid.push(
-      normalizeSpanishEntry({
-        id: `imp-${Date.now()}-${idx}`,
-        language,
-        canonical_word: word,
-        part_of_speech: pos,
-        gender: genderRaw === 'm' || genderRaw === 'f' ? genderRaw : null,
-        article: articleRaw === 'el' || articleRaw === 'la' ? articleRaw : null,
-        cefr_level: level,
-        semantic_domain: String(row.semantic_domain || 'general').trim() || 'general',
-        sense_index: Number(row.sense_index || 1),
-        definition_note: row.definition_note ? String(row.definition_note).trim() : undefined,
-        example_sentence: example,
-        target_language: targetLang,
-        translation_text: translation,
-        example_translation: exampleTrans,
-      }),
-    );
+    valid.push({
+      id: `imp-${Date.now()}-${idx}`,
+      language,
+      canonical_word: word,
+      part_of_speech: pos,
+      gender: genderRaw === 'm' || genderRaw === 'f' ? genderRaw : null,
+      article: articleRaw === 'el' || articleRaw === 'la' ? articleRaw : null,
+      cefr_level: level,
+      semantic_domain: String(row.semantic_domain || 'general').trim() || 'general',
+      sense_index: Number(row.sense_index || 1),
+      definition_note: row.definition_note ? String(row.definition_note).trim() : undefined,
+      example_sentence: example,
+      target_language: targetLang,
+      translation_text: translation,
+      example_translation: exampleTrans,
+    });
   });
 
   return { valid, errors, duplicatesInPayload, sourceMeta };

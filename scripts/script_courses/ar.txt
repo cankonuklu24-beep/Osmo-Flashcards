@@ -1,0 +1,220 @@
+# Arabic (Modern Standard): alphabet, vowel marks, sound-it-out words, first words.
+# Written for Osmo. Long vowels are ā ī ū; dotted letters (ḥ ṣ ḍ ṭ ẓ) are the "heavy" sounds.
+@lang ar | Arabic
+@deck alphabet | Arabic alphabet | The 28 letters, read right to left, plus the four extra shapes you meet in every text.
+L | ا | ā | alif: a long a as in "father"; at the start of a word it carries a short vowel | باب=bāb | door | a, aa, alif
+L | ب | b | bāʾ: like b in "book". One dot below. | بيت=bayt | house
+L | ت | t | tāʾ: like t in "top". Two dots above. | تمر=tamr | dates
+L | ث | th | thāʾ: like th in "think". Three dots above. | ثلاثة=thalātha | three
+L | ج | j | jīm: like j in "jam" (a hard g in Egypt) | جمل=jamal | camel | g
+L | ح | ḥ | ḥāʾ: a strong, breathy h from deep in the throat | حب=ḥubb | love
+L | خ | kh | khāʾ: like ch in Scottish "loch" | خبز=khubz | bread | x
+L | د | d | dāl: like d in "dog" | درس=dars | lesson
+L | ذ | dh | dhāl: like th in "this" | ذهب=dhahab | gold | th, z
+L | ر | r | rāʾ: a rolled r | رجل=rajul | man
+L | ز | z | zāy: like z in "zoo" | زيت=zayt | oil
+L | س | s | sīn: like s in "sun" | سمك=samak | fish
+L | ش | sh | shīn: like sh in "shop" | شمس=shams | sun
+L | ص | ṣ | ṣād: a heavy s, said with the back of the tongue raised | صباح=ṣabāḥ | morning
+L | ض | ḍ | ḍād: a heavy d | ضيف=ḍayf | guest
+L | ط | ṭ | ṭāʾ: a heavy t | طالب=ṭālib | student
+L | ظ | ẓ | ẓāʾ: a heavy version of th in "this"; many speakers say a heavy z | ظهر=ẓuhr | noon | dh
+L | ع | ʿ (ayn) | ʿayn: a squeezed sound from deep in the throat. No English match. | عين=ʿayn | eye | ayn, 3
+L | غ | gh | ghayn: a gargled sound, like the French r | غرفة=ghurfa | room | g
+L | ف | f | fāʾ: like f in "fun" | فيل=fīl | elephant
+L | ق | q | qāf: a k made further back in the throat | قلب=qalb | heart | k
+L | ك | k | kāf: like k in "kit" | كتاب=kitāb | book
+L | ل | l | lām: like l in "lamp" | ليل=layl | night
+L | م | m | mīm: like m in "map" | ماء=māʾ | water
+L | ن | n | nūn: like n in "no" | نور=nūr | light
+L | ه | h | hāʾ: like h in "hat" | هنا=hunā | here
+L | و | w / ū | wāw: w as in "we", or a long oo as in "moon" | ولد=walad | boy | w, u, oo
+L | ي | y / ī | yāʾ: y as in "yes", or a long ee as in "see" | يد=yad | hand | y, i, ee
+L | ء | ʾ (hamza) | hamza: a catch in the throat, like the break in "uh-oh". It often sits on أ, ؤ or ئ. | سؤال=suʾāl | question | hamza
+L | ة | a / at (feminine ending) | tāʾ marbūṭa: only at the end of a word. Read a, or at when another word is attached. | مدرسة=madrasa | school | a, at, ah
+L | ى | ā (final, no dots) | alif maqṣūra: looks like ي without its dots; a long a at the end of a word | على=ʿalā | on | a, aa
+L | لا | lā | lām and alif join into one shape | لا=lā | no | la, laa
+
+@deck marks | Arabic vowel marks | Short vowels are small marks above or below a letter. Everyday texts leave them out, but beginners' books and the Qur'an show them. Shown here on ب.
+L | بَ | ba | fatḥa: a small line above the letter is a short a | كَتَبَ=kataba | he wrote
+L | بِ | bi | kasra: a small line below the letter is a short i | بِنْت=bint | girl
+L | بُ | bu | ḍamma: a small loop above the letter is a short u | كُتُب=kutub | books
+L | بْ | b (no vowel) | sukūn: a small circle above means no vowel follows | بِنْت=bint | girl | b
+L | بّ | bb | shadda: this mark doubles the letter | حُبّ=ḥubb | love
+L | بً | ban | tanwīn: a doubled mark at the end of a word adds an n | شُكْرًا=shukran | thank you
+L | با | bā | an alif after the letter makes the a long | باب=bāb | door | baa
+L | بي | bī | a yāʾ after the letter makes a long ī | كَبير=kabīr | big | bii, bee
+L | بو | bū | a wāw after the letter makes a long ū | نور=nūr | light | buu, boo
+
+@deck read | Read Arabic: words you already know | Sound out each word, right to left. Some went from Arabic into English, and Turkish shares hundreds more.
+R | بنك | bank | bank (TR: banka)
+R | باص | bāṣ | bus
+R | فيلم | fīlm | film | film
+R | راديو | rādyū | radio | radyo
+R | تاكسي | tāksī | taxi (TR: taksi)
+R | سينما | sīnamā | cinema (TR: sinema)
+R | كاميرا | kāmīrā | camera | kamera
+R | بيتزا | bītzā | pizza
+R | دكتور | duktūr | doctor (TR: doktor) | doktor
+R | تلفون | tilifūn | telephone (TR: telefon) | telefon
+R | تلفزيون | tilifizyūn | television | televizyon
+R | كمبيوتر | kambyūtar | computer | kompyutar, kombyuter, kumbyutar
+R | إنترنت | intarnat | internet | internet
+R | شوكولاتة | shukūlāta | chocolate | shokolata
+R | ليمون | laymūn | lemon (TR: limon) | limun
+R | سكر | sukkar | sugar (TR: şeker)
+R | قهوة | qahwa | coffee (TR: kahve)
+R | شاي | shāy | tea (TR: çay) | shai, chai
+R | قطن | quṭn | cotton
+R | زرافة | zarāfa | giraffe (TR: zürafa)
+R | غزال | ghazāl | gazelle
+R | ياسمين | yāsamīn | jasmine (TR: yasemin)
+R | زعفران | zaʿfarān | saffron (TR: safran)
+R | صفر | ṣifr | zero (TR: sıfır). English "cipher" comes from it.
+R | الجبر | al-jabr | algebra (TR: cebir)
+R | كحول | kuḥūl | alcohol (TR: alkol)
+R | أمير | amīr | prince, commander (TR: emir)
+R | سلطان | sulṭān | sultan
+R | وزير | wazīr | minister (TR: vezir)
+R | كتاب | kitāb | book (TR: kitap)
+R | قلم | qalam | pen (TR: kalem)
+R | دفتر | daftar | notebook (TR: defter)
+R | مدرسة | madrasa | school (TR: medrese)
+R | ساعة | sāʿa | hour; clock (TR: saat)
+R | دقيقة | daqīqa | minute (TR: dakika)
+R | وقت | waqt | time (TR: vakit)
+R | زمان | zamān | time, era (TR: zaman)
+R | تاريخ | tārīkh | history; date (TR: tarih)
+R | دنيا | dunyā | world (TR: dünya)
+R | هواء | hawāʾ | air (TR: hava)
+R | صباح | ṣabāḥ | morning (TR: sabah)
+R | مرحبا | marḥaban | hello (TR: merhaba) | marhaba
+R | سلام | salām | peace (TR: selam)
+R | شكرا | shukran | thank you (TR: şükran)
+R | إنسان | insān | human being (TR: insan)
+R | حياة | ḥayāt | life (TR: hayat) | haya, hayah
+R | عائلة | ʿāʾila | family (TR: aile)
+R | حساب | ḥisāb | bill; account (TR: hesap)
+R | خبر | khabar | news (TR: haber)
+R | جواب | jawāb | answer (TR: cevap)
+R | سؤال | suʾāl | question (TR: sual)
+R | فكر | fikr | thought (TR: fikir)
+R | عقل | ʿaql | mind (TR: akıl)
+R | قلب | qalb | heart (TR: kalp)
+R | لازم | lāzim | necessary (TR: lazım)
+R | ممكن | mumkin | possible (TR: mümkün)
+R | تمام | tamām | perfect, okay (TR: tamam)
+R | جمهورية | jumhūriyya | republic (TR: cumhuriyet) | jumhuriya
+R | مصر | Miṣr | Egypt (TR: Mısır)
+R | لبنان | Lubnān | Lebanon
+R | دبي | Dubayy | Dubai | dubai
+R | قطر | Qaṭar | Qatar
+R | تركيا | Turkiyā | Turkey
+R | لندن | Landan | London | london
+R | باريس | Bārīs | Paris
+R | أمريكا | Amrīkā | America | amerika
+R | بغداد | Baghdād | Baghdad
+R | بيروت | Bayrūt | Beirut | beirut
+R | دمشق | Dimashq | Damascus (TR: Şam)
+R | مكة | Makka | Mecca | mecca, makkah
+R | القاهرة | al-Qāhira | Cairo (TR: Kahire)
+R | المغرب | al-Maghrib | Morocco
+R | العراق | al-ʿIrāq | Iraq
+R | إسطنبول | Isṭanbūl | Istanbul
+
+@deck words | Arabic first words | The words you will meet first in Modern Standard Arabic: greetings, people, everyday things, numbers.
+W | أهلا | hello, welcome | ahlan
+W | السلام عليكم | peace be upon you (hello) | as-salāmu ʿalaykum
+W | مع السلامة | goodbye | maʿa s-salāma
+W | عفوا | you're welcome; excuse me | ʿafwan
+W | من فضلك | please | min faḍlik
+W | نعم | yes | naʿam
+W | لا | no | lā
+W | آسف | sorry | āsif
+W | أنا | I | anā
+W | أنتَ | you (to a man) | anta
+W | أنتِ | you (to a woman) | anti
+W | هو | he | huwa
+W | هي | she | hiya
+W | نحن | we | naḥnu
+W | هم | they | hum
+W | هذا | this (masculine) | hādhā
+W | هذه | this (feminine) | hādhihi
+W | ماذا | what | mādhā
+W | من | who | man
+W | أين | where | ayna
+W | متى | when | matā
+W | لماذا | why | limādhā
+W | كيف | how | kayfa
+W | كم | how many; how much | kam
+W | صديق | friend | ṣadīq
+W | أم | mother | umm
+W | أب | father | ab
+W | أخ | brother | akh
+W | أخت | sister | ukht
+W | رجل | man | rajul
+W | امرأة | woman | imraʾa
+W | ولد | boy | walad
+W | بنت | girl | bint
+W | طفل | child | ṭifl
+W | بيت | house | bayt
+W | ماء | water | māʾ
+W | خبز | bread | khubz
+W | حليب | milk | ḥalīb
+W | طعام | food | ṭaʿām
+W | مدينة | city | madīna
+W | شارع | street | shāriʿ
+W | سيارة | car | sayyāra
+W | عمل | work | ʿamal
+W | مال | money | māl
+W | يوم | day | yawm
+W | ليلة | night | layla
+W | مساء | evening | masāʾ
+W | سنة | year | sana
+W | اسم | name | ism
+W | لغة | language | lugha
+W | كلمة | word | kalima
+W | شمس | sun | shams
+W | قمر | moon | qamar
+W | بحر | sea | baḥr
+W | باب | door | bāb
+W | كتب | to write (he wrote) | kataba | Arabic dictionaries list verbs in the "he did" form.
+W | قرأ | to read (he read) | qaraʾa
+W | أكل | to eat (he ate) | akala
+W | شرب | to drink (he drank) | shariba
+W | ذهب | to go (he went) | dhahaba
+W | عرف | to know (he knew) | ʿarafa
+W | أحب | to love (he loved) | aḥabba
+W | فهم | to understand (he understood) | fahima
+W | تكلم | to speak (he spoke) | takallama
+W | كبير | big | kabīr
+W | صغير | small | ṣaghīr
+W | جديد | new | jadīd
+W | قديم | old | qadīm
+W | جميل | beautiful | jamīl
+W | جيد | good | jayyid
+W | سيئ | bad | sayyiʾ
+W | اليوم | today | al-yawm
+W | غدا | tomorrow | ghadan
+W | أمس | yesterday | ams
+W | الآن | now | al-ān
+W | هنا | here | hunā
+W | هناك | there | hunāka
+W | جدا | very | jiddan
+W | كثير | much, many | kathīr
+W | و | and | wa
+W | أو | or | aw
+W | لكن | but | lākin
+W | في | in | fī
+W | على | on | ʿalā
+W | مع | with | maʿa
+W | واحد | one | wāḥid
+W | اثنان | two | ithnān
+W | ثلاثة | three | thalātha
+W | أربعة | four | arbaʿa
+W | خمسة | five | khamsa
+W | ستة | six | sitta
+W | سبعة | seven | sabʿa
+W | ثمانية | eight | thamāniya
+W | تسعة | nine | tisʿa
+W | عشرة | ten | ʿashara

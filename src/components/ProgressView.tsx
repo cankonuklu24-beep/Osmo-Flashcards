@@ -5,6 +5,8 @@ import type {
   DailyGoalOption,
   DailyStat,
   SrsStateRecord,
+  StudyCard,
+  StudyDirection,
   UiLanguage,
   UserProfile,
 } from '../types/vocab';
@@ -12,11 +14,15 @@ import { LEAGUE_LABELS, t } from '../lib/i18n';
 import { getStreakRequirement, xpBoundsForLevel } from '../lib/xp';
 import { dateKey } from '../services/vocabStore';
 import { LeagueEmblem } from './LeagueEmblem';
+import { MasteryProgress } from './MasteryProgress';
 
 interface ProgressViewProps {
   profile: UserProfile;
   uiLang: UiLanguage;
   srsMap: Record<string, SrsStateRecord>;
+  /** Cards of the current course, for level → chapter → set mastery. */
+  courseCards?: StudyCard[];
+  direction?: StudyDirection;
   dailyStats: Record<string, DailyStat>;
   achievements: AchievementDef[];
   unlockedAchievementCodes: string[];
@@ -40,6 +46,8 @@ export function ProgressView({
   profile,
   uiLang,
   srsMap,
+  courseCards,
+  direction,
   dailyStats,
   achievements,
   unlockedAchievementCodes,
@@ -132,7 +140,7 @@ export function ProgressView({
         <div className="va-card p-5">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-              {t(uiLang, 'SRS Memory Bank', 'FSRS Hafıza Bankası')}
+              {t(uiLang, 'Words in your memory', 'FSRS Hafıza Bankası')}
             </span>
             <TrendingUp className="h-4 w-4 va-accent-text" aria-hidden="true" />
           </div>
@@ -160,6 +168,10 @@ export function ProgressView({
           </div>
         </div>
       </div>
+
+      {courseCards && direction && courseCards.length > 0 && (
+        <MasteryProgress uiLang={uiLang} cards={courseCards} direction={direction} srsMap={srsMap} />
+      )}
 
       {/* Daily Goal Selector & 7-Day Activity Chart */}
       <div className="grid gap-6 lg:grid-cols-12">
@@ -206,7 +218,7 @@ export function ProgressView({
 
         <section className="lg:col-span-7 va-card p-6">
           <h2 className="font-display text-lg font-bold text-slate-900 dark:text-slate-100">
-            {t(uiLang, '7-Day Vocabulary Activity', '7 Günlük Kelime Aktivitesi')}
+            {t(uiLang, 'Your last 7 days', '7 Günlük Kelime Aktivitesi')}
           </h2>
           <div className="mt-5 grid grid-cols-7 gap-3 items-end h-44 pt-4">
             {last7Days.map((day) => {
@@ -300,7 +312,7 @@ export function ProgressView({
 
         <section className="lg:col-span-6 va-card p-6">
           <h2 className="font-display text-lg font-bold text-slate-900 dark:text-slate-100">
-            {t(uiLang, 'Achievement Badges', 'Başarı Rozetleri')}
+            {t(uiLang, 'Badges', 'Başarı Rozetleri')}
           </h2>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             {achievements.map((ach) => {

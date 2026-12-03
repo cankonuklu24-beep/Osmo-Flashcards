@@ -9,6 +9,8 @@ import {
   type ReactNode,
 } from 'react';
 import type { ThemeMode } from '../types/vocab';
+
+const THEME_LOOK_RESET_KEY = 'osmo_theme_look_reset_v1';
 import {
   applyCustomizationToDom,
   clampNumber,
@@ -67,7 +69,30 @@ interface ThemeContextValue {
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [settings, setSettings] = useState<CustomizationSettings>(() => loadCustomizationSettings());
+  const [settings, setSettings] = useState<CustomizationSettings>(() => {
+    const loaded = loadCustomizationSettings();
+    // One-time: bring back each theme's own background, colours and glass for people whose
+    // saved tweaks were hiding them (bubbles, paper texture, colour blobs).
+    try {
+      if (typeof localStorage !== 'undefined' && !localStorage.getItem(THEME_LOOK_RESET_KEY)) {
+        localStorage.setItem(THEME_LOOK_RESET_KEY, '1');
+        const defaults = getDefaultCustomization();
+        const meta = getThemeMeta(loaded.visualTheme);
+        return {
+          ...loaded,
+          accentColor: meta.defaultAccent,
+          borderRadius: meta.defaultRadius,
+          glassOpacity: defaults.glassOpacity,
+          blurIntensity: defaults.blurIntensity,
+          glowIntensity: defaults.glowIntensity,
+          backgroundPreset: loaded.backgroundPreset === 'custom-upload' ? loaded.backgroundPreset : 'theme-default',
+        };
+      }
+    } catch {
+      // storage blocked: keep what we loaded
+    }
+    return loaded;
+  });
   const [colorMode, setColorModeState] = useState<ThemeMode>(() => loadSavedColorMode('light'));
   const [systemReducedMotion, setSystemReducedMotion] = useState<boolean>(() =>
     detectSystemReducedMotion(),
@@ -158,13 +183,22 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       const shouldAdoptSignatureAccent = defaultAccents.has(prev.accentColor.toLowerCase());
       const shouldAdoptThemeRadius = defaultRadii.has(prev.borderRadius);
 
+      // Picking a theme shows its full look: its own background art, colours and glass.
+      // (A photo you uploaded as the background stays.)
+      const defaults = getDefaultCustomization();
+      void shouldAdoptSignatureAccent;
+      void shouldAdoptThemeRadius;
       return {
         ...prev,
         visualTheme,
         // Automatically pair with theme's default font unless user manually overrode typography
         fontFamily: prev.fontOverride ? prev.fontFamily : nextThemeMeta.defaultFont,
-        accentColor: shouldAdoptSignatureAccent ? nextThemeMeta.defaultAccent : prev.accentColor,
-        borderRadius: shouldAdoptThemeRadius ? nextThemeMeta.defaultRadius : prev.borderRadius,
+        accentColor: nextThemeMeta.defaultAccent,
+        borderRadius: nextThemeMeta.defaultRadius,
+        glassOpacity: defaults.glassOpacity,
+        blurIntensity: defaults.blurIntensity,
+        glowIntensity: defaults.glowIntensity,
+        backgroundPreset: prev.backgroundPreset === 'custom-upload' ? prev.backgroundPreset : 'theme-default',
       };
     });
   }, []);

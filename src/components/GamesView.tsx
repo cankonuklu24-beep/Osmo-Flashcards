@@ -288,7 +288,12 @@ function LinkUpGame({ uiLang, deckId, cards }: { uiLang: UiLanguage; deckId: str
           }`}
           style={color ? { borderColor: color } : undefined}
         >
-          <span className="line-clamp-3 break-words">{side === 'l' ? c.promptWord : c.correctTranslation}</span>
+          {(() => {
+            const text = side === 'l' ? c.promptWord : c.correctTranslation;
+            // one long word (Κωνσταντινούπολη) gets smaller type instead of breaking in the middle
+            const longWord = text.split(/\s+/).some((w) => w.length > 12);
+            return <span className={`line-clamp-3 break-words ${longWord ? 'text-xs sm:text-sm' : ''}`}>{text}</span>;
+          })()}
         </button>
       );
     });

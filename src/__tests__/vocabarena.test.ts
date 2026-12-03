@@ -600,7 +600,7 @@ describe('French & Japanese (Kanji) CSV Import System', () => {
 
   it('imports the attached real French 15k and Kanji N1 CSV files cleanly and builds study cards & decks', () => {
     const root = process.cwd();
-    const frenchPath = path.join(root, 'public', 'assets', 'aistudio', 'french-15k_779fc026.csv');
+    const frenchPath = path.join(root, 'public', 'assets', 'aistudio', 'french-15k_v2.csv');
     const kanjiPath = path.join(root, 'public', 'assets', 'aistudio', 'kanji-n1_56f41f84.csv');
 
     const frenchRaw = fs.readFileSync(frenchPath, 'utf-8');

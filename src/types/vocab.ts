@@ -1,4 +1,4 @@
-export type VocabLanguage = 'es' | 'en' | 'tr' | 'fr' | 'ja';
+export type VocabLanguage = 'es' | 'en' | 'tr' | 'fr' | 'ja' | 'de' | 'it' | 'pt' | 'ru' | 'el' | 'ar' | 'hi' | 'ko' | 'zh';
 export type MainHudDirection = 'es-en' | 'en-es' | 'en-tr' | 'tr-en';
 export type StudyDirection =
   | 'es-en'
@@ -13,6 +13,24 @@ export type StudyDirection =
   | 'en-ja'
   | 'ja-tr'
   | 'tr-ja'
+  | 'de-en'
+  | 'en-de'
+  | 'it-en'
+  | 'en-it'
+  | 'pt-en'
+  | 'en-pt'
+  | 'ru-en'
+  | 'en-ru'
+  | 'el-en'
+  | 'en-el'
+  | 'ar-en'
+  | 'en-ar'
+  | 'hi-en'
+  | 'en-hi'
+  | 'ko-en'
+  | 'en-ko'
+  | 'zh-en'
+  | 'en-zh'
   // Same-language decks: exam prep (TYT/AYT → tr-tr, SAT → en-en), definitions, facts
   | 'tr-tr'
   | 'en-en';
@@ -24,8 +42,14 @@ export type JapaneseLevel =
   | 'JLPT N3'
   | 'JLPT N2'
   | 'JLPT N1';
-export type VocabLevel = CefrLevel | JapaneseLevel | 'Unassigned';
-export type JapaneseEntryKind = 'vocab' | 'kanji' | 'radical';
+/** Stages of the "learn to read" courses (alphabets and other writing systems). */
+export type ScriptLevel = 'Hiragana' | 'Katakana' | 'Letters' | 'Sounds' | 'Reading' | 'First words' | 'Ancient Greek';
+export type VocabLevel = CefrLevel | JapaneseLevel | ScriptLevel | 'Unassigned';
+/**
+ * What a card teaches. `letter` = one letter or sign → its sound; `reading` = a whole word →
+ * how it is read (the meaning is shown afterwards). Both come from the reading courses.
+ */
+export type JapaneseEntryKind = 'vocab' | 'kanji' | 'radical' | 'letter' | 'reading';
 export type PartOfSpeech =
   | 'noun'
   | 'verb'
@@ -118,9 +142,15 @@ export interface RawVocabEntry {
   stroke_count?: number | null;
   /** Key of a picture saved in IndexedDB (see lib/imageStore.ts), shown on the card. */
   image_ref?: string;
+  /** Hand-written or AI-made wrong answers for multiple choice (otherwise other cards are used). */
+  choices?: string[];
   school_grade?: string;
   jlpt_level?: JapaneseLevel | null;
   jlpt_raw_level?: string;
+  /** Other spellings accepted when the answer is typed (e.g. "chai" for "chay"). */
+  alt_answers?: string[];
+  /** What the speaker button should say when it isn't the card's own word (e.g. an example word for a letter). */
+  spoken_text?: string;
 }
 
 export interface StudyCard {
@@ -160,6 +190,10 @@ export interface StudyCard {
   kunyomiNote?: string;
   strokeCount?: number | null;
   imageRef?: string;
+  /** Wrong answers written for this card (multiple choice). */
+  choices?: string[];
+  altAnswers?: string[];
+  spokenText?: string;
 }
 
 export interface SpanishLevelSummary {
@@ -196,7 +230,30 @@ export interface SrsStateRecord {
   last_review: string | null;
   due: string;
   first_correct_awarded: boolean;
+  // --- Learning history (all optional so older saved progress still loads) ---
+  /** When the learner first met this card. */
+  first_seen?: string;
+  /** Correct answers typed from memory (exact, not near misses). */
+  typed_correct?: number;
+  /** Correct multiple-choice answers (and typed near misses). */
+  choice_correct?: number;
+  /** All wrong answers, retries included. */
+  wrong_count?: number;
+  /** Right answers in a row (first tries only). */
+  streak?: number;
+  /** Last ≤12 answers, oldest first: T = typed right, C = choice right, x = wrong. */
+  recent?: string;
+  /** Distinct days (YYYY-MM-DD) with a correct first-try answer — last 8 kept. */
+  success_days?: string[];
+  /** Longest gap (days) the learner bridged with a correct answer. */
+  best_gap_days?: number;
 }
+
+/** How the question was asked. */
+export type QuestionMode = 'choice' | 'typed';
+
+/** Mastery stages, weakest → strongest. */
+export type MasteryStage = 'new' | 'introduced' | 'developing' | 'familiar' | 'secure' | 'mastered';
 
 export interface MultipleChoiceOption {
   senseId: string;
@@ -225,6 +282,8 @@ export interface VocabularyDeck {
   cover_image?: string | null;
   /** Community publishing state: only "published" decks are visible to everyone. */
   publish_status?: 'private' | 'pending' | 'published' | 'rejected';
+  /** Where the cards came from, so imported decks aren't published by accident. */
+  imported_from?: 'anki' | 'ai';
 }
 
 export interface DailyStat {

@@ -51,7 +51,7 @@ language,canonical_word,part_of_speech,gender,article,cefr_level,semantic_domain
   ```bash
   npm run split:spanish -- path/to/spanish-15k.csv
   ```
-  Generates `public/data/spanish/manifest.json`, `a1.json`–`c2.json`, and `spanish_all.json`. Legacy `A0`/`C3` rows are folded into `A1`/`C2`.
+  Generates `public/data/spanish/manifest.json` and `a1.json`–`c2.json` (then run `scripts/fill_frequency_ranks.py` so every word has a frequency rank). Legacy `A0`/`C3` rows are folded into `A1`/`C2`.
 
 ---
 
@@ -66,3 +66,29 @@ npm test              # Run Vitest unit tests
 npm run build         # Build production static bundle in dist/
 npm start             # Serve production build via Node on port 3000
 ```
+
+## 5. Reading courses (alphabets and other writing systems)
+
+Kana, Russian, Greek (modern and ancient), Arabic, Hindi, Korean and Chinese each have:
+letter decks with a sound hint and an example word, a look-alikes drill, a deck of words to
+sound out (mostly words the learner already knows) and a first vocabulary. Lessons unlock in
+that order. Letter decks also have a **Chart** button that shows the whole alphabet at once.
+
+The lists are plain text in `scripts/script_courses/` (one card per line) and were written for
+Osmo. To change a card, edit the text file and rebuild:
+
+```bash
+python3 scripts/build_script_courses.py            # writes public/data/scripts/*.json
+python3 scripts/build_script_courses.py --check    # also spell-checks against Wiktionary word lists
+python3 scripts/add_kana_strokes.py                # kana stroke order (needs a KanjiVG checkout)
+```
+
+Card ids are made from the card's front text, so editing a meaning or note keeps learners'
+progress; changing the front text makes it a new card.
+
+## 6. Testing a change before it goes live
+
+Pushing to `main` or `osmo-redesign` publishes the site. To try something first, push it to a
+branch named `preview/<anything>`: the **Preview build** workflow builds it and puts the result
+on the `preview-build` branch, which you can download and open locally. Nothing on the live
+site changes until the branch is merged.

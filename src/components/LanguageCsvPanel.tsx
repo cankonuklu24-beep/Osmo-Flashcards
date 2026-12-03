@@ -360,8 +360,8 @@ export function LanguageCsvPanel({
         <div>
           <div className="font-display text-lg font-bold text-slate-900 dark:text-slate-50">
             {isFrench
-              ? t(uiLang, 'French A1–C2 Lexicon', 'Fransızca A1–C2 Sözlüğü')
-              : t(uiLang, 'Japanese & Kanji (JLPT) Lexicon', 'Japonca & Kanji (JLPT) Sözlüğü')}
+              ? t(uiLang, 'French words, A1–C2', 'Fransızca kelimeler, A1–C2')
+              : t(uiLang, 'Japanese words and kanji (JLPT)', 'Japonca kelimeler ve kanji (JLPT)')}
           </div>
           <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400 tabular-nums">
             {entries.length.toLocaleString()}{' '}
@@ -1052,7 +1052,7 @@ export function LanguageCsvPanel({
                   {pageItems.length === 0 ? (
                     <tr>
                       <td colSpan={5} className="py-8 text-center text-sm text-slate-500 dark:text-slate-400">
-                        {t(uiLang, 'No entries match your filters.', 'Filtrelere uyan kayıt bulunamadı.')}
+                        {t(uiLang, 'No words match these filters.', 'Bu filtrelere uyan kelime yok.')}
                       </td>
                     </tr>
                   ) : (

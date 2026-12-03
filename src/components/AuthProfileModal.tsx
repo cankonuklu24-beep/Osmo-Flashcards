@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { LogOut, Mail, Moon, Settings, Sun, X } from 'lucide-react';
+import { LogOut, Mail, Moon, Settings, Sun, Trash2, X } from 'lucide-react';
 import type {
   PrivacySettings,
   ThemeMode,
@@ -8,7 +8,7 @@ import type {
   UserProfile,
 } from '../types/vocab';
 import { t } from '../lib/i18n';
-import { cloudEnabled, signInWithEmail, signInWithGoogle, signOut } from '../lib/cloud';
+import { cloudEnabled, deleteMyAccount, signInWithEmail, signInWithGoogle, signOut } from '../lib/cloud';
 
 interface AuthProfileModalProps {
   isOpen: boolean;
@@ -119,6 +119,30 @@ export function AuthProfileModal({
                   <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
                   {t(uiLang, 'Sign out', 'Çıkış yap')}
                 </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const ok = window.confirm(
+                      t(
+                        uiLang,
+                        'Delete your account? Your synced progress, published decks, ratings and pictures will be removed for good. Progress on this device stays.',
+                        'Hesabın silinsin mi? Eşitlenen ilerlemen, yayınladığın desteler, puanların ve resimlerin kalıcı olarak silinir. Bu cihazdaki ilerleme kalır.',
+                      ),
+                    );
+                    if (!ok) return;
+                    try {
+                      await deleteMyAccount();
+                      setAuthMsg(t(uiLang, 'Your account was deleted.', 'Hesabın silindi.'));
+                    } catch (err) {
+                      setAuthMsg((err as Error).message);
+                    }
+                  }}
+                  className="inline-flex w-full items-center gap-1.5 text-xs font-semibold text-rose-600 hover:underline cursor-pointer"
+                >
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  {t(uiLang, 'Delete account', 'Hesabı sil')}
+                </button>
+                {authMsg && <p className="w-full text-xs text-slate-600 dark:text-slate-300">{authMsg}</p>}
               </div>
             ) : (
               <>
@@ -129,6 +153,20 @@ export function AuthProfileModal({
                     'Hesap isteğe bağlı. İlerlemeni her cihazda görmek ve kendi destelerini yayınlamak için giriş yap.',
                   )}
                 </p>
+                <button
+                  type="button"
+                  onClick={() => void signInWithGoogle().catch((err: Error) => setAuthMsg(err.message))}
+                  className="va-btn-primary inline-flex w-full items-center justify-center gap-2 px-3 py-2.5 text-sm font-bold cursor-pointer"
+                >
+                  <svg viewBox="0 0 48 48" className="h-4 w-4 rounded-full bg-white p-[1px]" aria-hidden="true">
+                    <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
+                    <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
+                    <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z" />
+                    <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" />
+                  </svg>
+                  {t(uiLang, 'Continue with Google', 'Google ile devam et')}
+                </button>
+                <p className="text-center text-xs text-slate-400">{t(uiLang, 'or with your email', 'ya da e-postanla')}</p>
                 <form
                   className="flex gap-2"
                   onSubmit={async (e) => {
@@ -163,14 +201,18 @@ export function AuthProfileModal({
                     {t(uiLang, 'Email me a link', 'Bağlantı gönder')}
                   </button>
                 </form>
-                <button
-                  type="button"
-                  onClick={() => void signInWithGoogle().catch((err: Error) => setAuthMsg(err.message))}
-                  className="va-btn-secondary w-full px-3 py-2 text-xs font-semibold cursor-pointer"
-                >
-                  {t(uiLang, 'Continue with Google', 'Google ile devam et')}
-                </button>
                 {authMsg && <p className="text-xs text-slate-600 dark:text-slate-300">{authMsg}</p>}
+                <p className="text-[11px] text-slate-500">
+                  {t(uiLang, 'By continuing you agree to the ', 'Devam ederek ')}
+                  <a href={`${import.meta.env.BASE_URL}terms.html`} className="underline" target="_blank" rel="noreferrer">
+                    {t(uiLang, 'Terms', 'Koşulları')}
+                  </a>
+                  {t(uiLang, ' and ', ' ve ')}
+                  <a href={`${import.meta.env.BASE_URL}privacy.html`} className="underline" target="_blank" rel="noreferrer">
+                    {t(uiLang, 'Privacy policy', 'Gizlilik politikasını')}
+                  </a>
+                  {t(uiLang, '.', ' kabul etmiş olursun.')}
+                </p>
               </>
             )}
           </div>
@@ -379,7 +421,7 @@ export function AuthProfileModal({
 
             <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
               <div className="flex flex-wrap items-center gap-2">
-                {profile.role === 'owner' && onOpenAdmin && (
+                {import.meta.env.DEV && profile.role === 'owner' && onOpenAdmin && (
                   <button
                     type="button"
                     onClick={() => {

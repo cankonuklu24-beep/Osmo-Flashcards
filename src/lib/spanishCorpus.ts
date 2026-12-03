@@ -10,39 +10,6 @@ import { CEFR_LEVELS, normalizeCefrLevel, normalizeEntryLevels } from './levels'
 
 const LEVELS: CefrLevel[] = CEFR_LEVELS;
 
-/**
- * Consolidates Spanish CEFR tiers into standard A1–C2 with zero word loss:
- * - A0 merges into A1
- * - C3 merges into C2
- */
-export function normalizeSpanishCefrLevel(level?: CefrLevel | string | null): SpanishCefrLevel {
-  const upper = String(level ?? '').trim().toUpperCase();
-  if (upper === 'A0' || upper === 'A1') return 'A1';
-  if (upper === 'A2') return 'A2';
-  if (upper === 'B1') return 'B1';
-  if (upper === 'B2') return 'B2';
-  if (upper === 'C1') return 'C1';
-  if (upper === 'C2' || upper === 'C3') return 'C2';
-  return 'A1';
-}
-
-export function normalizeSpanishEntry(entry: RawVocabEntry): RawVocabEntry {
-  if (entry.language !== 'es') return entry;
-  const normalized = normalizeSpanishCefrLevel(entry.cefr_level);
-  if (entry.cefr_level === normalized && (!entry.level_label || entry.level_label === normalized)) {
-    return entry;
-  }
-  return {
-    ...entry,
-    cefr_level: normalized,
-    level_label: normalized,
-  };
-}
-
-export function isSpanishCoreAnchor(word: string): boolean {
-  return A0_CORE_WORDS.has(word.trim().toLowerCase());
-}
-
 // Feminine nouns in Spanish that take singular article "el" before a stressed a-/ha-
 const FEMININE_EL_NOUNS = new Set([
   'agua',
@@ -308,7 +275,6 @@ export function splitSpanishCsvByLevel(
       gender: c.gender,
       article: c.article,
       cefr_level: targetLevel,
-      level_label: targetLevel,
       semantic_domain: c.pos === 'noun' ? 'lexicon' : c.pos,
       sense_index: 1,
       definition_note:
@@ -327,14 +293,9 @@ export function splitSpanishCsvByLevel(
     byLevel[targetLevel].push(entry);
   });
 
-  // Sort each level cleanly: core anchors first in A1, then ascending frequency rank
-  for (const lvl of SPANISH_LEVELS) {
+  // Sort each level cleanly: curated first, then ascending frequency rank
+  for (const lvl of LEVELS) {
     byLevel[lvl].sort((a, b) => {
-      if (lvl === 'A1') {
-        const aa = A0_CORE_WORDS.has(a.canonical_word.toLowerCase()) ? 0 : 1;
-        const ba = A0_CORE_WORDS.has(b.canonical_word.toLowerCase()) ? 0 : 1;
-        if (aa !== ba) return aa - ba;
-      }
       const ra = a.frequency_rank ?? Number.MAX_SAFE_INTEGER;
       const rb = b.frequency_rank ?? Number.MAX_SAFE_INTEGER;
       if (ra !== rb) return ra - rb;
@@ -351,17 +312,14 @@ export function splitSpanishCsvByLevel(
   };
 }
 
-export const splitSpanishCsvToA1C2 = splitSpanishCsvToA0C3;
-
 export function buildSpanishManifest(
   entries: RawVocabEntry[],
   sourceName = 'Osmo Spanish A1–C2 Corpus',
 ): SpanishCorpusManifest {
-  const normalized = entries.map(normalizeSpanishEntry);
   const levels = {} as Record<CefrLevel, SpanishLevelSummary>;
 
   for (const lvl of LEVELS) {
-    const list = normalized.filter((e) => e.cefr_level === lvl);
+    const list = entries.filter((e) => e.cefr_level === lvl);
     let minRank: number | null = null;
     let maxRank: number | null = null;
     let curatedCount = 0;
@@ -391,10 +349,10 @@ export function buildSpanishManifest(
   }
 
   return {
-    version: 2,
+    version: 1,
     createdAt: new Date().toISOString(),
     sourceName,
-    totalEntries: normalized.length,
+    totalEntries: entries.length,
     levels,
   };
 }
@@ -413,7 +371,7 @@ export function buildSpanishLevelDecks(
     C2: 'Spanish C2 · Mastery',
   };
 
-  return SPANISH_LEVELS.map((lvl) => {
+  return LEVELS.map((lvl) => {
     const lvlEntries = spanishOnly.filter((e) => e.cefr_level === lvl && e.id);
     return {
       id: `deck-official-es-${lvl.toLowerCase()}`,

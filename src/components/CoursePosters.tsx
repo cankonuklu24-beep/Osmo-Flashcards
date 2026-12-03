@@ -7,6 +7,9 @@
  *  - English  → classic paperbacks: two coloured bands framing a cream title panel
  *  - Kanji    → a calligraphy practice sheet: indigo paper, practice squares, a red seal
  *  - Radicals → a "how it's built" diagram: one kanji pulled apart into its pieces
+ *  - German   → 1920s geometric school prints: primary circle, square and bar on off-white
+ *  - Italian  → mid-century travel-poster colour: terracotta sun over green stripes
+ *  - Portuguese → blue-and-white tiles (azulejos) as a simple repeating pattern
  */
 import type { CourseId } from './HomeView';
 
@@ -172,7 +175,103 @@ function radicals(): Poster {
   };
 }
 
+function german(): Poster {
+  return {
+    textColor: '#151515',
+    art: (
+      <svg viewBox="0 0 400 250" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full" aria-hidden="true">
+        <rect width="400" height="250" fill="#F2EEE3" />
+        <circle cx="300" cy="96" r="70" fill="#E3B505" />
+        <rect x="214" y="132" width="96" height="96" fill="#C62E1F" />
+        <rect x="0" y="206" width="400" height="10" fill="#151515" />
+        <text x="30" y="132" fontSize="132" fontWeight="900" fill="#151515" fontFamily={HEAVY}>
+          ß
+        </text>
+        <text x="324" y="196" fontSize="12" fontWeight="800" letterSpacing="4" fill="#151515" fontFamily={HEAVY}>
+          A1—C1
+        </text>
+      </svg>
+    ),
+  };
+}
+
+function italian(): Poster {
+  return {
+    textColor: '#1F2A1C',
+    art: (
+      <svg viewBox="0 0 400 250" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full" aria-hidden="true">
+        <rect width="400" height="250" fill="#F6E7C8" />
+        <circle cx="300" cy="92" r="64" fill="#D9643A" />
+        {[0, 1, 2, 3].map((i) => (
+          <rect key={i} x="0" y={150 + i * 26} width="400" height="13" fill="#3F8A4F" fillOpacity={0.9 - i * 0.18} />
+        ))}
+        <text x="34" y="128" fontSize="124" fontWeight="900" fill="#1F2A1C" fontFamily={SERIF}>
+          è
+        </text>
+      </svg>
+    ),
+  };
+}
+
+function portuguese(): Poster {
+  const tiles = [];
+  for (let r = 0; r < 4; r++) {
+    for (let c = 0; c < 4; c++) {
+      const x = 216 + c * 46;
+      const y = 22 + r * 46;
+      tiles.push(
+        <g key={`${r}-${c}`}>
+          <rect x={x} y={y} width="44" height="44" fill="#F4F7FB" stroke="#1F4E9C" strokeWidth="1.5" />
+          <circle cx={x + 22} cy={y + 22} r="9" fill="none" stroke="#1F4E9C" strokeWidth="3" />
+          <path d={`M${x} ${y + 22} L${x + 22} ${y} L${x + 44} ${y + 22} L${x + 22} ${y + 44} Z`} fill="none" stroke="#1F4E9C" strokeWidth="1.5" />
+        </g>,
+      );
+    }
+  }
+  return {
+    textColor: '#12306A',
+    art: (
+      <svg viewBox="0 0 400 250" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full" aria-hidden="true">
+        <rect width="400" height="250" fill="#E8EEF8" />
+        {tiles}
+        <text x="30" y="132" fontSize="128" fontWeight="900" fill="#12306A" fontFamily={HEAVY}>
+          ã
+        </text>
+      </svg>
+    ),
+  };
+}
+
+/** Reading courses share one simple layout: the script's own letters, big, on a flat colour. */
+function scriptPoster(glyph: string, small: string, bg: string, block: string, ink: string): () => Poster {
+  return () => ({
+    textColor: ink,
+    art: (
+      <svg viewBox="0 0 400 250" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full" aria-hidden="true">
+        <rect width="400" height="250" fill={bg} />
+        <rect x="236" y="0" width="164" height="250" fill={block} />
+        <text x="318" y="150" fontSize="120" fontWeight="900" textAnchor="middle" fill={bg} fontFamily={HEAVY}>
+          {glyph}
+        </text>
+        <text x="30" y="60" fontSize="30" fontWeight="800" letterSpacing="6" fill={ink} fontFamily={HEAVY} opacity="0.55">
+          {small}
+        </text>
+      </svg>
+    ),
+  });
+}
+
 export const COURSE_POSTERS: Record<CourseId, () => Poster> = {
+  kana: scriptPoster('あ', 'アイウエオ', '#FBE3E8', '#B3263F', '#3A0E18'),
+  ru: scriptPoster('Я', 'АБВГД', '#E6EEFB', '#1F4EA3', '#0E1F3F'),
+  el: scriptPoster('Ω', 'αβγδε', '#E3F4F8', '#0E6E8C', '#062B36'),
+  ar: scriptPoster('ع', 'ا ب ت ث', '#E6F4E8', '#1F7A3D', '#0C2E17'),
+  hi: scriptPoster('अ', 'कखगघ', '#FBEBD6', '#C2610F', '#3F2006'),
+  ko: scriptPoster('한', 'ㄱㄴㄷㄹ', '#ECE4FB', '#5B32B3', '#1F1140'),
+  zh: scriptPoster('中', '一二三四', '#FBE2DF', '#B32A1F', '#3F0E0A'),
+  de: german,
+  it: italian,
+  pt: portuguese,
   es: spanish,
   ja: japanese,
   kanji,

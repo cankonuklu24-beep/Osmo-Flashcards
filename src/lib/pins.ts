@@ -68,6 +68,16 @@ export const COURSE_ICON: Record<string, string> = {
   kanji: '1f58c',
   radicals: '1f9e9',
   fr: '1f1eb-1f1f7',
+  de: '1f1e9-1f1ea',
+  it: '1f1ee-1f1f9',
+  pt: '1f1f5-1f1f9',
+  kana: '1f530',
+  ru: '1f1f7-1f1fa',
+  el: '1f1ec-1f1f7',
+  ar: '1f1ea-1f1ec',
+  hi: '1f1ee-1f1f3',
+  ko: '1f1f0-1f1f7',
+  zh: '1f1e8-1f1f3',
   en: '1f1ec-1f1e7',
 };
 const DECK_ICON: Record<string, string> = {

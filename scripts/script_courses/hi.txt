@@ -1,0 +1,244 @@
+# Hindi: Devanagari letters, vowel signs, sound-it-out words, first words.
+# Written for Osmo. Long vowels are ā ī ū; ṭ ḍ ṛ are said with the tongue curled back; a tilde marks a nasal vowel.
+@lang hi | Hindi
+@deck alphabet | Hindi letters (Devanagari) | The vowels, then the consonants in their traditional rows. Every consonant carries a built-in short a, which usually falls silent at the end of a word: नाम is nām, not nāma.
+L | अ | a | like a in "about" | अब=ab | now
+L | आ | ā | like a in "father" | आम=ām | mango | aa
+L | इ | i | like i in "bit" | इधर=idhar | this way
+L | ई | ī | like ee in "see" | ईद=īd | Eid | ee, ii
+L | उ | u | like u in "put" | उधर=udhar | that way
+L | ऊ | ū | like oo in "moon" | ऊपर=ūpar | above, up | oo, uu
+L | ऋ | ṛi | ri as in "rip"; only in words from Sanskrit | ऋतु=ṛitu | season | ri
+L | ए | e | like a in "late", without the glide | एक=ek | one
+L | ऐ | ai | like a in "cat" | ऐनक=ainak | spectacles
+L | ओ | o | like o in "go", without the glide | ओर=or | side, direction
+L | औ | au | like o in "law" | और=aur | and; more
+L | अं | aṃ | a dot above adds a nasal n or m after the vowel | अंगूर=aṅgūr | grapes | an, am
+L | अः | aḥ | two dots add a soft breath after the vowel; rare | दुःख=duḥkh | sorrow | ah
+L | क | ka | like k in "skin", no puff of air | कल=kal | yesterday; tomorrow
+L | ख | kha | k with a strong puff of air | खाना=khānā | food
+L | ग | ga | like g in "go" | गाना=gānā | song
+L | घ | gha | g with a puff of breath | घर=ghar | house
+L | ङ | ṅa | like ng in "sing". Rare on its own: today it is usually written as a dot above, as in this word. | गंगा=gaṅgā | the Ganges | nga, na
+L | च | cha | like ch in "church", no puff of air | चाय=chāy | tea | ca
+L | छ | chha | ch with a strong puff of air | छह=chhah | six | cha
+L | ज | ja | like j in "jam" | जल=jal | water
+L | झ | jha | j with a puff of breath | झील=jhīl | lake
+L | ञ | ña | like ny in "canyon". Rare on its own: today it is usually written as a dot above, as in this word. | पंजाब=pañjāb | Punjab | nya, na
+L | ट | ṭa | t with the tongue curled back | टमाटर=ṭamāṭar | tomato
+L | ठ | ṭha | curled-back t with a puff of air | ठीक=ṭhīk | fine, okay
+L | ड | ḍa | d with the tongue curled back | डर=ḍar | fear
+L | ढ | ḍha | curled-back d with a puff of breath | ढोल=ḍhol | drum
+L | ण | ṇa | n with the tongue curled back | कारण=kāraṇ | reason
+L | त | ta | a soft t with the tongue on the teeth, as in Spanish or Turkish | तुम=tum | you
+L | थ | tha | soft t with a puff of air. Never like English th. | थाली=thālī | plate
+L | द | da | a soft d with the tongue on the teeth | दिन=din | day
+L | ध | dha | soft d with a puff of breath | धन्यवाद=dhanyavād | thank you
+L | न | na | like n in "no" | नाम=nām | name
+L | प | pa | like p in "spin", no puff of air | पानी=pānī | water
+L | फ | pha | p with a strong puff of air | फल=phal | fruit
+L | ब | ba | like b in "book" | बस=bas | bus; enough
+L | भ | bha | b with a puff of breath | भारत=bhārat | India
+L | म | ma | like m in "map" | मन=man | mind
+L | य | ya | like y in "yes" | योग=yog | yoga
+L | र | ra | a tapped r | रात=rāt | night
+L | ल | la | like l in "lamp" | लाल=lāl | red
+L | व | va | between v and w | वन=van | forest | wa
+L | श | sha | like sh in "shop" | शहर=shahar | city
+L | ष | ṣha | sh with the tongue curled back; today said like श | भाषा=bhāṣhā | language
+L | स | sa | like s in "sun" | सात=sāt | seven
+L | ह | ha | like h in "hat" | हाथ=hāth | hand
+
+@deck signs | Hindi vowel signs and joined letters | After a consonant, vowels shrink into small signs. Shown here on क. Then the common joined letters and the dotted letters used in borrowed words.
+L | का | kā | a bar after the consonant makes a long ā | काम=kām | work | kaa
+L | कि | ki | written before the consonant but read after it: short i | किताब=kitāb | book
+L | की | kī | written after the consonant: long ī | पानी=pānī | water | kee, kii
+L | कु | ku | a hook below the consonant: short u | कुछ=kuchh | something
+L | कू | kū | a loop below the consonant: long ū | फूल=phūl | flower | koo, kuu
+L | के | ke | one stroke above: e | केला=kelā | banana
+L | कै | kai | two strokes above: ai | पैसा=paisā | money
+L | को | ko | a bar with one stroke above: o | लोग=log | people
+L | कौ | kau | a bar with two strokes above: au | कौन=kaun | who
+L | कं | kaṃ | a dot above adds a nasal n or m | हिंदी=hindī | Hindi | kan, kam
+L | कँ | kã | moon and dot above: the vowel itself is said through the nose | माँ=mā̃ | mother | kan, ka
+L | कृ | kṛi | a hook opening right below the consonant: ri | कृपया=kṛipayā | please | kri
+L | क् | k | a small slanted stroke below removes the built-in a | नमस्ते=namaste | hello
+L | क्ष | kṣha | k and ṣh joined | कक्षा=kakṣhā | class | ksha
+L | त्र | tra | t and r joined | मित्र=mitra | friend
+L | ज्ञ | gya | written j + ñ but read gy in Hindi | ज्ञान=gyān | knowledge | gyan, jna
+L | श्र | shra | sh and r joined | श्री=shrī | Mr (a title of respect)
+L | क़ | qa | a dot below: a k made further back in the throat, in words from Arabic | क़लम=qalam | pen | ka
+L | ख़ | ḵha | a dot below: like ch in Scottish "loch" | ख़बर=ḵhabar | news | kha
+L | ग़ | ġa | a dot below: a gargled g | ग़लत=ġalat | wrong | gha, ga
+L | ज़ | za | a dot below: like z in "zoo" | ज़रूर=zarūr | certainly
+L | फ़ | fa | a dot below: like f in "fun" | फ़िल्म=film | film
+L | ड़ | ṛa | a dot below: a curled-back r, flapped once | लड़का=laṛkā | boy | ra
+L | ढ़ | ṛha | the same flap with a puff of breath | पढ़ना=paṛhnā | to read; to study | rha
+
+@deck read | Read Hindi: words you already know | Sound out each word. Hindi borrowed many from English, gave a few to English, and shares a surprising number with Turkish.
+R | बस | bas | bus
+R | कार | kār | car
+R | टैक्सी | ṭaiksī | taxi | teksi, taxi
+R | ट्रेन | ṭren | train (TR: tren)
+R | होटल | hoṭal | hotel (TR: otel) | hotel
+R | बैंक | baiṅk | bank | bank, baink
+R | स्कूल | skūl | school | school
+R | कॉलेज | kŏlej | college | kalej
+R | डॉक्टर | ḍŏkṭar | doctor (TR: doktor) | daktar
+R | पुलिस | pulis | police (TR: polis)
+R | फ़ोन | fon | phone | phone
+R | मोबाइल | mobāil | mobile phone
+R | कंप्यूटर | kampyūṭar | computer
+R | इंटरनेट | iṇṭarneṭ | internet | internet
+R | टीवी | ṭīvī | TV
+R | रेडियो | reḍiyo | radio
+R | फ़िल्म | film | film
+R | सिनेमा | sinemā | cinema (TR: sinema)
+R | टिकट | ṭikaṭ | ticket
+R | पासपोर्ट | pāsporṭ | passport (TR: pasaport)
+R | कॉफ़ी | kŏfī | coffee | kafi
+R | चाय | chāy | tea (TR: çay) | chai
+R | पिज़्ज़ा | pizzā | pizza
+R | बर्गर | bargar | burger
+R | चॉकलेट | chŏkleṭ | chocolate | chaklet
+R | बिस्कुट | biskuṭ | biscuit (TR: bisküvi)
+R | टमाटर | ṭamāṭar | tomato
+R | आइसक्रीम | āiskrīm | ice cream
+R | क्रिकेट | krikeṭ | cricket
+R | फ़ुटबॉल | fuṭbŏl | football (TR: futbol) | futbal
+R | योग | yog | yoga
+R | गुरु | guru | teacher, guru
+R | कर्म | karm | action, deed (karma)
+R | जंगल | jaṅgal | forest. English "jungle" comes from it.
+R | लूट | lūṭ | plunder. English "loot" comes from it.
+R | ठग | ṭhag | swindler. English "thug" comes from it.
+R | किताब | kitāb | book (TR: kitap)
+R | दुनिया | duniyā | world (TR: dünya)
+R | दोस्त | dost | friend (TR: dost)
+R | दुश्मन | dushman | enemy (TR: düşman)
+R | हवा | havā | air, wind (TR: hava)
+R | शहर | shahar | city (TR: şehir)
+R | बाज़ार | bāzār | market (TR: pazar)
+R | दीवार | dīvār | wall (TR: duvar)
+R | पर्दा | pardā | curtain (TR: perde)
+R | ख़बर | ḵhabar | news (TR: haber)
+R | वक़्त | vaqt | time (TR: vakit)
+R | हफ़्ता | haftā | week (TR: hafta)
+R | जवाब | javāb | answer (TR: cevap)
+R | सवाल | savāl | question (TR: sual)
+R | इंसान | insān | human being (TR: insan)
+R | ज़मीन | zamīn | ground, land (TR: zemin)
+R | सब्ज़ी | sabzī | vegetable (TR: sebze)
+R | पनीर | panīr | cheese (TR: peynir)
+R | शराब | sharāb | alcohol, wine (TR: şarap)
+R | दर्द | dard | pain (TR: dert)
+R | जान | jān | life, soul (TR: can)
+R | रंग | raṅg | colour (TR: renk)
+R | आवाज़ | āvāz | voice, sound (TR: avaz)
+R | दुकान | dukān | shop (TR: dükkân)
+R | तारीख़ | tārīḵh | date (TR: tarih)
+R | सुबह | subah | morning (TR: sabah)
+R | ताज़ा | tāzā | fresh (TR: taze)
+R | मुश्किल | mushkil | difficult (TR: müşkül)
+R | तमाशा | tamāshā | show, spectacle (TR: temaşa)
+R | मदद | madad | help (TR: medet)
+R | इजाज़त | ijāzat | permission (TR: icazet)
+R | भारत | Bhārat | India
+R | हिंदी | Hindī | Hindi
+R | दिल्ली | Dillī | Delhi | delhi
+R | मुंबई | Mumbaī | Mumbai
+R | लंदन | Landan | London | london
+R | अमेरिका | Amerikā | America
+R | तुर्की | Turkī | Turkey
+R | ताज महल | Tāj Mahal | the Taj Mahal
+
+@deck words | Hindi first words | The words you will meet first: greetings, people, everyday things, numbers.
+W | नमस्ते | hello; goodbye | namaste
+W | धन्यवाद | thank you | dhanyavād
+W | शुक्रिया | thanks | shukriyā
+W | कृपया | please | kṛipayā
+W | हाँ | yes | hā̃
+W | नहीं | no; not | nahī̃
+W | माफ़ कीजिए | excuse me; sorry | māf kījie
+W | ठीक है | okay; it's fine | ṭhīk hai
+W | मैं | I | maĩ
+W | तुम | you (to a friend) | tum
+W | आप | you (polite) | āp
+W | वह | he; she; that | vah | Usually said "vo".
+W | हम | we | ham
+W | वे | they | ve
+W | यह | this | yah | Usually said "ye".
+W | क्या | what | kyā
+W | कौन | who | kaun
+W | कहाँ | where | kahā̃
+W | कब | when | kab
+W | क्यों | why | kyõ
+W | कैसे | how | kaise
+W | कितना | how much | kitnā
+W | माँ | mother | mā̃
+W | पिता | father | pitā
+W | भाई | brother | bhāī
+W | बहन | sister | bahan
+W | आदमी | man | ādmī
+W | औरत | woman | aurat
+W | लड़का | boy | laṛkā
+W | लड़की | girl | laṛkī
+W | बच्चा | child | bachchā
+W | परिवार | family | parivār
+W | घर | house; home | ghar
+W | पानी | water | pānī
+W | रोटी | flatbread | roṭī
+W | दूध | milk | dūdh
+W | खाना | food; to eat | khānā
+W | काम | work | kām
+W | सड़क | road | saṛak
+W | गाड़ी | car, vehicle | gāṛī
+W | पैसा | money | paisā
+W | समय | time | samay
+W | दिन | day | din
+W | रात | night | rāt
+W | साल | year | sāl
+W | नाम | name | nām
+W | भाषा | language | bhāṣhā
+W | शब्द | word | shabd
+W | प्यार | love | pyār
+W | आज | today | āj
+W | कल | yesterday; tomorrow | kal | The verb tells you which one is meant.
+W | अभी | right now | abhī
+W | यहाँ | here | yahā̃
+W | वहाँ | there | vahā̃
+W | बहुत | very; a lot | bahut
+W | और | and; more | aur
+W | या | or | yā
+W | लेकिन | but | lekin
+W | में | in | mẽ
+W | पर | on | par
+W | के साथ | with | ke sāth
+W | होना | to be | honā
+W | जाना | to go | jānā
+W | आना | to come | ānā
+W | पीना | to drink | pīnā
+W | देखना | to see; to watch | dekhnā
+W | करना | to do | karnā
+W | बोलना | to speak | bolnā
+W | जानना | to know | jānnā
+W | समझना | to understand | samajhnā
+W | चाहना | to want | chāhnā
+W | पढ़ना | to read; to study | paṛhnā
+W | बड़ा | big | baṛā
+W | छोटा | small | chhoṭā
+W | नया | new | nayā
+W | पुराना | old | purānā
+W | सुंदर | beautiful | sundar
+W | अच्छा | good | achchhā
+W | बुरा | bad | burā
+W | एक | one | ek
+W | दो | two | do
+W | तीन | three | tīn
+W | चार | four | chār
+W | पाँच | five | pā̃ch
+W | छह | six | chhah
+W | सात | seven | sāt
+W | आठ | eight | āṭh
+W | नौ | nine | nau
+W | दस | ten | das

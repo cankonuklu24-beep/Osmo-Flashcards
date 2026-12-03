@@ -111,7 +111,7 @@ export function SocialView({
     } catch (err) {
       setFeedback({
         type: 'err',
-        msg: err instanceof Error ? err.message : t(uiLang, 'Invalid invite code.', 'Geçersiz davet kodu.'),
+        msg: err instanceof Error ? err.message : t(uiLang, "That invite code didn't work. Check it and try again.", 'Bu davet kodu çalışmadı. Kontrol edip tekrar dene.'),
       });
     }
   };
@@ -296,7 +296,7 @@ export function SocialView({
           <div className="mt-4 divide-y divide-slate-100 dark:divide-slate-800">
             {leaderboardRows.length === 0 ? (
               <p className="py-8 text-center text-sm text-slate-500 dark:text-slate-400">
-                {t(uiLang, 'No leaderboard entries yet.', 'Henüz sıralama kaydı yok.')}
+                {t(uiLang, 'Nobody here yet. Finish a lesson and be first.', 'Henüz kimse yok. Bir ders bitir, ilk sen ol.')}
               </p>
             ) : (
               leaderboardRows.map((row, index) => (

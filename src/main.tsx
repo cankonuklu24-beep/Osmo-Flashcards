@@ -30,6 +30,9 @@ import '@fontsource/space-mono/700.css';
 import App from './App.tsx';
 import { ThemeProvider } from './context/ThemeContext.tsx';
 import './index.css';
+import { registerServiceWorker } from './lib/pwa';
+
+registerServiceWorker();
 
 createRoot(document.getElementById('root')!).render(
   <ThemeProvider>

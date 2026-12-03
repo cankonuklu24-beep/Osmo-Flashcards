@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { BookOpen, ChevronRight, ClipboardPaste, Globe, PenLine, X } from 'lucide-react';
+import { BookOpen, ChevronRight, ClipboardPaste, Globe, PenLine, Sparkles, X } from 'lucide-react';
 import type { UiLanguage } from '../types/vocab';
 import { t } from '../lib/i18n';
 
@@ -7,7 +7,7 @@ interface AddMenuProps {
   isOpen: boolean;
   uiLang: UiLanguage;
   onClose: () => void;
-  onCreateDeck: (mode: 'write' | 'paste') => void;
+  onCreateDeck: (mode: 'write' | 'paste' | 'ai') => void;
   onBrowseDecks: () => void;
   onAllCourses: () => void;
 }
@@ -17,6 +17,13 @@ export function AddMenu({ isOpen, uiLang, onClose, onCreateDeck, onBrowseDecks, 
   if (!isOpen) return null;
 
   const items: Array<{ icon: ReactNode; color: string; title: string; subtitle: string; onClick: () => void }> = [
+    {
+      icon: <Sparkles className="h-5 w-5" strokeWidth={2.5} />,
+      color: '#E8A400',
+      title: t(uiLang, 'Make a deck with AI', 'AI ile deste yap'),
+      subtitle: t(uiLang, 'From a PDF, a photo of your notes, or text', 'PDF’ten, not fotoğrafından veya metinden'),
+      onClick: () => onCreateDeck('ai'),
+    },
     {
       icon: <PenLine className="h-5 w-5" strokeWidth={2.5} />,
       color: '#F2552C',
@@ -28,7 +35,7 @@ export function AddMenu({ isOpen, uiLang, onClose, onCreateDeck, onBrowseDecks, 
       icon: <ClipboardPaste className="h-5 w-5" strokeWidth={2.5} />,
       color: '#2F9BFF',
       title: t(uiLang, 'Import from Quizlet or Anki', 'Quizlet veya Anki’den aktar'),
-      subtitle: t(uiLang, 'Paste a whole list at once', 'Bütün listeyi tek seferde yapıştır'),
+      subtitle: t(uiLang, 'Anki file (.apkg) or a pasted list', 'Anki dosyası (.apkg) veya yapıştırılan liste'),
       onClick: () => onCreateDeck('paste'),
     },
     {

@@ -11,6 +11,15 @@ const BCP47: Record<VocabLanguage, string> = {
   tr: 'tr-TR',
   fr: 'fr-FR',
   ja: 'ja-JP',
+  de: 'de-DE',
+  it: 'it-IT',
+  pt: 'pt-PT',
+  ru: 'ru-RU',
+  el: 'el-GR',
+  ar: 'ar-SA',
+  hi: 'hi-IN',
+  ko: 'ko-KR',
+  zh: 'zh-CN',
 };
 
 const AUTO_SPEAK_KEY = 'vocabarena_auto_pronounce_v1';

@@ -6,7 +6,8 @@ import {
   State,
   type Card,
 } from 'ts-fsrs';
-import type { SrsStateRecord, StudyDirection } from '../types/vocab';
+import type { QuestionMode, SrsStateRecord, StudyDirection } from '../types/vocab';
+import { recordAnswerStats } from './mastery';
 
 const scheduler = fsrs(
   generatorParameters({
@@ -51,10 +52,24 @@ function toFsrsCard(state: SrsStateRecord): Card {
   };
 }
 
+export interface ScheduleOptions {
+  /**
+   * What kind of evidence a correct answer gives:
+   * - 'typed'  → recalled from memory (strong): Rating.Good
+   * - 'choice' → recognised among 4 options, or typed with a small slip (weaker)
+   */
+  credit?: QuestionMode;
+  /** Can this card be asked as a typed question? If not, choice answers get full credit. */
+  typable?: boolean;
+}
+
 /**
- * Evaluates a binary vocabulary outcome (correct / incorrect) using FSRS.
- * - Incorrect answers use Rating.Again (short interval, higher lapse count)
- * - Correct answers use Rating.Good (progressively longer interval)
+ * Evaluates a vocabulary outcome using FSRS (per-card stability / difficulty / retrievability).
+ * - Incorrect → Rating.Again (short relearning interval, lapse counted, stability drops)
+ * - Correct typed recall → Rating.Good (interval grows roughly 2–3×)
+ * - Correct multiple choice on a card already in review, when typing is possible →
+ *   Rating.Hard (interval grows more slowly, ~1.2–1.5×), so recognition alone
+ *   never pushes a word far out; it has to be typed eventually.
  */
 export function scheduleSrsOutcome(
   current: SrsStateRecord | undefined,
@@ -63,17 +78,20 @@ export function scheduleSrsOutcome(
   isCorrect: boolean,
   now: Date = new Date(),
   isRetryInSession = false,
+  options: ScheduleOptions = {},
 ): SrsStateRecord {
   const base = current ?? createInitialSrsState(senseId, direction);
   const card = toFsrsCard(base);
-  const rating = isCorrect ? Rating.Good : Rating.Again;
+  const credit = options.credit ?? 'choice';
+  const conservative = credit === 'choice' && options.typable === true && card.state === State.Review;
+  const rating = !isCorrect ? Rating.Again : conservative ? Rating.Hard : Rating.Good;
   const scheduled = scheduler.next(card, now, rating);
   const nextCard = scheduled.card;
   const elapsedDays = base.last_review
     ? Math.max(0, Math.floor((now.getTime() - new Date(base.last_review).getTime()) / 86400000))
     : 0;
 
-  return {
+  return recordAnswerStats(base, {
     senseId,
     direction,
     stability: Number(nextCard.stability.toFixed(4)),
@@ -87,7 +105,7 @@ export function scheduleSrsOutcome(
     last_review: now.toISOString(),
     due: nextCard.due.toISOString(),
     first_correct_awarded: base.first_correct_awarded || (isCorrect && !isRetryInSession),
-  };
+  }, { isCorrect, credit, isRetry: isRetryInSession, now, isNewCard: !current });
 }
 
 export function isCardDue(state: SrsStateRecord | undefined, now: Date = new Date()): boolean {

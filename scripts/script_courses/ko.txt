@@ -1,0 +1,215 @@
+# Korean: Hangul letters, reading whole blocks, sound-it-out words, first words.
+# Written for Osmo. Readings use the Revised Romanization of Korean.
+@lang ko | Korean
+@deck alphabet | Hangul letters | The 40 letters of the Korean alphabet. Vowels first, then consonants, then the combined and doubled ones.
+L | ㅏ | a | like a in "father" | 아이=ai | child
+L | ㅓ | eo | like o in "son" | 어머니=eomeoni | mother | o, u
+L | ㅗ | o | like o in "go", with rounded lips | 오이=oi | cucumber
+L | ㅜ | u | like oo in "moon" | 우유=uyu | milk | oo
+L | ㅡ | eu | say "oo" with a flat smile, lips not rounded | 이름=ireum | name | u
+L | ㅣ | i | like ee in "see" | 비=bi | rain | ee
+L | ㄱ | g | a soft g at the start of a block, k at the end | 고기=gogi | meat | k
+L | ㄴ | n | like n in "no" | 나무=namu | tree
+L | ㄷ | d | a soft d at the start of a block, t at the end | 다리=dari | leg; bridge | t
+L | ㄹ | r / l | a light tapped r between vowels, l at the end of a block | 라디오=radio | radio
+L | ㅁ | m | like m in "map"; the shape is a closed mouth | 머리=meori | head
+L | ㅂ | b | a soft b at the start of a block, p at the end | 바다=bada | sea | p
+L | ㅅ | s | like s in "sun"; before i it sounds like sh | 사람=saram | person | sh
+L | ㅇ | ng (silent at the start) | silent placeholder before a vowel, ng at the end of a block | 방=bang | room | silent
+L | ㅈ | j | like j in "jam" | 지도=jido | map | ch
+L | ㅎ | h | like h in "hat" | 하나=hana | one
+L | ㅑ | ya | ㅏ with one more stroke adds a y: ya | 야구=yagu | baseball
+L | ㅕ | yeo | ㅓ with one more stroke: yeo, like "yaw" kept short | 여자=yeoja | woman | yo
+L | ㅛ | yo | ㅗ with one more stroke: yo | 요리=yori | cooking
+L | ㅠ | yu | ㅜ with one more stroke: yu, like "you" | 휴지=hyuji | tissue
+L | ㅋ | k | ㄱ with one more stroke: k with a strong puff of air | 코=ko | nose | kh
+L | ㅌ | t | ㄷ with one more stroke: t with a strong puff of air | 토마토=tomato | tomato | th
+L | ㅍ | p | p with a strong puff of air | 포도=podo | grapes | ph
+L | ㅊ | ch | ㅈ with one more stroke: like ch in "chair" | 차=cha | tea; car
+L | ㅐ | ae | like e in "bed" | 개=gae | dog | e
+L | ㅔ | e | like e in "bed"; today it sounds the same as ㅐ | 네=ne | yes
+L | ㅒ | yae | like ye in "yes" | 얘기=yaegi | talk, story | ye
+L | ㅖ | ye | like ye in "yes" | 예=ye | yes (polite)
+L | ㅘ | wa | ㅗ and ㅏ said quickly together | 과일=gwail | fruit
+L | ㅝ | wo | ㅜ and ㅓ said quickly together | 뭐=mwo | what | weo
+L | ㅙ | wae | like we in "wet" | 왜=wae | why | we
+L | ㅚ | oe | like we in "wet" | 회사=hoesa | company | we
+L | ㅞ | we | like we in "wet" | 웨이터=weiteo | waiter
+L | ㅟ | wi | like the word "we" | 귀=gwi | ear
+L | ㅢ | ui | ㅡ and ㅣ said quickly together | 의사=uisa | doctor | eui
+L | ㄲ | kk | a tense k with no puff of air, like k in "sky" | 꽃=kkot | flower | gg
+L | ㄸ | tt | a tense t with no puff of air, like t in "stop" | 딸=ttal | daughter | dd
+L | ㅃ | pp | a tense p with no puff of air, like p in "spy" | 빵=ppang | bread | bb
+L | ㅆ | ss | a tense, sharp s | 쌀=ssal | uncooked rice
+L | ㅉ | jj | a tense j | 짜다=jjada | to be salty
+
+@deck blocks | Read Hangul: one block at a time | Letters stack into square blocks, one block per syllable. Read each one: top left, then right or below, then the bottom.
+R | 나 | na | I, me (casual)
+R | 너 | neo | you (casual)
+R | 비 | bi | rain
+R | 소 | so | cow
+R | 차 | cha | tea; car
+R | 코 | ko | nose
+R | 물 | mul | water
+R | 불 | bul | fire
+R | 밥 | bap | cooked rice; a meal
+R | 집 | jip | house
+R | 눈 | nun | eye; snow
+R | 손 | son | hand
+R | 발 | bal | foot
+R | 산 | san | mountain
+R | 강 | gang | river
+R | 달 | dal | moon
+R | 별 | byeol | star
+R | 책 | chaek | book
+R | 문 | mun | door
+R | 길 | gil | road
+R | 말 | mal | speech; horse
+R | 돈 | don | money
+R | 꿈 | kkum | dream
+R | 빵 | ppang | bread
+R | 옷 | ot | clothes. At the end of a block ㅅ is read t.
+R | 꽃 | kkot | flower. At the end of a block ㅊ is read t.
+R | 밖 | bak | outside. At the end of a block ㄲ is read k.
+R | 앞 | ap | front. At the end of a block ㅍ is read p.
+R | 한글 | Hangeul | Hangul, the Korean alphabet | hangul
+R | 한국 | Hanguk | Korea
+
+@deck read | Read Korean: words you already know | Korean borrowed these from English. Sound them out and they give themselves away.
+R | 커피 | keopi | coffee
+R | 택시 | taeksi | taxi
+R | 버스 | beoseu | bus
+R | 호텔 | hotel | hotel
+R | 피자 | pija | pizza
+R | 바나나 | banana | banana
+R | 토마토 | tomato | tomato
+R | 오렌지 | orenji | orange
+R | 주스 | juseu | juice
+R | 치즈 | chijeu | cheese
+R | 와인 | wain | wine
+R | 케이크 | keikeu | cake
+R | 샐러드 | saelleodeu | salad
+R | 햄버거 | haembeogeo | hamburger
+R | 초콜릿 | chokollit | chocolate
+R | 아이스크림 | aiseukeurim | ice cream
+R | 컴퓨터 | keompyuteo | computer
+R | 인터넷 | inteonet | internet
+R | 텔레비전 | tellebijeon | television
+R | 카메라 | kamera | camera
+R | 라디오 | radio | radio
+R | 피아노 | piano | piano
+R | 기타 | gita | guitar
+R | 게임 | geim | game
+R | 테니스 | teniseu | tennis
+R | 스포츠 | seupocheu | sports
+R | 뉴스 | nyuseu | news
+R | 쇼핑 | syoping | shopping
+R | 센터 | senteo | centre
+R | 아파트 | apateu | flat, apartment
+R | 엘리베이터 | ellibeiteo | lift, elevator
+R | 카드 | kadeu | card
+R | 메뉴 | menyu | menu
+R | 파티 | pati | party
+R | 드라마 | deurama | drama (TV series)
+R | 케이팝 | keipap | K-pop
+R | 김치 | gimchi | kimchi | kimchi
+R | 비빔밥 | bibimbap | bibimbap (mixed rice)
+R | 태권도 | taegwondo | taekwondo
+R | 서울 | Seoul | Seoul
+R | 부산 | Busan | Busan
+R | 런던 | Reondeon | London
+R | 파리 | Pari | Paris
+R | 뉴욕 | Nyuyok | New York
+R | 유럽 | Yureop | Europe
+R | 아시아 | Asia | Asia
+R | 아메리카 | Amerika | America
+R | 튀르키예 | Twireukiye | Türkiye
+R | 이스탄불 | Iseutanbul | Istanbul
+
+@deck words | Korean first words | The words you will meet first: greetings, family, everyday things, numbers.
+W | 안녕하세요 | hello (polite) | annyeonghaseyo
+W | 안녕 | hi; bye (casual) | annyeong
+W | 감사합니다 | thank you | gamsahamnida | ㅂ before ㄴ is said like m.
+W | 고마워요 | thanks | gomawoyo
+W | 네 | yes | ne
+W | 아니요 | no | aniyo
+W | 죄송합니다 | I'm sorry | joesonghamnida
+W | 괜찮아요 | it's okay | gwaenchanayo
+W | 주세요 | please give me | juseyo
+W | 저 | I (polite) | jeo
+W | 우리 | we; our | uri
+W | 이것 | this (thing) | igeot
+W | 그것 | that (thing) | geugeot
+W | 뭐 | what | mwo
+W | 누구 | who | nugu
+W | 어디 | where | eodi
+W | 언제 | when | eonje
+W | 왜 | why | wae
+W | 어떻게 | how | eotteoke
+W | 얼마 | how much | eolma
+W | 친구 | friend | chingu
+W | 엄마 | mum | eomma
+W | 아빠 | dad | appa
+W | 어머니 | mother | eomeoni
+W | 아버지 | father | abeoji
+W | 형 | older brother (said by a male) | hyeong
+W | 누나 | older sister (said by a male) | nuna
+W | 오빠 | older brother (said by a female) | oppa
+W | 언니 | older sister (said by a female) | eonni
+W | 동생 | younger brother or sister | dongsaeng
+W | 사람 | person | saram
+W | 남자 | man | namja
+W | 여자 | woman | yeoja
+W | 아이 | child | ai
+W | 가족 | family | gajok
+W | 선생님 | teacher | seonsaengnim
+W | 학생 | student | haksaeng
+W | 음식 | food | eumsik
+W | 학교 | school | hakgyo
+W | 회사 | company | hoesa
+W | 시간 | time; hour | sigan
+W | 오늘 | today | oneul
+W | 내일 | tomorrow | naeil
+W | 어제 | yesterday | eoje
+W | 지금 | now | jigeum
+W | 아침 | morning; breakfast | achim
+W | 저녁 | evening; dinner | jeonyeok
+W | 밤 | night | bam
+W | 이름 | name | ireum
+W | 한국어 | Korean (language) | hangugeo
+W | 영어 | English (language) | yeongeo
+W | 사랑 | love | sarang
+W | 가다 | to go | gada
+W | 오다 | to come | oda
+W | 먹다 | to eat | meokda
+W | 마시다 | to drink | masida
+W | 보다 | to see; to watch | boda
+W | 하다 | to do | hada
+W | 있다 | to be there; to have | itda
+W | 없다 | to not be there; to not have | eopda
+W | 알다 | to know | alda
+W | 모르다 | to not know | moreuda
+W | 좋아하다 | to like | joahada
+W | 사랑하다 | to love | saranghada
+W | 공부하다 | to study | gongbuhada
+W | 크다 | to be big | keuda
+W | 작다 | to be small | jakda
+W | 좋다 | to be good | jota
+W | 나쁘다 | to be bad | nappeuda
+W | 예쁘다 | to be pretty | yeppeuda
+W | 맛있다 | to be delicious | masitda
+W | 많이 | a lot | mani
+W | 여기 | here | yeogi
+W | 거기 | there | geogi
+W | 그리고 | and | geurigo
+W | 하지만 | but | hajiman
+W | 하나 | one | hana
+W | 둘 | two | dul
+W | 셋 | three | set
+W | 넷 | four | net
+W | 다섯 | five | daseot
+W | 여섯 | six | yeoseot
+W | 일곱 | seven | ilgop
+W | 여덟 | eight | yeodeol
+W | 아홉 | nine | ahop
+W | 열 | ten | yeol

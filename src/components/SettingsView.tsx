@@ -18,6 +18,8 @@ import {
   Wand2,
 } from 'lucide-react';
 import type { DailyGoalOption, ThemeMode, UiLanguage } from '../types/vocab';
+import { Download as InstallIcon, FileText, MessageSquare, ShieldCheck, Sparkles as SparkIcon } from 'lucide-react';
+import { usePwaInstall } from '../lib/pwa';
 import { t } from '../lib/i18n';
 import {
   ACCENT_SWATCHES,
@@ -40,6 +42,11 @@ interface SettingsViewProps {
   onChangeDailyGoal: (goal: DailyGoalOption) => void;
   onChangeUiLang: (lang: UiLanguage) => void;
   onOpenAccount: () => void;
+  onOpenFeedback: () => void;
+  /** Shown only to moderators and admins */
+  onOpenModeration?: () => void;
+  /** Free or Premium, and AI decks left (signed-in users) */
+  planLabel?: string | null;
 }
 
 function ThemeMiniPreview({ themeId, accentColor }: { themeId: VisualThemeId; accentColor: string }) {
@@ -333,8 +340,13 @@ export function SettingsView({
   onChangeDailyGoal,
   onChangeUiLang,
   onOpenAccount,
+  onOpenFeedback,
+  onOpenModeration,
+  planLabel,
 }: SettingsViewProps) {
   const prefs = usePrefs();
+  const pwa = usePwaInstall();
+  const [installHelp, setInstallHelp] = useState(false);
   const {
     settings,
     colorMode,
@@ -564,6 +576,82 @@ export function SettingsView({
           </span>
           <span className="text-xl font-black text-slate-400" aria-hidden="true">›</span>
         </button>
+      </section>
+
+      {/* Install, feedback, legal, moderation */}
+      <section className="va-card divide-y divide-slate-200/70 overflow-hidden dark:divide-slate-700/60">
+        {planLabel && (
+          <div className="flex items-center justify-between gap-3 px-5 py-4">
+            <span className="flex items-center gap-3 font-bold text-slate-900 dark:text-slate-100">
+              <SparkIcon className="h-5 w-5 shrink-0 va-accent-text" aria-hidden="true" />
+              {t(uiLang, 'Plan', 'Plan')}
+            </span>
+            <span className="text-sm font-semibold text-slate-500">{planLabel}</span>
+          </div>
+        )}
+        {!pwa.installed && (
+          <div className="px-5 py-4">
+            <button
+              type="button"
+              onClick={async () => {
+                if (pwa.canPrompt) await pwa.install();
+                else setInstallHelp((v) => !v);
+              }}
+              className="flex w-full items-center justify-between gap-3 text-left cursor-pointer"
+            >
+              <span className="flex items-center gap-3 font-bold text-slate-900 dark:text-slate-100">
+                <InstallIcon className="h-5 w-5 shrink-0 va-accent-text" aria-hidden="true" />
+                {t(uiLang, 'Put Osmo on your phone', 'Osmo’yu telefonuna ekle')}
+              </span>
+              <span className="text-xl font-black text-slate-400" aria-hidden="true">›</span>
+            </button>
+            {installHelp && (
+              <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
+                {pwa.ios
+                  ? t(
+                      uiLang,
+                      'In Safari, tap the Share button, then “Add to Home Screen”. Osmo opens like an app and works offline.',
+                      'Safari’de Paylaş düğmesine, sonra “Ana Ekrana Ekle”ye dokun. Osmo uygulama gibi açılır ve çevrimdışı çalışır.',
+                    )
+                  : t(
+                      uiLang,
+                      'In Chrome, open the ⋮ menu and choose “Install app” or “Add to Home screen”.',
+                      'Chrome’da ⋮ menüsünü aç ve “Uygulamayı yükle” ya da “Ana ekrana ekle”yi seç.',
+                    )}
+              </p>
+            )}
+          </div>
+        )}
+        <button type="button" onClick={onOpenFeedback} className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left cursor-pointer">
+          <span className="flex items-center gap-3 font-bold text-slate-900 dark:text-slate-100">
+            <MessageSquare className="h-5 w-5 shrink-0 va-accent-text" aria-hidden="true" />
+            {t(uiLang, 'Send feedback', 'Geri bildirim gönder')}
+          </span>
+          <span className="text-xl font-black text-slate-400" aria-hidden="true">›</span>
+        </button>
+        {onOpenModeration && (
+          <button type="button" onClick={onOpenModeration} className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left cursor-pointer">
+            <span className="flex items-center gap-3 font-bold text-slate-900 dark:text-slate-100">
+              <ShieldCheck className="h-5 w-5 shrink-0 va-accent-text" aria-hidden="true" />
+              {t(uiLang, 'Moderation', 'Moderasyon')}
+            </span>
+            <span className="text-xl font-black text-slate-400" aria-hidden="true">›</span>
+          </button>
+        )}
+        <div className="flex items-center gap-3 px-5 py-4 text-sm font-semibold">
+          <FileText className="h-5 w-5 shrink-0 va-accent-text" aria-hidden="true" />
+          <a href={`${import.meta.env.BASE_URL}privacy.html`} className="text-slate-700 hover:underline dark:text-slate-200">
+            {t(uiLang, 'Privacy', 'Gizlilik')}
+          </a>
+          <span className="text-slate-300" aria-hidden="true">·</span>
+          <a href={`${import.meta.env.BASE_URL}terms.html`} className="text-slate-700 hover:underline dark:text-slate-200">
+            {t(uiLang, 'Terms', 'Koşullar')}
+          </a>
+          <span className="text-slate-300" aria-hidden="true">·</span>
+          <a href={`${import.meta.env.BASE_URL}credits.html`} className="text-slate-700 hover:underline dark:text-slate-200">
+            {t(uiLang, 'Credits', 'Emeği geçenler')}
+          </a>
+        </div>
       </section>
 
       {/* SECTION 1: THEMES */}

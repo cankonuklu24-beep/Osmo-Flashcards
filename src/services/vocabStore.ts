@@ -9,6 +9,7 @@ import {
   type FriendshipRecord,
   type LeaderboardRow,
   type PrivacySettings,
+  type QuestionMode,
   type RawVocabEntry,
   type SrsStateRecord,
   type StudyCard,
@@ -17,6 +18,8 @@ import {
   type VocabularyDeck,
 } from '../types/vocab';
 import { scheduleSrsOutcome } from '../lib/fsrs';
+import { cardTypable, localDayKey } from '../lib/mastery';
+import { planSession } from '../lib/sessionPlanner';
 import {
   buildStudyCardsForDirection,
   getStarterRawEntries,
@@ -267,8 +270,6 @@ export function loadLocalWorkspace(): LocalWorkspaceState {
     const parsed = JSON.parse(raw) as LocalWorkspaceState;
     if (!parsed.entries || parsed.entries.length === 0) {
       parsed.entries = getStarterRawEntries();
-    } else {
-      parsed.entries = parsed.entries.map(normalizeSpanishEntry);
     }
     // Fold legacy A0 / C3 / "Beginner" levels into real ones and drop their old decks
     parsed.entries = parsed.entries.map(normalizeEntryLevels);
@@ -287,7 +288,9 @@ export function loadLocalWorkspace(): LocalWorkspaceState {
     const missingSpanishDecks = buildSpanishLevelDecks(parsed.entries, 'local-owner').filter(
       (d) => !existingIds.has(d.id),
     );
-    parsed.decks = [...nonLegacyDecks, ...missingSpanishDecks];
+    if (missingSpanishDecks.length > 0) {
+      parsed.decks = [...(parsed.decks ?? []), ...missingSpanishDecks];
+    }
     return parsed;
   } catch {
     return createInitialLocalState();
@@ -305,7 +308,6 @@ export function saveLocalWorkspace(state: LocalWorkspaceState): void {
 export interface AnswerSubmissionResult {
   isCorrect: boolean;
   xpAwarded: number;
-  comboMultiplier: number;
   xpTotal: number;
   currentLevel: number;
   streakCount: number;
@@ -316,13 +318,21 @@ export interface AnswerSubmissionResult {
   newlyUnlockedAchievements: string[];
 }
 
+export interface SubmitAnswerOptions {
+  mode?: QuestionMode;
+  /** Typed answer accepted with a small slip (accent / typo / another meaning of the word). */
+  nearMiss?: boolean;
+}
+
+export const TYPED_RECALL_BONUS_XP = 5;
+
 export function submitLocalAnswer(
   workspace: LocalWorkspaceState,
   card: StudyCard,
   selectedSenseId: string,
   responseMs: number,
   isRetryInSession: boolean,
-  comboCount = 0,
+  answer: SubmitAnswerOptions = {},
 ): { workspace: LocalWorkspaceState; result: AnswerSubmissionResult } {
   const uid = workspace.activeUserId;
   const profile = workspace.profiles[uid];
@@ -331,6 +341,8 @@ export function submitLocalAnswer(
   const userSrs = { ...(workspace.srsByUser[uid] ?? {}) };
   const prevSrs = userSrs[srsKey];
   const isCorrect = selectedSenseId === card.senseId;
+  // Exact typed recall is strong evidence; multiple choice and typed near misses are weaker
+  const credit: QuestionMode = answer.mode === 'typed' && !answer.nearMiss ? 'typed' : 'choice';
 
   const nextSrs = scheduleSrsOutcome(
     prevSrs,
@@ -339,6 +351,7 @@ export function submitLocalAnswer(
     isCorrect,
     new Date(),
     isRetryInSession,
+    { credit, typable: cardTypable(card) },
   );
   userSrs[srsKey] = nextSrs;
 
@@ -378,8 +391,13 @@ export function submitLocalAnswer(
     uniqueWordsTodayAfter: uniqueToday,
     dailyGoal: profile.daily_goal,
     dailyGoalBonusAlreadyAwarded: bonusAlreadyAwarded,
-    comboCount,
   });
+
+  // Typing the word from memory is worth more than picking it
+  if (xpEval.answerXp > 0 && credit === 'typed') {
+    xpEval.answerXp += TYPED_RECALL_BONUS_XP;
+    xpEval.totalXpAwarded += TYPED_RECALL_BONUS_XP;
+  }
 
   if (xpEval.answerXp > 0) {
     awardedKeys.add(senseTodayKey);
@@ -467,7 +485,6 @@ export function submitLocalAnswer(
     result: {
       isCorrect,
       xpAwarded: xpEval.totalXpAwarded + achievementBonusXp,
-      comboMultiplier: xpEval.comboMultiplier,
       xpTotal: nextXpTotal,
       currentLevel: nextLevel,
       streakCount: newStreak,
@@ -480,22 +497,32 @@ export function submitLocalAnswer(
   };
 }
 
-function shuffleCards<T>(items: T[], rng: () => number = Math.random): T[] {
-  const arr = [...items];
-  for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(rng() * (i + 1));
-    [arr[i], arr[j]] = [arr[j], arr[i]];
+/** New words per day for each daily goal (the goal itself counts all words studied). */
+export function dailyNewWordTarget(dailyGoal: DailyGoalOption): number {
+  switch (dailyGoal) {
+    case 10:
+      return 8;
+    case 20:
+      return 10;
+    case 30:
+      return 15;
+    case 50:
+      return 20;
+    default:
+      return 15; // unlimited
   }
-  return arr;
 }
 
-const LEVEL_ORDER = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'JLPT N5', 'JLPT N4', 'JLPT N3', 'JLPT N2', 'JLPT N1'];
-
-function levelRank(card: StudyCard): number {
-  const label = card.cefrLevel ?? card.jlptLevel ?? card.levelLabel;
-  const idx = LEVEL_ORDER.indexOf(String(label));
-  // JLPT N5 sits with A1, N4 with A2, and so on
-  return idx < 0 ? 99 : idx % 6;
+/** Number of cards in this direction first met today. */
+export function newWordsIntroducedToday(srsMap: Record<string, SrsStateRecord>, direction: StudyDirection, now = new Date()): number {
+  const today = localDayKey(now);
+  let n = 0;
+  for (const [key, st] of Object.entries(srsMap)) {
+    if (!key.startsWith(`${direction}:`)) continue;
+    const seen = st.first_seen ?? (st.reps <= 1 ? st.last_review : null);
+    if (seen && localDayKey(new Date(seen)) === today) n++;
+  }
+  return n;
 }
 
 export function selectSessionCards(
@@ -517,58 +544,42 @@ export function selectSessionCards(
     );
   }
 
-  const now = Date.now();
-  const dueCards: StudyCard[] = [];
-  const newCards: StudyCard[] = [];
-  const futureCards: StudyCard[] = [];
-
-  for (const card of candidates) {
-    const state = srsMap[`${direction}:${card.senseId}`];
-    if (!state) {
-      newCards.push(card);
-    } else if (new Date(state.due).getTime() <= now) {
-      dueCards.push(card);
-    } else {
-      futureCards.push(card);
-    }
-  }
-
-  // Sort due cards earliest-due first (most overdue reviews get priority)
-  dueCards.sort((a, b) => {
-    const da = new Date(srsMap[`${direction}:${a.senseId}`].due).getTime();
-    const db = new Date(srsMap[`${direction}:${b.senseId}`].due).getTime();
-    return da - db;
-  });
-
   const sessionLimit = dailyGoal === 0 ? 15 : Math.min(dailyGoal, 20);
-
-  // Easiest words first: lower level, then more frequent words
-  newCards.sort((a, b) => levelRank(a) - levelRank(b) || (a.frequencyRank ?? 1e9) - (b.frequencyRank ?? 1e9));
-
-  // New cards: keep the easy-first (dataset/frequency) order as a rough guide, but pick
-  // randomly from a sliding window so sessions never repeat the same word sequence.
-  const newWindow = shuffleCards(newCards.slice(0, Math.max(sessionLimit * 4, 60)));
-
-  // Mix reviews and new words (≈70% reviews when available), then shuffle the whole
-  // session so the order of questions is never predictable.
-  const reviewSlots = Math.min(dueCards.length, Math.ceil(sessionLimit * 0.7));
-  const pickedDue = dueCards.slice(0, reviewSlots);
-  const pickedNew = newWindow.slice(0, sessionLimit - pickedDue.length);
-  const topUpDue = dueCards.slice(reviewSlots, reviewSlots + (sessionLimit - pickedDue.length - pickedNew.length));
-  const ordered = shuffleCards([...pickedDue, ...pickedNew, ...topUpDue]);
-
-  if (ordered.length >= sessionLimit) {
-    return ordered.slice(0, sessionLimit);
-  }
-
-  // If user finished all due & new cards in this level, allow extra practice from earliest upcoming cards
-  futureCards.sort((a, b) => {
-    const da = new Date(srsMap[`${direction}:${a.senseId}`].due).getTime();
-    const db = new Date(srsMap[`${direction}:${b.senseId}`].due).getTime();
-    return da - db;
+  const now = Date.now();
+  const remainingNewToday = Math.max(0, dailyNewWordTarget(dailyGoal) - newWordsIntroducedToday(srsMap, direction));
+  const anythingDue = candidates.some((c) => {
+    const st = srsMap[`${direction}:${c.senseId}`];
+    return st && new Date(st.due).getTime() <= now;
   });
+  // With reviews waiting, new words are limited to today's new-word target. With nothing
+  // due (a brand-new learner, or everything reviewed) the session is filled with new words,
+  // so it is never empty and the daily goal can be reached in one sitting.
+  const maxNew = anythingDue ? remainingNewToday : Math.max(remainingNewToday, sessionLimit);
 
-  return [...ordered, ...futureCards].slice(0, Math.max(ordered.length, Math.min(candidates.length, sessionLimit)));
+  return planSession(candidates, srsMap, direction, { sessionLimit, maxNew, now }).map((p) => p.card);
+}
+
+/**
+ * Merges two copies of the same learner's card states (e.g. this device and the cloud):
+ * per card, the copy with the most recent review wins, so studying offline on two
+ * devices never throws away the newer answers.
+ */
+export function mergeSrsMaps(
+  a: Record<string, SrsStateRecord> = {},
+  b: Record<string, SrsStateRecord> = {},
+): Record<string, SrsStateRecord> {
+  const out: Record<string, SrsStateRecord> = { ...a };
+  for (const [key, st] of Object.entries(b)) {
+    const mine = out[key];
+    if (!mine) {
+      out[key] = st;
+      continue;
+    }
+    const tm = mine.last_review ? new Date(mine.last_review).getTime() : 0;
+    const tb = st.last_review ? new Date(st.last_review).getTime() : 0;
+    if (tb > tm || (tb === tm && (st.reps ?? 0) > (mine.reps ?? 0))) out[key] = st;
+  }
+  return out;
 }
 
 export function buildLocalLeaderboard(

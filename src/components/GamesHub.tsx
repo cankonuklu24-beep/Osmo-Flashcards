@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
-import { Layers, Play, Trophy } from 'lucide-react';
+import { ChevronDown, Layers, Play, Trophy } from 'lucide-react';
 import type { RawVocabEntry, SrsStateRecord, UiLanguage, VocabularyDeck } from '../types/vocab';
 import { t } from '../lib/i18n';
 import { COURSES, COURSE_GLYPH_FONT, courseMatchesEntry, type CourseDef } from './HomeView';
 import { GAME_META, bestKeyFor, loadBest, type GameKind } from './GamesView';
+import { pinKey, usePins } from '../lib/pins';
 
 /** How many words a course game draws from: the ones you've seen first, then the easiest new ones. */
 const COURSE_POOL = 120;
@@ -81,8 +82,35 @@ export function GamesHub({ uiLang, entries, decks, srsMap, onPlay }: GamesHubPro
     return out;
   }, [entries, decks, srsMap, uiLang]);
 
-  const [sourceId, setSourceId] = useState(sources[0]?.id ?? '');
+  // Courses you have pinned or already studied come first; the rest wait behind "More"
+  const pins = usePins();
+  const mine = useMemo(() => {
+    const started = new Set(Object.keys(srsMap).map((k) => k.split(':')[0]));
+    const ids = new Set<string>();
+    for (const c of COURSES) {
+      const [a, b] = c.direction.split('-');
+      const progress = c.deckId
+        ? Object.keys(srsMap).some((k) => k.includes(c.id === 'kana' ? ':ja-l-' : c.id === 'kanji' ? 'ja-kanji-' : 'ja-radical-'))
+        : started.has(c.direction) || started.has(`${b}-${a}`);
+      if (pins.includes(pinKey('course', c.id)) || progress) ids.add(`course-${c.id}`);
+    }
+    return ids;
+  }, [pins, srsMap]);
+  const [showAll, setShowAll] = useState(false);
+
+  const [sourceId, setSourceId] = useState(() => sources.find((s) => mine.has(s.id))?.id ?? sources[0]?.id ?? '');
   const source = sources.find((s) => s.id === sourceId) ?? sources[0];
+  const shortList = useMemo(() => {
+    const keep = new Set(sources.filter((s) => !s.id.startsWith('course-') || mine.has(s.id) || s.id === source?.id).map((s) => s.id));
+    // someone who hasn't started anything still gets a handful to choose from
+    for (const s of sources) {
+      if (keep.size >= 6) break;
+      keep.add(s.id);
+    }
+    return sources.filter((s) => keep.has(s.id));
+  }, [sources, mine, source?.id]);
+  const collapsible = shortList.length < sources.length;
+  const shown = collapsible && !showAll ? shortList : sources;
 
   const play = (kind: GameKind) => {
     const deck = source?.build();
@@ -94,8 +122,12 @@ export function GamesHub({ uiLang, entries, decks, srsMap, onPlay }: GamesHubPro
       <h1 className="text-3xl text-slate-900 dark:text-slate-100">{t(uiLang, 'Games', 'Oyunlar')}</h1>
 
       {/* what to play with */}
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0" role="radiogroup" aria-label={t(uiLang, 'Words from', 'Kelimeler')}>
-        {sources.map((s) => {
+      <div className="space-y-2">
+      <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+        {t(uiLang, 'Play with words from', 'Hangi kelimelerle oynayalım')}
+      </p>
+      <div className="flex flex-wrap gap-1.5 sm:gap-2" role="radiogroup" aria-label={t(uiLang, 'Words from', 'Kelimeler')}>
+        {shown.map((s) => {
           const on = s.id === source?.id;
           return (
             <button
@@ -104,14 +136,14 @@ export function GamesHub({ uiLang, entries, decks, srsMap, onPlay }: GamesHubPro
               role="radio"
               aria-checked={on}
               onClick={() => setSourceId(s.id)}
-              className={`inline-flex shrink-0 items-center gap-2 rounded-full border-2 py-1.5 pl-1.5 pr-4 text-sm font-extrabold transition-transform active:scale-95 cursor-pointer ${
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border-2 py-1 pl-1 pr-3 text-xs font-extrabold transition-transform active:scale-95 sm:gap-2 sm:py-1.5 sm:pl-1.5 sm:pr-4 sm:text-sm cursor-pointer ${
                 on
                   ? 'border-[var(--va-accent)] bg-white text-slate-900 shadow-md dark:bg-slate-800 dark:text-slate-100'
                   : 'border-transparent bg-white/60 text-slate-600 dark:bg-slate-800/60 dark:text-slate-300'
               }`}
             >
               <span
-                className="flex h-8 w-8 items-center justify-center rounded-full text-base"
+                className="flex h-7 w-7 items-center justify-center rounded-full text-sm sm:h-8 sm:w-8 sm:text-base"
                 style={
                   s.bg
                     ? { backgroundColor: s.bg, color: s.ink, fontFamily: COURSE_GLYPH_FONT, fontWeight: 900 }
@@ -125,6 +157,18 @@ export function GamesHub({ uiLang, entries, decks, srsMap, onPlay }: GamesHubPro
             </button>
           );
         })}
+        {collapsible && (
+          <button
+            type="button"
+            onClick={() => setShowAll((v) => !v)}
+            aria-expanded={showAll}
+            className="inline-flex shrink-0 items-center gap-1 rounded-full border-2 border-dashed border-slate-300 px-3 py-1 text-xs font-extrabold text-slate-600 sm:py-1.5 sm:text-sm dark:border-slate-600 dark:text-slate-300 cursor-pointer"
+          >
+            {showAll ? t(uiLang, 'Fewer', 'Daha az') : t(uiLang, `More (${sources.length - shortList.length})`, `Daha fazla (${sources.length - shortList.length})`)}
+            <ChevronDown className={`h-4 w-4 transition-transform ${showAll ? 'rotate-180' : ''}`} aria-hidden="true" />
+          </button>
+        )}
+      </div>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

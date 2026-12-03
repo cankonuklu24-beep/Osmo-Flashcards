@@ -7,6 +7,7 @@ import { buildStudyCardsForDirection } from '../lib/vocabLoader';
 import { CEFR_LEVELS } from '../lib/levels';
 import { OsmoWordmark } from './OsmoLogo';
 import { COURSES, COURSE_GLYPH_FONT, type CourseId } from './HomeView';
+import { isScriptLanguage } from '../lib/scriptCourses';
 
 export const ONBOARDED_KEY = 'osmo_onboarded_v1';
 
@@ -82,7 +83,8 @@ export function Onboarding({ uiLang, entries, loadingCourses, onChangeUiLang, on
   const [level, setLevel] = useState<CefrLevel | 'ALL'>('A1');
 
   const course = COURSES.find((c) => c.id === courseId) ?? null;
-  const isJapanese = courseId === 'ja';
+  // Japanese (JLPT) and the reading courses have no A1–C2 levels, so they skip the level check
+  const isJapanese = courseId === 'ja' || (courseId !== null && isScriptLanguage(courseId));
 
   // Level check state
   const [questions, setQuestions] = useState<CheckQuestion[]>([]);
@@ -199,8 +201,9 @@ export function Onboarding({ uiLang, entries, loadingCourses, onChangeUiLang, on
                       type="button"
                       onClick={() => {
                         setCourseId(c.id);
-                        setLevel(c.id === 'ja' ? 'ALL' : 'A1');
-                        setStep(c.id === 'ja' ? 'goal' : 'know');
+                        const noLevels = c.id === 'ja' || isScriptLanguage(c.id);
+                        setLevel(noLevels ? 'ALL' : 'A1');
+                        setStep(noLevels ? 'goal' : 'know');
                       }}
                       className="va-subcard flex flex-col items-center gap-2 p-5 cursor-pointer"
                     >

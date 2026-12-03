@@ -1,0 +1,248 @@
+# Greek: alphabet, letter pairs, sound-it-out words, first words, and Ancient Greek.
+# Written for Osmo. Readings follow modern pronunciation (dh = th in "this", h = rough h).
+@lang el | Greek
+@deck alphabet | Greek alphabet | The 24 letters with their modern sounds, and the ancient sound where it differs.
+L | Α α | a | like a in "father" | αγάπη=agápi | love
+L | Ε ε | e | like e in "met" | ένα=éna | one
+L | Ι ι | i | like ee in "see" | ιδέα=idhéa | idea | ee
+L | Κ κ | k | like k in "kit" | καφές=kafés | coffee
+L | Μ μ | m | like m in "map" | μαμά=mamá | mum
+L | Ο ο | o | like o in "more", kept short | όχι=óhi | no
+L | Τ τ | t | like t in "top" | ταξί=taxí | taxi
+L | Ζ ζ | z | like z in "zoo" (Ancient Greek: zd) | ζωή=zoí | life
+L | Β β | v | looks like B, sounds like v in "van" (Ancient Greek: b) | βιβλίο=vivlío | book | | T
+L | Η η | i | looks like n, sounds like ee in "see" (Ancient Greek: a long e, like "air") | ήλιος=ílios | sun | ee | T
+L | Ν ν | n | the small letter looks like v, but it is n | νερό=neró | water | | T
+L | Ρ ρ | r | looks like P, but it is a tapped r | ρολόι=rolói | clock, watch | | T
+L | Υ υ | i | looks like Y or u, sounds like ee in "see" (Ancient Greek: like French u) | ύπνος=ípnos | sleep | ee, y | T
+L | Χ χ | h | looks like X; a rough h, like ch in Scottish "loch" | χέρι=héri | hand | kh, ch | T
+L | Ω ω | o | the small letter looks like w; same sound as ο (Ancient Greek: a long o) | ώρα=óra | hour, time | | T
+L | Γ γ | g (soft) | a soft, breathy g; before e and i it sounds like y in "yes" (Ancient Greek: hard g) | γάλα=gála | milk | gh, y | T
+L | Δ δ | dh | like th in "this" (Ancient Greek: d) | δρόμος=dhrómos | road | d, th
+L | Θ θ | th | like th in "think" | θάλασσα=thálasa | sea
+L | Λ λ | l | like l in "lamp" | λεμόνι=lemóni | lemon
+L | Ξ ξ | x | like x in "fox" | ξένος=xénos | foreigner, stranger | ks
+L | Π π | p | like p in "pen" | πόλη=póli | city
+L | Σ σ ς | s | like s in "sun"; written ς at the end of a word | σπίτι=spíti | house
+L | Φ φ | f | like f in "fun" (Ancient Greek: p with a puff of air) | φίλος=fílos | friend | ph
+L | Ψ ψ | ps | like ps in "lips" | ψωμί=psomí | bread
+
+@deck pairs | Greek letter pairs | Two letters, one sound. These pairs are why Greek spelling looks harder than it is.
+L | αι | e | like e in "met" (Ancient Greek: like "eye") | και=ke | and | ai
+L | ει | i | like ee in "see" | είμαι=íme | I am | ee, ei
+L | οι | i | like ee in "see" (Ancient Greek: like oy in "boy") | όλοι=óli | everyone | ee, oi
+L | ου | ou | like oo in "moon" | ούζο=oúzo | ouzo | u, oo
+L | αυ | av / af | av before vowels and soft sounds, af before k, p, t, s, f, h, th | αυτό=aftó | this, it | av, af, au
+L | ευ | ev / ef | ev or ef, by the same rule as αυ | ευχαριστώ=efharistó | thank you | ev, ef, eu
+L | μπ | b | b at the start of a word, mb in the middle | μπίρα=bíra | beer | mb
+L | ντ | d | d at the start of a word, nd in the middle | ντομάτα=domáta | tomato | nd
+L | γκ | g (hard) | a hard g as in "go"; ng in the middle of a word | γκολ=gol | goal | ng, gk
+L | γγ | ng | like ng in "finger" | Αγγλία=Anglía | England
+L | τσ | ts | like ts in "cats" | τσάι=tsái | tea
+L | τζ | tz | like ds in "kids" | τζατζίκι=tzatzíki | tzatziki | dz, j
+
+@deck read | Read Greek: words you already know | Sound out each word. English borrowed most of these from Greek, and Turkish shares a few too.
+R | ταξί | taxí | taxi
+R | καφές | kafés | coffee (TR: kahve)
+R | τσάι | tsái | tea (TR: çay)
+R | σαλάτα | saláta | salad (TR: salata)
+R | ντομάτα | domáta | tomato (TR: domates)
+R | πατάτα | patáta | potato (TR: patates)
+R | λεμόνι | lemóni | lemon (TR: limon)
+R | μπανάνα | banána | banana
+R | σοκολάτα | sokoláta | chocolate
+R | γιαούρτι | yaoúrti | yoghurt (TR: yoğurt) | giaourti
+R | καρπούζι | karpoúzi | watermelon (TR: karpuz)
+R | κεφτές | keftés | meatball (TR: köfte)
+R | μπακλαβάς | baklavás | baklava
+R | λιμάνι | limáni | harbour (TR: liman)
+R | σινεμά | sinemá | cinema (TR: sinema)
+R | μουσική | mousikí | music
+R | θέατρο | théatro | theatre
+R | δράμα | dhráma | drama
+R | κωμωδία | komodhía | comedy
+R | τραγωδία | tragodhía | tragedy
+R | ιστορία | istoría | history; story
+R | φιλοσοφία | filosofía | philosophy
+R | δημοκρατία | dhimokratía | democracy
+R | πολιτική | politikí | politics
+R | οικονομία | ikonomía | economy
+R | πρόβλημα | próvlima | problem
+R | σύστημα | sístima | system
+R | πρόγραμμα | prógrama | programme
+R | μέθοδος | méthodhos | method
+R | ιδέα | idhéa | idea
+R | θέμα | théma | theme, topic
+R | κρίση | krísi | crisis
+R | μύθος | míthos | myth
+R | ήρωας | íroas | hero
+R | λογική | loyikí | logic | logiki
+R | σύμβολο | símvolo | symbol
+R | ενέργεια | enéryia | energy | energia
+R | τηλέφωνο | tiléfono | telephone
+R | φωτογραφία | fotografía | photograph
+R | τεχνολογία | tehnoloyía | technology | technologia
+R | μαθηματικά | mathimatiká | mathematics
+R | φυσική | fisikí | physics
+R | χημεία | himía | chemistry
+R | βιολογία | violoyía | biology | viologia
+R | γεωγραφία | yeografía | geography | geografia
+R | πλανήτης | planítis | planet
+R | ωκεανός | okeanós | ocean
+R | άτομο | átomo | atom; person
+R | κέντρο | kéndro | centre | kentro
+R | φαρμακείο | farmakío | pharmacy
+R | αεροπλάνο | aeropláno | aeroplane
+R | αστροναύτης | astronáftis | astronaut
+R | Ελλάδα | Eládha | Greece
+R | Αθήνα | Athína | Athens
+R | Ευρώπη | Evrópi | Europe
+R | Αμερική | Amerikí | America
+R | Τουρκία | Tourkía | Turkey
+R | Κύπρος | Kípros | Cyprus
+R | Σμύρνη | Smírni | İzmir (Smyrna) | Zmirni
+R | Κωνσταντινούπολη | Konstandinoúpoli | Istanbul (Constantinople) | Konstantinoupoli
+
+@deck words | Greek first words | The words you will meet first: greetings, people, everyday things, numbers.
+W | γεια | hi; bye | ya
+W | γεια σου | hello (to one person) | ya sou
+W | καλημέρα | good morning | kaliméra
+W | καλησπέρα | good evening | kalispéra
+W | καληνύχτα | good night | kaliníhta
+W | ευχαριστώ | thank you | efharistó
+W | παρακαλώ | please; you're welcome | parakaló
+W | ναι | yes | ne | Careful: it sounds like "no" to English ears, but it means yes.
+W | όχι | no | óhi
+W | συγγνώμη | sorry; excuse me | signómi
+W | εντάξει | okay | endáxi
+W | εγώ | I | egó
+W | εσύ | you | esí
+W | αυτός | he; this | aftós
+W | αυτή | she; this | aftí
+W | εμείς | we | emís
+W | εσείς | you (polite or plural) | esís
+W | τι | what | ti
+W | ποιος | who | pios
+W | πού | where | pou
+W | πότε | when | póte
+W | γιατί | why; because | yatí
+W | πώς | how | pos
+W | πόσο | how much | póso
+W | φίλος | friend | fílos
+W | μαμά | mum | mamá
+W | μπαμπάς | dad | babás
+W | αδελφός | brother | adhelfós
+W | αδελφή | sister | adhelfí
+W | άνθρωπος | person, human | ánthropos
+W | άντρας | man | ándras
+W | γυναίκα | woman | yinéka
+W | παιδί | child | pedhí
+W | οικογένεια | family | ikoyénia
+W | σπίτι | house; home | spíti
+W | νερό | water | neró
+W | ψωμί | bread | psomí
+W | γάλα | milk | gála
+W | φαγητό | food | fayitó
+W | βιβλίο | book | vivlío
+W | πόλη | city | póli
+W | δρόμος | road, street | dhrómos
+W | αυτοκίνητο | car | aftokínito
+W | δουλειά | work; job | dhouliá
+W | σχολείο | school | sholío
+W | χρήματα | money | hrímata
+W | χρόνος | time; year | hrónos
+W | μέρα | day | méra
+W | νύχτα | night | níhta
+W | πρωί | morning | proí
+W | βράδυ | evening | vrádhi
+W | όνομα | name | ónoma
+W | γλώσσα | language; tongue | glósa
+W | λέξη | word | léxi
+W | θάλασσα | sea | thálasa
+W | ήλιος | sun | ílios
+W | είμαι | I am | íme | Greek dictionaries list verbs in the "I" form.
+W | έχω | I have | ého
+W | θέλω | I want | thélo
+W | ξέρω | I know | xéro
+W | μιλάω | I speak | miláo
+W | αγαπώ | I love | agapó
+W | καταλαβαίνω | I understand | katalavéno
+W | κάνω | I do; I make | káno
+W | πάω | I go | páo
+W | τρώω | I eat | tróo
+W | πίνω | I drink | píno
+W | βλέπω | I see | vlépo
+W | μεγάλος | big | megálos
+W | μικρός | small | mikrós
+W | καινούργιος | new | kenoúryos
+W | παλιός | old | paliós
+W | όμορφος | beautiful | ómorfos
+W | καλός | good | kalós
+W | κακός | bad | kakós
+W | σήμερα | today | símera
+W | αύριο | tomorrow | ávrio
+W | χθες | yesterday | hthes
+W | τώρα | now | tóra
+W | εδώ | here | edhó
+W | εκεί | there | ekí
+W | πολύ | very; a lot | polí
+W | και | and | ke
+W | ή | or | i
+W | αλλά | but | alá
+W | ένα | one | éna
+W | δύο | two | dhío
+W | τρία | three | tría
+W | τέσσερα | four | tésera
+W | πέντε | five | pénde
+W | έξι | six | éxi
+W | επτά | seven | eptá
+W | οκτώ | eight | októ
+W | εννέα | nine | enéa
+W | δέκα | ten | dhéka
+
+@deck ancient | Ancient Greek: words that built English | Classical words with their classical readings (kh, ph, long ē and ō). The audio uses a modern Greek voice.
+@level Ancient Greek
+R | λόγος | lógos | word, reason (logic, -logy)
+R | ψυχή | psykhḗ | soul, mind (psychology) | psyche, psuche
+R | σοφία | sophía | wisdom (philosophy)
+R | πόλις | pólis | city-state (politics, metropolis)
+R | κόσμος | kósmos | order, the world (cosmos)
+R | ἀρετή | aretḗ | excellence, virtue
+R | μῦθος | mŷthos | story, tale (myth) | muthos
+R | ἦθος | êthos | character (ethics)
+R | πάθος | páthos | feeling, suffering (sympathy)
+R | τέχνη | tékhnē | craft, skill (technique) | techne
+R | χάος | kháos | the yawning void (chaos) | chaos
+R | ὕβρις | hýbris | reckless pride (hubris) | hubris
+R | καιρός | kairós | the right moment
+R | ἀγάπη | agápē | selfless love
+R | ἔρως | érōs | desire, passionate love
+R | ἄνθρωπος | ánthrōpos | human being (anthropology)
+R | θεός | theós | god (theology)
+R | δῆμος | dêmos | the people (democracy)
+R | κράτος | krátos | power, rule (-cracy)
+R | νόμος | nómos | law, custom (autonomy)
+R | χρόνος | khrónos | time (chronology) | chronos
+R | βίος | bíos | life, way of life (biology)
+R | θάνατος | thánatos | death
+R | ἥρως | hḗrōs | hero
+R | θέατρον | théatron | place for watching (theatre)
+R | δρᾶμα | drâma | deed, play (drama)
+R | ἱστορία | historía | inquiry (history)
+R | γράφω | gráphō | I write (-graphy)
+R | φωνή | phōnḗ | voice, sound (telephone)
+R | φῶς | phôs | light (photo)
+R | ὕδωρ | hýdōr | water (hydro-) | hudor
+R | γῆ | gê | earth (geo-)
+R | ἥλιος | hḗlios | sun (helium)
+R | ἀστήρ | astḗr | star (astronomy)
+R | μέγας | mégas | great, big (mega-)
+R | ἀλήθεια | alḗtheia | truth
+R | ἀθλητής | athlētḗs | competitor (athlete)
+R | εὕρηκα | heúrēka | "I have found it" (eureka)
+R | γνῶθι σεαυτόν | gnôthi seautón | "know yourself", carved at Delphi
+R | Ἀθῆναι | Athênai | Athens
+R | Σωκράτης | Sōkrátēs | Socrates
+R | Πλάτων | Plátōn | Plato
+R | Ἀριστοτέλης | Aristotélēs | Aristotle
+R | Ὅμηρος | Hómēros | Homer

@@ -874,6 +874,15 @@ export function parseJapaneseCsv(
   return baseResult;
 }
 
+const FRENCH_LEVEL_NAMES: Record<FrenchLevel, string> = {
+  A1: 'Beginner',
+  A2: 'Elementary',
+  B1: 'Intermediate',
+  B2: 'Upper intermediate',
+  C1: 'Advanced',
+  C2: 'Mastery',
+};
+
 export function buildFrenchLevelDecks(
   entries: RawVocabEntry[],
   ownerId: string,
@@ -891,8 +900,8 @@ export function buildFrenchLevelDecks(
       id: `deck-official-fr-${lvl.toLowerCase()}`,
       owner_id: ownerId,
       owner_username: 'owner',
-      title: `French ${lvl} Lexicon`,
-      description: `Imported French ${lvl} vocabulary (${matching.length.toLocaleString()} entries).`,
+      title: lvl === 'Unassigned' ? 'French · more words' : `French ${lvl} · ${FRENCH_LEVEL_NAMES[lvl]}`,
+      description: `${matching.length.toLocaleString()} French words${lvl === 'Unassigned' ? '' : ` at ${lvl}`}.`,
       direction: hasEn ? 'fr-en' : 'fr-tr',
       cefr_level: lvl,
       is_public: true,
@@ -956,7 +965,7 @@ export function buildJapaneseLevelDecks(
   }
   const radicals = ja.filter((e) => kindOf(e) === 'radical');
   if (radicals.length > 0) {
-    decks.push(base(JA_RADICALS_DECK_ID, 'Kanji radicals', `${radicals.length} building blocks of kanji, most useful first.`, radicals, 'Unassigned'));
+    decks.push(base(JA_RADICALS_DECK_ID, 'Radicals', `${radicals.length} building blocks of kanji, most useful first.`, radicals, 'Unassigned'));
   }
   return decks;
 }

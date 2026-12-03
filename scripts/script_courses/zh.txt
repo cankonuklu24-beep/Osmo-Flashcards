@@ -1,0 +1,278 @@
+# Chinese (Mandarin, simplified characters): pinyin, pinyin words you already know, first characters, first words.
+# Written for Osmo. P lines: pinyin on the front, meaning on the back, characters shown afterwards.
+@lang zh | Chinese
+@deck pinyin | Pinyin: how Chinese sounds are spelled | Chinese has no alphabet, so learners use pinyin: Latin letters plus four tone marks. Most letters sound as you expect. These are the ones that do not.
+@level Sounds
+L | ā | 1st tone: high and level | hold the pitch high and flat, like singing one note | 妈=mā | mum
+L | á | 2nd tone: rising | rises like the end of a surprised "what?" | 茶=chá | tea
+L | ǎ | 3rd tone: low dip | dips low, then rises a little | 马=mǎ | horse
+L | à | 4th tone: sharp fall | falls quickly, like a firm "no!" | 大=dà | big
+L | a | neutral tone: light and short | no mark: said quickly and lightly | 吗=ma | question marker
+L | q | like ch in "cheese" | tongue flat behind the lower teeth, lips spread | 七=qī | seven
+L | x | like sh in "sheep" | tongue flat behind the lower teeth, lips spread | 谢谢=xièxie | thank you
+L | j | like j in "jeep" | tongue flat behind the lower teeth | 家=jiā | home, family
+L | zh | like j in "jar", tongue curled back | the tip of the tongue curls up towards the roof of the mouth | 中=zhōng | middle
+L | ch | like ch in "chart", tongue curled back | curled-back tongue with a puff of air | 吃=chī | to eat
+L | sh | like sh in "shirt", tongue curled back | the tip of the tongue curls up | 是=shì | to be
+L | r | between English r and the s in "measure" | tongue curled back, lips relaxed | 人=rén | person
+L | z | like ds in "kids" | a quick d and z together | 字=zì | character
+L | c | like ts in "cats" | never like k or s | 菜=cài | dish; vegetable
+L | h | a rough h, towards ch in "loch" | rougher than English h | 好=hǎo | good
+L | ü | "ee" with rounded lips | say "ee" and round the lips as for "oo". After j, q, x and y it is written u. | 女=nǚ | woman
+L | e | like "uh" | a flat sound made in the back of the mouth | 喝=hē | to drink
+L | zi · ci · si | the i is only a buzz, not "ee" | after z, c, s (and zh, ch, sh, r) the letter i just holds the consonant | 四=sì | four
+L | ian | sounds like "yen" | 天=tiān | sky; day
+L | ui | sounds like "way" | 对=duì | correct
+L | iu | sounds like "yo" | 六=liù | six
+L | un | sounds like "wen" | 春=chūn | spring
+L | ong | "oong", with oo as in "book" | 东=dōng | east
+L | ou | like o in "go" | 口=kǒu | mouth
+L | ao | like ow in "cow" | 猫=māo | cat
+L | ai | like the word "eye" | 爱=ài | love
+L | ei | like ay in "say" | 北=běi | north
+L | er | like "are" with the tongue curled back | 二=èr | two
+L | yi · wu · yu | y and w are only spelling: i, u and ü | when a syllable starts with i, u or ü, pinyin adds y or w in front | 一=yī | one
+
+@deck read | Read pinyin: words you already know | Read the pinyin aloud. Chinese borrowed these words by sound, or gave them to English, so your ear will catch them.
+@level Reading
+P | kāfēi | coffee | 咖啡
+P | shāfā | sofa | 沙发
+P | qiǎokèlì | chocolate | 巧克力
+P | pīsà | pizza | 披萨
+P | hànbǎo | hamburger | 汉堡
+P | sānmíngzhì | sandwich | 三明治
+P | kělè | cola | 可乐
+P | shālā | salad | 沙拉
+P | níngméng | lemon | 柠檬
+P | mángguǒ | mango | 芒果
+P | píjiǔ | beer | 啤酒
+P | wēishìjì | whisky | 威士忌
+P | xiāngbīn | champagne | 香槟
+P | jítā | guitar | 吉他
+P | bālěi | ballet | 芭蕾
+P | kǎtōng | cartoon | 卡通
+P | mótè | fashion model | 模特
+P | bāshì | bus | 巴士
+P | mótuōchē | motorcycle | 摩托车
+P | tǎnkè | tank | 坦克
+P | léidá | radar | 雷达
+P | kǎ | card | 卡
+P | pàiduì | party | 派对
+P | kù | cool | 酷
+P | bàibài | bye-bye | 拜拜
+P | màikèfēng | microphone | 麦克风
+P | mǎlāsōng | marathon | 马拉松
+P | gāo'ěrfū | golf | 高尔夫
+P | bǎolíngqiú | bowling | 保龄球
+P | bǐjīní | bikini | 比基尼
+P | nílóng | nylon | 尼龙
+P | wéitāmìng | vitamin | 维他命
+P | jīyīn | gene | 基因
+P | kèlóng | clone | 克隆
+P | hēikè | hacker | 黑客
+P | luójí | logic | 逻辑
+P | yōumò | humour | 幽默
+P | làngmàn | romantic | 浪漫
+P | gōngfu | kung fu | 功夫
+P | tàijí | tai chi | 太极
+P | fēngshuǐ | feng shui | 风水
+P | yīnyáng | yin and yang | 阴阳
+P | dòufu | tofu | 豆腐
+P | chá | tea (TR: çay) | 茶
+P | wūlóngchá | oolong tea | 乌龙茶
+P | lìzhī | lychee | 荔枝
+P | májiàng | mahjong | 麻将
+P | táifēng | typhoon | 台风
+P | chǎomiàn | fried noodles (chow mein) | 炒面
+P | húntun | wonton | 馄饨
+P | Běijīng | Beijing | 北京
+P | Shànghǎi | Shanghai | 上海
+P | Lúndūn | London | 伦敦
+P | Bālí | Paris | 巴黎
+P | Niǔyuē | New York | 纽约
+P | Yìdàlì | Italy | 意大利
+P | Jiānádà | Canada | 加拿大
+P | Tǔ'ěrqí | Turkey | 土耳其
+P | Kǒngzǐ | Confucius | 孔子
+
+@deck characters | Chinese characters: the first 100 | The characters you will see most. Each one is a whole word or a building block of many words.
+@level First words
+W | 一 | one | yī
+W | 二 | two | èr
+W | 三 | three | sān
+W | 四 | four | sì
+W | 五 | five | wǔ
+W | 六 | six | liù
+W | 七 | seven | qī
+W | 八 | eight | bā
+W | 九 | nine | jiǔ
+W | 十 | ten | shí
+W | 百 | hundred | bǎi
+W | 千 | thousand | qiān
+W | 人 | person | rén
+W | 大 | big | dà
+W | 小 | small | xiǎo
+W | 中 | middle | zhōng
+W | 上 | up; on | shàng
+W | 下 | down; under | xià
+W | 日 | sun; day | rì
+W | 月 | moon; month | yuè
+W | 水 | water | shuǐ
+W | 火 | fire | huǒ
+W | 山 | mountain | shān
+W | 木 | wood; tree | mù
+W | 口 | mouth | kǒu
+W | 手 | hand | shǒu
+W | 心 | heart | xīn
+W | 女 | woman; female | nǚ
+W | 男 | man; male | nán
+W | 天 | sky; day | tiān
+W | 年 | year | nián
+W | 我 | I, me | wǒ
+W | 你 | you | nǐ
+W | 他 | he, him | tā
+W | 她 | she, her | tā
+W | 的 | 's, of (links a describer to a noun) | de
+W | 是 | to be | shì
+W | 不 | not; no | bù
+W | 有 | to have; there is | yǒu
+W | 在 | at, in; to be at | zài
+W | 这 | this | zhè
+W | 那 | that | nà
+W | 好 | good | hǎo
+W | 很 | very | hěn
+W | 吗 | (turns a sentence into a question) | ma
+W | 和 | and | hé
+W | 也 | also | yě
+W | 都 | all, both | dōu
+W | 来 | to come | lái
+W | 去 | to go | qù
+W | 吃 | to eat | chī
+W | 喝 | to drink | hē
+W | 看 | to look; to watch | kàn
+W | 听 | to listen | tīng
+W | 说 | to speak; to say | shuō
+W | 读 | to read | dú
+W | 写 | to write | xiě
+W | 学 | to learn | xué
+W | 想 | to think; would like to | xiǎng
+W | 要 | to want; must | yào
+W | 爱 | to love | ài
+W | 做 | to do; to make | zuò
+W | 买 | to buy | mǎi
+W | 叫 | to be called; to call | jiào
+W | 会 | can (know how to) | huì
+W | 能 | can (be able to) | néng
+W | 多 | many, much | duō
+W | 少 | few, little | shǎo
+W | 家 | home; family | jiā
+W | 国 | country | guó
+W | 车 | car, vehicle | chē
+W | 门 | door | mén
+W | 书 | book | shū
+W | 字 | written character | zì
+W | 钱 | money | qián
+W | 茶 | tea | chá
+W | 饭 | cooked rice; meal | fàn
+W | 猫 | cat | māo
+W | 狗 | dog | gǒu
+W | 马 | horse | mǎ
+W | 鱼 | fish | yú
+W | 雨 | rain | yǔ
+W | 风 | wind | fēng
+W | 花 | flower | huā
+W | 东 | east | dōng
+W | 西 | west | xī
+W | 南 | south | nán
+W | 北 | north | běi
+W | 高 | tall, high | gāo
+W | 长 | long | cháng
+W | 新 | new | xīn
+W | 老 | old | lǎo
+W | 白 | white | bái
+W | 红 | red | hóng
+W | 黑 | black | hēi
+W | 早 | early; morning | zǎo
+W | 晚 | late; evening | wǎn
+W | 谁 | who | shéi
+W | 几 | how many; a few | jǐ
+W | 热 | hot | rè
+W | 冷 | cold | lěng
+
+@deck words | Chinese first words | Everyday words built from the first characters: greetings, family, time, things, feelings.
+W | 你好 | hello | nǐ hǎo
+W | 再见 | goodbye | zàijiàn
+W | 谢谢 | thank you | xièxie
+W | 不客气 | you're welcome | bú kèqi
+W | 对不起 | sorry | duìbuqǐ
+W | 没关系 | it doesn't matter | méi guānxi
+W | 请 | please; to invite | qǐng
+W | 好的 | okay | hǎo de
+W | 我们 | we, us | wǒmen
+W | 你们 | you (plural) | nǐmen
+W | 他们 | they, them | tāmen
+W | 这个 | this one | zhège
+W | 那个 | that one | nàge
+W | 什么 | what | shénme
+W | 哪里 | where | nǎlǐ
+W | 为什么 | why | wèi shénme
+W | 怎么 | how | zěnme
+W | 多少 | how much; how many | duōshao
+W | 朋友 | friend | péngyou
+W | 妈妈 | mum | māma
+W | 爸爸 | dad | bàba
+W | 哥哥 | older brother | gēge
+W | 姐姐 | older sister | jiějie
+W | 弟弟 | younger brother | dìdi
+W | 妹妹 | younger sister | mèimei
+W | 孩子 | child | háizi
+W | 老师 | teacher | lǎoshī
+W | 学生 | student | xuésheng
+W | 中国 | China | Zhōngguó
+W | 中文 | Chinese (language) | Zhōngwén
+W | 英文 | English (language) | Yīngwén
+W | 名字 | name | míngzi
+W | 东西 | thing | dōngxi
+W | 时间 | time | shíjiān
+W | 今天 | today | jīntiān
+W | 明天 | tomorrow | míngtiān
+W | 昨天 | yesterday | zuótiān
+W | 现在 | now | xiànzài
+W | 早上 | morning | zǎoshang
+W | 晚上 | evening | wǎnshang
+W | 学校 | school | xuéxiào
+W | 工作 | work; job | gōngzuò
+W | 电话 | telephone | diànhuà
+W | 手机 | mobile phone | shǒujī
+W | 电脑 | computer | diànnǎo
+W | 电影 | film | diànyǐng
+W | 飞机 | aeroplane | fēijī
+W | 火车 | train | huǒchē
+W | 饭店 | restaurant | fàndiàn
+W | 商店 | shop | shāngdiàn
+W | 医生 | doctor | yīshēng
+W | 水果 | fruit | shuǐguǒ
+W | 米饭 | cooked rice | mǐfàn
+W | 面条 | noodles | miàntiáo
+W | 苹果 | apple | píngguǒ
+W | 牛奶 | milk | niúnǎi
+W | 喜欢 | to like | xǐhuan
+W | 知道 | to know (a fact) | zhīdào
+W | 认识 | to know (a person) | rènshi
+W | 觉得 | to feel; to think | juéde
+W | 学习 | to study | xuéxí
+W | 睡觉 | to sleep | shuìjiào
+W | 高兴 | happy | gāoxìng
+W | 漂亮 | pretty | piàoliang
+W | 好吃 | delicious | hǎochī
+W | 便宜 | cheap | piányi
+W | 贵 | expensive | guì
+W | 忙 | busy | máng
+W | 累 | tired | lèi
+W | 快 | fast | kuài
+W | 慢 | slow | màn
+W | 可以 | may; can | kěyǐ
+W | 因为 | because | yīnwèi
+W | 所以 | so, therefore | suǒyǐ
+W | 但是 | but | dànshì
+W | 没有 | to not have; there isn't | méiyǒu

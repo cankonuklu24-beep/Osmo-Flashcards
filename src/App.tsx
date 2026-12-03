@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, startTransition, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { Flame, Gamepad2, Heart, House, Layers, Moon, Plus, Settings, Sun, Trophy, Users } from 'lucide-react';
 import type {
@@ -28,16 +28,16 @@ import {
   defaultPrivacy,
   loadLocalWorkspace,
   saveLocalWorkspace,
+  mergeSrsMaps,
   selectSessionCards,
   submitLocalAnswer,
+  type SubmitAnswerOptions,
   todayDateKey,
   liveStreak,
   type AnswerSubmissionResult,
   type LocalWorkspaceState,
 } from './services/vocabStore';
-import { StudyArena } from './components/StudyArena';
 import type { CustomCardInput } from './components/DecksView';
-import { AuthProfileModal } from './components/AuthProfileModal';
 import { COURSES, COURSE_GLYPH_FONT, courseIdForDirection, HomeView, type CourseId } from './components/HomeView';
 import { ThemeBackdrop } from './components/ThemeBackdrop';
 import { OsmoWordmark } from './components/OsmoLogo';
@@ -47,7 +47,7 @@ import { DonateModal } from './components/DonateModal';
 import type { GameKind } from './components/GamesView';
 import { AddMenu } from './components/AddMenu';
 import { Onboarding, markOnboarded, needsOnboarding } from './components/Onboarding';
-import { newImageRef, putImage } from './lib/imageStore';
+import { getImage, newImageRef, putImage } from './lib/imageStore';
 import { usePrefs } from './lib/prefs';
 import {
   cloudEnabled,
@@ -56,8 +56,18 @@ import {
   pullWorkspace,
   pushWorkspace,
   submitDeckForReview,
+  countDeckAdd,
+  fetchMyProfile,
+  logActivityDay,
+  type CloudProfile,
   type CommunityDeck,
 } from './lib/cloud';
+import { fetchAiQuota, type AiQuota } from './lib/aiDecks';
+import { BUILT_IN_FRENCH, OLD_BUILT_IN_FRENCH, preloadCoursesInBackground } from './lib/coursePreload';
+import { EXTRA_LANGUAGES, buildExtraLevelDecks, loadExtraLanguage } from './lib/extraLanguages';
+import { SCRIPT_COURSES, isScriptLanguage, loadScriptCourse, type ScriptCourseData } from './lib/scriptCourses';
+import { cleanCourseEntries } from './lib/cleanWords';
+import { FeedbackModal } from './components/FeedbackModal';
 import { useThemeCustomization } from './context/ThemeContext';
 import {
   buildSpanishLevelDecks,
@@ -75,8 +85,6 @@ import {
   JA_RADICALS_DECK_ID,
   clearLanguageDatasetFromIdb,
   loadLanguageDatasetFromIdb,
-  parseFrenchCsv,
-  parseJapaneseCsv,
   saveLanguageDatasetToIdb,
   type StoredLanguageDataset,
 } from './lib/languageCsvImport';
@@ -87,11 +95,14 @@ const DecksView = lazy(() => import('./components/DecksView').then((m) => ({ def
 const SocialView = lazy(() => import('./components/SocialView').then((m) => ({ default: m.SocialView })));
 const ProgressView = lazy(() => import('./components/ProgressView').then((m) => ({ default: m.ProgressView })));
 const AdminView = lazy(() => import('./components/AdminView').then((m) => ({ default: m.AdminView })));
+const ModerationView = lazy(() => import('./components/ModerationView').then((m) => ({ default: m.ModerationView })));
 const SettingsView = lazy(() => import('./components/SettingsView').then((m) => ({ default: m.SettingsView })));
 const GamesHub = lazy(() => import('./components/GamesHub').then((m) => ({ default: m.GamesHub })));
+const StudyArena = lazy(() => import('./components/StudyArena').then((m) => ({ default: m.StudyArena })));
+const AuthProfileModal = lazy(() => import('./components/AuthProfileModal').then((m) => ({ default: m.AuthProfileModal })));
 const GamesView = lazy(() => import('./components/GamesView').then((m) => ({ default: m.GamesView })));
 
-type AppTab = 'home' | 'study' | 'languages' | 'decks' | 'games' | 'social' | 'progress' | 'settings' | 'admin';
+type AppTab = 'home' | 'study' | 'languages' | 'decks' | 'games' | 'social' | 'progress' | 'settings' | 'admin' | 'moderation';
 
 const VALID_TABS = new Set<AppTab>([
   'home',
@@ -103,12 +114,21 @@ const VALID_TABS = new Set<AppTab>([
   'progress',
   'settings',
   'admin',
+  'moderation',
 ]);
 
 function readTabFromHash(): AppTab {
   if (typeof window === 'undefined') return 'home';
   const raw = window.location.hash.replace(/^#\/?/, '').toLowerCase() as AppTab;
   return VALID_TABS.has(raw) ? raw : 'home';
+}
+
+/** Returns the previous array while the new one holds exactly the same items in the same order. */
+function useStableList<T>(list: T[]): T[] {
+  const ref = useRef(list);
+  const prev = ref.current;
+  if (prev !== list && (prev.length !== list.length || prev.some((item, i) => item !== list[i]))) ref.current = list;
+  return ref.current;
 }
 
 export default function App() {
@@ -127,12 +147,43 @@ export default function App() {
   const [spanishCorpusSourceName, setSpanishCorpusSourceName] = useState<string | null>(null);
   const [frenchDataset, setFrenchDataset] = useState<StoredLanguageDataset | null>(null);
   const [japaneseDataset, setJapaneseDataset] = useState<StoredLanguageDataset | null>(null);
-  const [loadingCourses, setLoadingCourses] = useState<CourseId[]>(['fr', 'ja', 'kanji', 'radicals']);
+  const [extraLangEntries, setExtraLangEntries] = useState<RawVocabEntry[]>([]);
+  const [scriptCourses, setScriptCourses] = useState<ScriptCourseData[]>([]);
+
+  // German, Italian and Portuguese: small word lists fetched once the app has settled
+  useEffect(() => {
+    let cancelled = false;
+    const start = () => {
+      // One update for all of them, so the big word lists are only re-indexed once
+      void Promise.all([
+        Promise.all(EXTRA_LANGUAGES.map((l) => loadExtraLanguage(l).catch(() => [] as RawVocabEntry[]))),
+        // The "learn to read" courses (kana, Russian, Greek, Arabic, Hindi, Korean, Chinese)
+        Promise.all(SCRIPT_COURSES.map((c) => loadScriptCourse(c).catch(() => null))),
+      ]).then(([lists, loaded]) => {
+        if (cancelled) return;
+        startTransition(() => {
+          setExtraLangEntries(cleanCourseEntries(lists.flat()));
+          setScriptCourses(loaded.filter((x): x is ScriptCourseData => Boolean(x)));
+          setLoadingCourses((prev) => prev.filter((c) => c !== 'de' && c !== 'it' && c !== 'pt' && !(SCRIPT_COURSES as string[]).includes(c)));
+        });
+      });
+    };
+    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
+    const id = w.requestIdleCallback ? w.requestIdleCallback(start, { timeout: 2500 }) : window.setTimeout(start, 1200);
+    return () => {
+      cancelled = true;
+      if (!w.requestIdleCallback) window.clearTimeout(id);
+    };
+  }, []);
+  const [loadingCourses, setLoadingCourses] = useState<CourseId[]>(['fr', 'ja', 'kanji', 'radicals', 'de', 'it', 'pt', ...SCRIPT_COURSES]);
   const [browseTrack, setBrowseTrack] = useState<CourseId | null>(null);
   const [donateOpen, setDonateOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [cloudProfile, setCloudProfile] = useState<CloudProfile | null>(null);
+  const [aiQuota, setAiQuota] = useState<AiQuota | null>(null);
   const [showOnboarding, setShowOnboarding] = useState(false);
-  const [builderRequest, setBuilderRequest] = useState<{ n: number; mode: 'write' | 'paste' } | null>(null);
+  const [builderRequest, setBuilderRequest] = useState<{ n: number; mode: 'write' | 'paste' | 'ai' | 'anki' } | null>(null);
   const [game, setGame] = useState<{ deck: VocabularyDeck; kind: GameKind } | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const syncReady = useRef(false);
@@ -174,6 +225,24 @@ export default function App() {
     return onSessionChange(setSession);
   }, []);
 
+  // One anonymous "opened today" mark per device, so we can see whether people come back
+  useEffect(() => {
+    if (!cloudEnabled) return;
+    void logActivityDay().catch(() => undefined);
+  }, [session?.user.id]);
+
+  // Role (moderation) and plan (Premium, AI decks left) of the signed-in account
+  useEffect(() => {
+    if (!session) {
+      setCloudProfile(null);
+      setAiQuota(null);
+      return;
+    }
+    void fetchMyProfile().then(setCloudProfile).catch(() => undefined);
+    void fetchAiQuota().then(setAiQuota).catch(() => undefined);
+  }, [session?.user.id]);
+  const isModerator = cloudProfile?.role === 'moderator' || cloudProfile?.role === 'admin';
+
   useEffect(() => {
     syncReady.current = false;
     if (!session) return;
@@ -183,7 +252,13 @@ export default function App() {
         const remote = await pullWorkspace(session.user.id);
         if (cancelled) return;
         if (remote && typeof remote === 'object' && 'profiles' in remote) {
-          setWorkspace(remote as LocalWorkspaceState);
+          // Keep answers made on this device while offline: per card, the newer review wins
+          const remoteWs = remote as LocalWorkspaceState;
+          const mergedSrs: LocalWorkspaceState['srsByUser'] = { ...remoteWs.srsByUser };
+          for (const [uid, localMap] of Object.entries(workspace.srsByUser ?? {})) {
+            if (mergedSrs[uid]) mergedSrs[uid] = mergeSrsMaps(mergedSrs[uid], localMap);
+          }
+          setWorkspace({ ...remoteWs, srsByUser: mergedSrs });
         } else {
           await pushWorkspace(session.user.id, workspace);
         }
@@ -212,16 +287,21 @@ export default function App() {
     (async () => {
       const idb = await loadSpanishCorpusFromIdb();
       if (!cancelled && idb && idb.entries.length > 0) {
-        setSpanishCorpusEntries(idb.entries);
-        setSpanishCorpusSourceName(idb.manifest.sourceName);
+        startTransition(() => {
+          setSpanishCorpusEntries(idb.entries);
+          setSpanishCorpusSourceName(idb.manifest.sourceName);
+        });
         return;
       }
       const staticManifest = await fetchStaticSpanishManifest();
       if (!cancelled && staticManifest && staticManifest.totalEntries > 0) {
         const shards = await Promise.all(CEFR_LEVELS.map((lvl) => fetchStaticSpanishLevel(lvl)));
         if (!cancelled) {
-          setSpanishCorpusEntries(shards.flat());
-          setSpanishCorpusSourceName(staticManifest.sourceName);
+          startTransition(() => {
+            // the built-in list is cleaned of swear words; a list someone uploads is left as it is
+            setSpanishCorpusEntries(cleanCourseEntries(shards.flat()));
+            setSpanishCorpusSourceName(staticManifest.sourceName);
+          });
         }
       }
     })();
@@ -239,79 +319,27 @@ export default function App() {
         loadLanguageDatasetFromIdb('ja'),
       ]);
       if (cancelled) return;
-      if (fr) setFrenchDataset(fr);
+      // The first built-in French list had no ranks for its everyday words. It stays on screen
+      // while the current list loads in the background, then gives way to it.
+      const frIsOldBuiltIn = fr?.fileName === OLD_BUILT_IN_FRENCH;
+      if (fr) startTransition(() => setFrenchDataset(fr));
       // The old built-in Japanese set was kanji only; swap it for the words + kanji + radicals bundle
       const jaIsOldBuiltIn = ja?.fileName === 'kanji-n1.csv';
-      if (ja && !jaIsOldBuiltIn) setJapaneseDataset(ja);
+      if (ja && !jaIsOldBuiltIn) startTransition(() => setJapaneseDataset(ja));
 
       // Preloaded courses: if nothing was imported yet, load the bundled French and
-      // Japanese/Kanji word lists so every course works out of the box.
-      const preload = async (
-        lang: 'fr' | 'ja',
-        url: string,
-        fileName: string,
-      ): Promise<StoredLanguageDataset | null> => {
-        try {
-          const res = await fetch(url);
-          if (!res.ok) return null;
-          const raw = await res.text();
-          const parsed = lang === 'fr' ? parseFrenchCsv(raw, fileName) : parseJapaneseCsv(raw, fileName);
-          if (parsed.entries.length === 0) return null;
-          const dataset: StoredLanguageDataset = {
-            language: lang,
-            fileName,
-            uploadedAt: new Date().toISOString(),
-            byteSize: parsed.byteSize,
-            detectedDelimiter: parsed.detectedDelimiter,
-            originalCsv: parsed.originalCsv,
-            entries: parsed.entries,
-          };
-          await saveLanguageDatasetToIdb(dataset).catch(() => undefined);
-          return dataset;
-        } catch {
-          return null;
-        }
-      };
-
-      // Japanese course = 8,000 JLPT words; the Kanji and Radicals courses use the other two files
-      const preloadJapanese = async (): Promise<StoredLanguageDataset | null> => {
-        try {
-          const base = `${import.meta.env.BASE_URL}assets/aistudio/`;
-          const [kanjiRaw, wordsRaw, radicalsRaw] = await Promise.all(
-            ['kanji-n1_56f41f84.csv', 'japanese-words.csv', 'japanese-radicals.csv'].map(async (f) => {
-              const res = await fetch(base + f);
-              return res.ok ? res.text() : '';
-            }),
-          );
-          const kanji = kanjiRaw ? parseJapaneseCsv(kanjiRaw, 'kanji-n1.csv').entries : [];
-          const words = wordsRaw ? parseJapaneseCsv(wordsRaw, 'japanese-words.csv').entries : [];
-          const radicals = radicalsRaw ? parseJapaneseCsv(radicalsRaw, 'japanese-radicals.csv').entries : [];
-          const entries = [...kanji, ...words, ...radicals];
-          if (entries.length === 0) return null;
-          const dataset: StoredLanguageDataset = {
-            language: 'ja',
-            fileName: 'osmo-japanese-v2',
-            uploadedAt: new Date().toISOString(),
-            byteSize: wordsRaw.length,
-            detectedDelimiter: ',',
-            originalCsv: wordsRaw,
-            entries,
-          };
-          await saveLanguageDatasetToIdb(dataset).catch(() => undefined);
-          return dataset;
-        } catch {
-          return null;
-        }
-      };
-
-      const [frLoaded, jaLoaded] = await Promise.all([
-        fr ? Promise.resolve(null) : preload('fr', `${import.meta.env.BASE_URL}assets/aistudio/french-15k_779fc026.csv`, 'french-15k.csv'),
-        ja && !jaIsOldBuiltIn ? Promise.resolve(null) : preloadJapanese(),
-      ]);
+      // Japanese/Kanji word lists (read in a background worker so the app stays smooth).
+      const { fr: frLoaded, ja: jaLoaded } = await preloadCoursesInBackground({
+        base: import.meta.env.BASE_URL,
+        french: !fr || frIsOldBuiltIn,
+        japanese: !(ja && !jaIsOldBuiltIn),
+      });
       if (cancelled) return;
-      if (frLoaded) setFrenchDataset(frLoaded);
-      if (jaLoaded) setJapaneseDataset(jaLoaded);
-      setLoadingCourses([]);
+      startTransition(() => {
+        if (frLoaded) setFrenchDataset(frLoaded);
+        if (jaLoaded) setJapaneseDataset(jaLoaded);
+      });
+      setLoadingCourses((prev) => prev.filter((c) => c !== 'fr' && c !== 'ja' && c !== 'kanji' && c !== 'radicals'));
     })();
     return () => {
       cancelled = true;
@@ -322,15 +350,6 @@ export default function App() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const inviteCode = params.get('invite');
-    const deckCode = params.get('deck');
-
-    if (deckCode) {
-      const found = workspace.decks.find((d) => d.share_code === deckCode);
-      if (found) {
-        setActiveDeck(found);
-        navigateTab('study');
-      }
-    }
 
     if (inviteCode) {
       const target = Object.values(workspace.profiles).find(
@@ -367,10 +386,24 @@ export default function App() {
   const activeEntries = workspace.entries;
   const activeSources = workspace.sources;
 
-  const frenchEntries = useMemo(() => frenchDataset?.entries ?? [], [frenchDataset]);
-  const japaneseEntries = useMemo(() => japaneseDataset?.entries ?? [], [japaneseDataset]);
+  // Built-in lists come from film subtitles, so swear words are filtered out (see cleanWords.ts).
+  // A file someone imported themselves is shown exactly as they made it.
+  const frenchEntries = useMemo(() => {
+    const list = frenchDataset?.entries ?? [];
+    const builtIn = frenchDataset?.fileName === BUILT_IN_FRENCH || frenchDataset?.fileName === OLD_BUILT_IN_FRENCH;
+    return builtIn ? cleanCourseEntries(list) : list;
+  }, [frenchDataset]);
+  const japaneseEntries = useMemo(() => {
+    const list = japaneseDataset?.entries ?? [];
+    return japaneseDataset?.fileName === 'osmo-japanese-v2' ? cleanCourseEntries(list) : list;
+  }, [japaneseDataset]);
 
-  const mergedEntries = useMemo(() => {
+  const scriptEntries = useMemo(() => scriptCourses.flatMap((c) => c.entries), [scriptCourses]);
+  const scriptDecks = useMemo(() => scriptCourses.flatMap((c) => c.decks), [scriptCourses]);
+
+  // Spanish corpus words that the learner's own list doesn't already have (worked out once,
+  // not again every time another course arrives)
+  const spanishExtras = useMemo(() => {
     const seen = new Set(
       activeEntries.map(
         (e) => `${e.language}:${e.canonical_word.trim().toLowerCase()}:${e.part_of_speech}`,
@@ -383,23 +416,28 @@ export default function App() {
       seen.add(key);
       extras.push(e);
     }
-    return [...activeEntries, ...extras, ...frenchEntries, ...japaneseEntries];
-  }, [activeEntries, spanishCorpusEntries, frenchEntries, japaneseEntries]);
+    return extras;
+  }, [activeEntries, spanishCorpusEntries]);
 
-  const spanishEntries = useMemo(
-    () =>
-      mergedEntries.filter((e) => e.language === 'es' && e.target_language === 'en'),
-    [mergedEntries],
+  const mergedEntries = useMemo(
+    () => [...activeEntries, ...spanishExtras, ...frenchEntries, ...japaneseEntries, ...extraLangEntries, ...scriptEntries],
+    [activeEntries, spanishExtras, frenchEntries, japaneseEntries, extraLangEntries, scriptEntries],
   );
 
-  const englishEntries = useMemo(
-    () =>
-      mergedEntries.filter(
-        (e) =>
-          (e.language === 'en' && e.target_language === 'tr') ||
-          (e.language === 'tr' && e.target_language === 'en'),
-      ),
-    [mergedEntries],
+  const spanishEntries = useStableList(
+    useMemo(() => mergedEntries.filter((e) => e.language === 'es' && e.target_language === 'en'), [mergedEntries]),
+  );
+
+  const englishEntries = useStableList(
+    useMemo(
+      () =>
+        mergedEntries.filter(
+          (e) =>
+            (e.language === 'en' && e.target_language === 'tr') ||
+            (e.language === 'tr' && e.target_language === 'en'),
+        ),
+      [mergedEntries],
+    ),
   );
 
   const activeSrsMap = workspace.srsByUser[workspace.activeUserId] ?? {};
@@ -412,17 +450,43 @@ export default function App() {
     const generatedEs = buildSpanishLevelDecks(spanishEntries, activeProfile.id);
     const generatedFr = buildFrenchLevelDecks(frenchEntries, activeProfile.id);
     const generatedJa = buildJapaneseLevelDecks(japaneseEntries, activeProfile.id);
+    const generatedExtra = buildExtraLevelDecks(extraLangEntries, activeProfile.id);
     const nonGeneratedOfficial = baseDecks.filter(
       (d) =>
         !(
           d.is_official &&
           (d.id.startsWith('deck-official-es-') ||
             d.id.startsWith('deck-official-fr-') ||
-            d.id.startsWith('deck-official-ja-'))
-        ),
+            d.id.startsWith('deck-official-ja-') ||
+            /^deck-official-(de|it|pt)-/.test(d.id))
+        ) && !d.id.startsWith('deck-script-'),
     );
-    return [...generatedEs, ...generatedFr, ...generatedJa, ...nonGeneratedOfficial];
-  }, [baseDecks, spanishEntries, frenchEntries, japaneseEntries, activeProfile.id]);
+    return [...generatedEs, ...generatedFr, ...generatedJa, ...generatedExtra, ...scriptDecks, ...nonGeneratedOfficial];
+  }, [baseDecks, spanishEntries, frenchEntries, japaneseEntries, extraLangEntries, scriptDecks, activeProfile.id]);
+
+  // A shared deck link (?deck=CODE) opens that deck. Built-in decks arrive a moment after the
+  // page does, so the link waits for them instead of giving up at start-up.
+  const [sharedDeckCode, setSharedDeckCode] = useState<string | null>(() => {
+    try {
+      return new URLSearchParams(window.location.search).get('deck');
+    } catch {
+      return null;
+    }
+  });
+  useEffect(() => {
+    if (!sharedDeckCode) return;
+    const found = activeDecks.find((d) => d.share_code === sharedDeckCode);
+    if (!found) return;
+    setSharedDeckCode(null);
+    // someone who followed a link wants that deck, not the welcome questions
+    markOnboarded();
+    setShowOnboarding(false);
+    setActiveDeck(found);
+    setActiveChallengeId(null);
+    navigateTab('study');
+    setSessionSeed((n) => n + 1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sharedDeckCode, activeDecks]);
 
   const activeFriendships = useMemo(
     () => buildLocalFriendships(workspace),
@@ -432,9 +496,18 @@ export default function App() {
 
   const activeDirection = activeDeck ? activeDeck.direction : activeProfile.preferred_direction;
 
+  // Only the words of the two languages being studied. The list keeps its identity while its
+  // contents are the same, so another course finishing its download in the background neither
+  // rebuilds thousands of cards nor reshuffles a lesson that is already under way.
+  const directionEntries = useStableList(
+    useMemo(() => {
+      const [a, b] = activeDirection.split('-');
+      return mergedEntries.filter((e) => e.language === a || e.language === b);
+    }, [mergedEntries, activeDirection]),
+  );
   const allCardsForDirection = useMemo(
-    () => buildStudyCardsForDirection(mergedEntries, activeDirection),
-    [mergedEntries, activeDirection],
+    () => buildStudyCardsForDirection(directionEntries, activeDirection),
+    [directionEntries, activeDirection],
   );
   // The Japanese course itself is words only; kanji and radicals have their own courses (decks)
   const courseCards = useMemo(() => {
@@ -467,7 +540,7 @@ export default function App() {
     setActiveDeck(null);
     setActiveChallengeId(null);
     // Japanese uses JLPT levels, not CEFR, so a CEFR filter would hide every card
-    if (dir.includes('ja')) setLevelFilter('ALL');
+    if (dir.includes('ja') || dir.split('-').some(isScriptLanguage)) setLevelFilter('ALL');
     setWorkspace((prev) => ({
       ...prev,
       profiles: {
@@ -482,6 +555,7 @@ export default function App() {
     selectedSenseId: string,
     responseMs: number,
     isRetry: boolean,
+    answer?: SubmitAnswerOptions,
   ): Promise<AnswerSubmissionResult> => {
     const { workspace: nextWs, result } = submitLocalAnswer(
       workspace,
@@ -489,6 +563,7 @@ export default function App() {
       selectedSenseId,
       responseMs,
       isRetry,
+      answer,
     );
     setWorkspace(nextWs);
     return result;
@@ -583,6 +658,7 @@ export default function App() {
       return {
       id: `${deckId}-card-${i + 1}`,
       image_ref: imageRef,
+      choices: c.choices?.length ? c.choices.slice(0, 3) : undefined,
       source_id: 'user-made',
       language: promptLang,
       target_language: targetLang,
@@ -624,10 +700,19 @@ export default function App() {
   };
 
   const handlePublishDeck = async (deck: VocabularyDeck) => {
-    const cards = buildStudyCardsForDirection(
+    const studyCards = buildStudyCardsForDirection(
       mergedEntries.filter((e) => e.id && deck.sense_ids.includes(e.id)),
       deck.direction,
-    ).map((c) => ({ front: c.promptWord, back: c.correctTranslation }));
+    );
+    // Pictures are kept in IndexedDB under a short key; resolve them so they can be uploaded
+    const cards = await Promise.all(
+      studyCards.map(async (c) => ({
+        front: c.promptWord,
+        back: c.correctTranslation,
+        image: c.imageRef ? await getImage(c.imageRef) : null,
+        choices: c.choices,
+      })),
+    );
     if (cards.length === 0) throw new Error(t(uiLang, 'This deck has no cards to publish.', 'Bu destede yayınlanacak kart yok.'));
     await submitDeckForReview(deck, cards, activeProfile.display_name);
     setWorkspace((prev) => ({
@@ -644,7 +729,7 @@ export default function App() {
       localId,
       direction,
       cd.level,
-      cd.cards.map((c) => ({ front: c.front, back: c.back, image: c.image_url ?? null })),
+      cd.cards.map((c) => ({ front: c.front, back: c.back, image: c.image_url ?? null, choices: c.choices })),
     );
     const deck: VocabularyDeck = {
       id: localId,
@@ -663,6 +748,7 @@ export default function App() {
       publish_status: 'private',
     };
     setWorkspace((prev) => ({ ...prev, entries: [...prev.entries, ...entries], decks: [deck, ...prev.decks] }));
+    if (cd.owner_id !== 'featured') void countDeckAdd(cd.id);
   };
 
   // Library decks added before they had pictures pick them up once per visit
@@ -778,11 +864,14 @@ export default function App() {
       ? 'kanji'
       : activeDeck?.id === JA_RADICALS_DECK_ID
         ? 'radicals'
-        : courseIdForDirection(activeDirection);
+        : activeDeck?.id.startsWith('deck-script-ja-')
+          ? 'kana'
+          : courseIdForDirection(activeDirection);
 
   // First visit: short setup (course, level check, daily goal). People who already studied skip it.
   useEffect(() => {
     if (!needsOnboarding()) return;
+    if (sharedDeckCode) return; // arrived through a shared deck link: go straight to the deck
     if (Object.keys(activeSrsMap).length > 0) {
       markOnboarded();
       return;
@@ -790,6 +879,13 @@ export default function App() {
     setShowOnboarding(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Signed-in people already have an account: never show the first-visit setup again
+  useEffect(() => {
+    if (!session) return;
+    markOnboarded();
+    setShowOnboarding(false);
+  }, [session]);
   const { navIcons } = usePrefs();
   // Lessons and games take the whole phone screen (no top bar / tab bar), like Duolingo
   const immersive = activeTab === 'study' || game !== null;
@@ -1256,6 +1352,8 @@ export default function App() {
             profile={activeProfile}
             uiLang={uiLang}
             srsMap={activeSrsMap}
+            courseCards={courseCards}
+            direction={activeDirection}
             dailyStats={activeDailyStats}
             achievements={BUILTIN_ACHIEVEMENTS}
             unlockedAchievementCodes={activeAchievements}
@@ -1290,7 +1388,24 @@ export default function App() {
               })
             }
             onOpenAccount={() => setAuthModalOpen(true)}
+            onOpenFeedback={() => setFeedbackOpen(true)}
+            onOpenModeration={isModerator ? () => navigateTab('moderation') : undefined}
+            planLabel={
+              session
+                ? `${cloudProfile?.plan === 'premium' ? 'Premium' : t(uiLang, 'Free', 'Ücretsiz')}${
+                    aiQuota ? ` · ${t(uiLang, `AI decks left: ${Math.max(0, aiQuota.limit - aiQuota.used)}/${aiQuota.limit}`, `Kalan AI destesi: ${Math.max(0, aiQuota.limit - aiQuota.used)}/${aiQuota.limit}`)}` : ''
+                  }`
+                : null
+            }
           />
+        ) : activeTab === 'moderation' ? (
+          isModerator ? (
+            <ModerationView uiLang={uiLang} />
+          ) : (
+            <p className="mx-auto max-w-md p-6 text-center text-sm text-slate-500">
+              {t(uiLang, 'Moderation is for moderators. Sign in with a moderator account.', 'Moderasyon moderatörler içindir. Moderatör hesabıyla giriş yap.')}
+            </p>
+          )
         ) : (
           <AdminView
             uiLang={uiLang}
@@ -1372,6 +1487,8 @@ export default function App() {
         })}
       </nav>
 
+      {authModalOpen && (
+      <Suspense fallback={null}>
       <AuthProfileModal
         isOpen={authModalOpen}
         onClose={() => setAuthModalOpen(false)}
@@ -1419,6 +1536,8 @@ export default function App() {
         onOpenSettings={() => navigateTab('settings')}
         session={session}
       />
+      </Suspense>
+      )}
 
       {showOnboarding && (
         <Onboarding
@@ -1439,6 +1558,7 @@ export default function App() {
             setShowOnboarding(false);
           }}
           onFinish={({ direction, level, dailyGoal }) => {
+            markOnboarded();
             setShowOnboarding(false);
             pin(pinKey('course', courseIdForDirection(direction)));
             void handleChangeDirection(direction);
@@ -1452,6 +1572,7 @@ export default function App() {
 
       <DonateModal isOpen={donateOpen} onClose={() => setDonateOpen(false)} uiLang={uiLang} />
 
+      {feedbackOpen && <FeedbackModal uiLang={uiLang} page={activeTab} onClose={() => setFeedbackOpen(false)} />}
       <AddMenu
         isOpen={addOpen}
         uiLang={uiLang}
