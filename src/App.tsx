@@ -123,6 +123,14 @@ function readTabFromHash(): AppTab {
   return VALID_TABS.has(raw) ? raw : 'home';
 }
 
+/** Returns the previous array while the new one holds exactly the same items in the same order. */
+function useStableList<T>(list: T[]): T[] {
+  const ref = useRef(list);
+  const prev = ref.current;
+  if (prev !== list && (prev.length !== list.length || prev.some((item, i) => item !== list[i]))) ref.current = list;
+  return ref.current;
+}
+
 export default function App() {
   const { colorMode, setColorMode } = useThemeCustomization();
   const [workspace, setWorkspace] = useState<LocalWorkspaceState>(() => loadLocalWorkspace());
@@ -389,7 +397,9 @@ export default function App() {
   const scriptEntries = useMemo(() => scriptCourses.flatMap((c) => c.entries), [scriptCourses]);
   const scriptDecks = useMemo(() => scriptCourses.flatMap((c) => c.decks), [scriptCourses]);
 
-  const mergedEntries = useMemo(() => {
+  // Spanish corpus words that the learner's own list doesn't already have (worked out once,
+  // not again every time another course arrives)
+  const spanishExtras = useMemo(() => {
     const seen = new Set(
       activeEntries.map(
         (e) => `${e.language}:${e.canonical_word.trim().toLowerCase()}:${e.part_of_speech}`,
@@ -402,23 +412,28 @@ export default function App() {
       seen.add(key);
       extras.push(e);
     }
-    return [...activeEntries, ...extras, ...frenchEntries, ...japaneseEntries, ...extraLangEntries, ...scriptEntries];
-  }, [activeEntries, spanishCorpusEntries, frenchEntries, japaneseEntries, extraLangEntries, scriptEntries]);
+    return extras;
+  }, [activeEntries, spanishCorpusEntries]);
 
-  const spanishEntries = useMemo(
-    () =>
-      mergedEntries.filter((e) => e.language === 'es' && e.target_language === 'en'),
-    [mergedEntries],
+  const mergedEntries = useMemo(
+    () => [...activeEntries, ...spanishExtras, ...frenchEntries, ...japaneseEntries, ...extraLangEntries, ...scriptEntries],
+    [activeEntries, spanishExtras, frenchEntries, japaneseEntries, extraLangEntries, scriptEntries],
   );
 
-  const englishEntries = useMemo(
-    () =>
-      mergedEntries.filter(
-        (e) =>
-          (e.language === 'en' && e.target_language === 'tr') ||
-          (e.language === 'tr' && e.target_language === 'en'),
-      ),
-    [mergedEntries],
+  const spanishEntries = useStableList(
+    useMemo(() => mergedEntries.filter((e) => e.language === 'es' && e.target_language === 'en'), [mergedEntries]),
+  );
+
+  const englishEntries = useStableList(
+    useMemo(
+      () =>
+        mergedEntries.filter(
+          (e) =>
+            (e.language === 'en' && e.target_language === 'tr') ||
+            (e.language === 'tr' && e.target_language === 'en'),
+        ),
+      [mergedEntries],
+    ),
   );
 
   const activeSrsMap = workspace.srsByUser[workspace.activeUserId] ?? {};
@@ -477,9 +492,18 @@ export default function App() {
 
   const activeDirection = activeDeck ? activeDeck.direction : activeProfile.preferred_direction;
 
+  // Only the words of the two languages being studied. The list keeps its identity while its
+  // contents are the same, so another course finishing its download in the background neither
+  // rebuilds thousands of cards nor reshuffles a lesson that is already under way.
+  const directionEntries = useStableList(
+    useMemo(() => {
+      const [a, b] = activeDirection.split('-');
+      return mergedEntries.filter((e) => e.language === a || e.language === b);
+    }, [mergedEntries, activeDirection]),
+  );
   const allCardsForDirection = useMemo(
-    () => buildStudyCardsForDirection(mergedEntries, activeDirection),
-    [mergedEntries, activeDirection],
+    () => buildStudyCardsForDirection(directionEntries, activeDirection),
+    [directionEntries, activeDirection],
   );
   // The Japanese course itself is words only; kanji and radicals have their own courses (decks)
   const courseCards = useMemo(() => {
