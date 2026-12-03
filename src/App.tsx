@@ -146,19 +146,17 @@ export default function App() {
   useEffect(() => {
     let cancelled = false;
     const start = () => {
-      void Promise.all(EXTRA_LANGUAGES.map((l) => loadExtraLanguage(l).catch(() => [] as RawVocabEntry[]))).then((lists) => {
+      // One update for all of them, so the big word lists are only re-indexed once
+      void Promise.all([
+        Promise.all(EXTRA_LANGUAGES.map((l) => loadExtraLanguage(l).catch(() => [] as RawVocabEntry[]))),
+        // The "learn to read" courses (kana, Russian, Greek, Arabic, Hindi, Korean, Chinese)
+        Promise.all(SCRIPT_COURSES.map((c) => loadScriptCourse(c).catch(() => null))),
+      ]).then(([lists, loaded]) => {
         if (cancelled) return;
         startTransition(() => {
           setExtraLangEntries(cleanCourseEntries(lists.flat()));
-          setLoadingCourses((prev) => prev.filter((c) => c !== 'de' && c !== 'it' && c !== 'pt'));
-        });
-      });
-      // The "learn to read" courses (kana, Russian, Greek, Arabic, Hindi, Korean, Chinese)
-      void Promise.all(SCRIPT_COURSES.map((c) => loadScriptCourse(c).catch(() => null))).then((loaded) => {
-        if (cancelled) return;
-        startTransition(() => {
           setScriptCourses(loaded.filter((x): x is ScriptCourseData => Boolean(x)));
-          setLoadingCourses((prev) => prev.filter((c) => !(SCRIPT_COURSES as string[]).includes(c)));
+          setLoadingCourses((prev) => prev.filter((c) => c !== 'de' && c !== 'it' && c !== 'pt' && !(SCRIPT_COURSES as string[]).includes(c)));
         });
       });
     };

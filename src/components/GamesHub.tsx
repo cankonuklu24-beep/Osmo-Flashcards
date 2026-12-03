@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
-import { Layers, Play, Trophy } from 'lucide-react';
+import { ChevronDown, Layers, Play, Trophy } from 'lucide-react';
 import type { RawVocabEntry, SrsStateRecord, UiLanguage, VocabularyDeck } from '../types/vocab';
 import { t } from '../lib/i18n';
 import { COURSES, COURSE_GLYPH_FONT, courseMatchesEntry, type CourseDef } from './HomeView';
 import { GAME_META, bestKeyFor, loadBest, type GameKind } from './GamesView';
+import { pinKey, usePins } from '../lib/pins';
 
 /** How many words a course game draws from: the ones you've seen first, then the easiest new ones. */
 const COURSE_POOL = 120;
@@ -81,8 +82,35 @@ export function GamesHub({ uiLang, entries, decks, srsMap, onPlay }: GamesHubPro
     return out;
   }, [entries, decks, srsMap, uiLang]);
 
-  const [sourceId, setSourceId] = useState(sources[0]?.id ?? '');
+  // Courses you have pinned or already studied come first; the rest wait behind "More"
+  const pins = usePins();
+  const mine = useMemo(() => {
+    const started = new Set(Object.keys(srsMap).map((k) => k.split(':')[0]));
+    const ids = new Set<string>();
+    for (const c of COURSES) {
+      const [a, b] = c.direction.split('-');
+      const progress = c.deckId
+        ? Object.keys(srsMap).some((k) => k.includes(c.id === 'kana' ? ':ja-l-' : c.id === 'kanji' ? 'ja-kanji-' : 'ja-radical-'))
+        : started.has(c.direction) || started.has(`${b}-${a}`);
+      if (pins.includes(pinKey('course', c.id)) || progress) ids.add(`course-${c.id}`);
+    }
+    return ids;
+  }, [pins, srsMap]);
+  const [showAll, setShowAll] = useState(false);
+
+  const [sourceId, setSourceId] = useState(() => sources.find((s) => mine.has(s.id))?.id ?? sources[0]?.id ?? '');
   const source = sources.find((s) => s.id === sourceId) ?? sources[0];
+  const shortList = useMemo(() => {
+    const keep = new Set(sources.filter((s) => !s.id.startsWith('course-') || mine.has(s.id) || s.id === source?.id).map((s) => s.id));
+    // someone who hasn't started anything still gets a handful to choose from
+    for (const s of sources) {
+      if (keep.size >= 6) break;
+      keep.add(s.id);
+    }
+    return sources.filter((s) => keep.has(s.id));
+  }, [sources, mine, source?.id]);
+  const collapsible = shortList.length < sources.length;
+  const shown = collapsible && !showAll ? shortList : sources;
 
   const play = (kind: GameKind) => {
     const deck = source?.build();
@@ -99,7 +127,7 @@ export function GamesHub({ uiLang, entries, decks, srsMap, onPlay }: GamesHubPro
         {t(uiLang, 'Play with words from', 'Hangi kelimelerle oynayalım')}
       </p>
       <div className="flex flex-wrap gap-1.5 sm:gap-2" role="radiogroup" aria-label={t(uiLang, 'Words from', 'Kelimeler')}>
-        {sources.map((s) => {
+        {shown.map((s) => {
           const on = s.id === source?.id;
           return (
             <button
@@ -129,6 +157,17 @@ export function GamesHub({ uiLang, entries, decks, srsMap, onPlay }: GamesHubPro
             </button>
           );
         })}
+        {collapsible && (
+          <button
+            type="button"
+            onClick={() => setShowAll((v) => !v)}
+            aria-expanded={showAll}
+            className="inline-flex shrink-0 items-center gap-1 rounded-full border-2 border-dashed border-slate-300 px-3 py-1 text-xs font-extrabold text-slate-600 sm:py-1.5 sm:text-sm dark:border-slate-600 dark:text-slate-300 cursor-pointer"
+          >
+            {showAll ? t(uiLang, 'Fewer', 'Daha az') : t(uiLang, `More (${sources.length - shortList.length})`, `Daha fazla (${sources.length - shortList.length})`)}
+            <ChevronDown className={`h-4 w-4 transition-transform ${showAll ? 'rotate-180' : ''}`} aria-hidden="true" />
+          </button>
+        )}
       </div>
       </div>
 

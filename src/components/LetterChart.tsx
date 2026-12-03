@@ -25,7 +25,9 @@ interface Section {
 }
 
 function shortAnswer(e: RawVocabEntry): string {
-  return e.translation_text.replace(/\([^)]*\)/g, '').trim();
+  const short = e.translation_text.replace(/\([^)]*\)/g, '').trim();
+  // "ʿ (ayn)": a lone mark says nothing, so keep the name with it
+  return /[a-z]/i.test(short.normalize('NFD')) ? short : e.translation_text;
 }
 
 function buildSections(letters: RawVocabEntry[], uiLang: UiLanguage): Section[] {
@@ -117,7 +119,8 @@ export default function LetterChart({
           {sections.map((section, si) => (
             <div key={si}>
               {section.title && <h3 className="mb-2 text-xs font-extrabold uppercase tracking-wide text-slate-500 dark:text-slate-400">{section.title}</h3>}
-              <div className={`grid gap-1.5 ${GRID[section.columns]}`}>
+              {/* Arabic is laid out right to left, the way its alphabet is always printed */}
+              <div dir={lang === 'ar' ? 'rtl' : undefined} className={`grid gap-1.5 ${GRID[section.columns]}`}>
                 {section.cells.map((e, i) =>
                   e ? (
                     <button

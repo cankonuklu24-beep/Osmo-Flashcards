@@ -1,4 +1,5 @@
 import type { MultipleChoiceOption, StudyCard } from '../types/vocab';
+import { isScriptLevel } from './scriptCourses';
 
 const CEFR_ORDER = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 const JLPT_ORDER = ['JLPT N5', 'JLPT N4', 'JLPT N3', 'JLPT N2', 'JLPT N1'];
@@ -114,6 +115,13 @@ export function buildMultipleChoiceOptions(
   const targetDeck = deckOfCard(target.senseId);
   if (targetDeck) {
     const sameDeck = eligible.filter((c) => deckOfCard(c.senseId) === targetDeck);
+    if (sameDeck.length >= 3) eligible = sameDeck;
+  }
+
+  // Reading courses: wrong answers come from the same deck (letters with letters of that
+  // alphabet, modern Greek words with modern ones), so the odd one out is never obvious.
+  if (isScriptLevel(target.levelLabel)) {
+    const sameDeck = eligible.filter((c) => c.semanticDomain === target.semanticDomain && c.levelLabel === target.levelLabel);
     if (sameDeck.length >= 3) eligible = sameDeck;
   }
 
