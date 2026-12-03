@@ -10,10 +10,16 @@ import {
   type StoredLanguageDataset,
 } from './languageCsvImport';
 
+/** Name the built-in French list is saved under on the device. */
+export const BUILT_IN_FRENCH = 'french-15k-v2.csv';
+/** The first built-in French list; replaced by the current one the next time the app opens. */
+export const OLD_BUILT_IN_FRENCH = 'french-15k.csv';
+
 export async function preloadFrench(base: string): Promise<StoredLanguageDataset | null> {
   try {
-    const fileName = 'french-15k.csv';
-    const res = await fetch(`${base}assets/aistudio/french-15k_779fc026.csv`);
+    // v2: every word has a frequency rank, so lessons start with the commonest words
+    const fileName = BUILT_IN_FRENCH;
+    const res = await fetch(`${base}assets/aistudio/french-15k_v2.csv`);
     if (!res.ok) return null;
     const raw = await res.text();
     const parsed = parseFrenchCsv(raw, fileName);

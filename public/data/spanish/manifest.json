@@ -12,8 +12,8 @@
       "adjectiveCount": 85,
       "curatedCount": 582,
       "frequencyCount": 241,
-      "minRank": 5,
-      "maxRank": 800
+      "minRank": 1,
+      "maxRank": 41183
     },
     "A2": {
       "level": "A2",
@@ -23,8 +23,8 @@
       "adjectiveCount": 176,
       "curatedCount": 1042,
       "frequencyCount": 554,
-      "minRank": 801,
-      "maxRank": 1998
+      "minRank": 8,
+      "maxRank": 49499
     },
     "B1": {
       "level": "B1",
@@ -34,8 +34,8 @@
       "adjectiveCount": 332,
       "curatedCount": 850,
       "frequencyCount": 1081,
-      "minRank": 2001,
-      "maxRank": 3800
+      "minRank": 20,
+      "maxRank": 49814
     },
     "B2": {
       "level": "B2",
@@ -45,8 +45,8 @@
       "adjectiveCount": 601,
       "curatedCount": 1385,
       "frequencyCount": 1850,
-      "minRank": 3801,
-      "maxRank": 6300
+      "minRank": 4,
+      "maxRank": 49962
     },
     "C1": {
       "level": "C1",
@@ -56,8 +56,8 @@
       "adjectiveCount": 812,
       "curatedCount": 1207,
       "frequencyCount": 2588,
-      "minRank": 6301,
-      "maxRank": 9498
+      "minRank": 24,
+      "maxRank": 49935
     },
     "C2": {
       "level": "C2",
@@ -67,8 +67,8 @@
       "adjectiveCount": 815,
       "curatedCount": 1241,
       "frequencyCount": 2377,
-      "minRank": 9501,
-      "maxRank": 12215
+      "minRank": 77,
+      "maxRank": 49986
     }
   }
 }

@@ -68,11 +68,30 @@ export function cleanMeaning(text: string): string | null {
   return kept.join('; ');
 }
 
+/**
+ * Entries of the built-in lists that are simply mistakes (a verb form filed as a word, a
+ * fragment, a wrong article). Hidden rather than deleted, so every other word keeps its id.
+ */
+const MISTAKES = new Set([
+  'fr:circa',
+  'fr:parce',
+  'fr:agit',
+  "fr:l'oublie (f)",
+  'fr:le tiré / la tirée',
+  'fr:le folle',
+  'fr:grosse',
+  'fr:foutre',
+]);
+
 /** Applies cleanMeaning to a built-in course: crude cards go, trimmed meanings are swapped in. */
 export function cleanCourseEntries(entries: RawVocabEntry[]): RawVocabEntry[] {
   let changed = false;
   const out: RawVocabEntry[] = [];
   for (const e of entries) {
+    if (MISTAKES.has(`${e.language}:${e.canonical_word}`)) {
+      changed = true;
+      continue;
+    }
     const t = e.translation_text;
     if (!t || !QUICK.test(t)) {
       // English headwords (the English–Turkish course) are checked on the word itself

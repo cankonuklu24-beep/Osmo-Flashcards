@@ -63,7 +63,7 @@ import {
   type CommunityDeck,
 } from './lib/cloud';
 import { fetchAiQuota, type AiQuota } from './lib/aiDecks';
-import { preloadCoursesInBackground } from './lib/coursePreload';
+import { BUILT_IN_FRENCH, OLD_BUILT_IN_FRENCH, preloadCoursesInBackground } from './lib/coursePreload';
 import { EXTRA_LANGUAGES, buildExtraLevelDecks, loadExtraLanguage } from './lib/extraLanguages';
 import { SCRIPT_COURSES, isScriptLanguage, loadScriptCourse, type ScriptCourseData } from './lib/scriptCourses';
 import { cleanCourseEntries } from './lib/cleanWords';
@@ -319,6 +319,9 @@ export default function App() {
         loadLanguageDatasetFromIdb('ja'),
       ]);
       if (cancelled) return;
+      // The first built-in French list had no ranks for its everyday words. It stays on screen
+      // while the current list loads in the background, then gives way to it.
+      const frIsOldBuiltIn = fr?.fileName === OLD_BUILT_IN_FRENCH;
       if (fr) startTransition(() => setFrenchDataset(fr));
       // The old built-in Japanese set was kanji only; swap it for the words + kanji + radicals bundle
       const jaIsOldBuiltIn = ja?.fileName === 'kanji-n1.csv';
@@ -328,7 +331,7 @@ export default function App() {
       // Japanese/Kanji word lists (read in a background worker so the app stays smooth).
       const { fr: frLoaded, ja: jaLoaded } = await preloadCoursesInBackground({
         base: import.meta.env.BASE_URL,
-        french: !fr,
+        french: !fr || frIsOldBuiltIn,
         japanese: !(ja && !jaIsOldBuiltIn),
       });
       if (cancelled) return;
@@ -387,7 +390,8 @@ export default function App() {
   // A file someone imported themselves is shown exactly as they made it.
   const frenchEntries = useMemo(() => {
     const list = frenchDataset?.entries ?? [];
-    return frenchDataset?.fileName === 'french-15k.csv' ? cleanCourseEntries(list) : list;
+    const builtIn = frenchDataset?.fileName === BUILT_IN_FRENCH || frenchDataset?.fileName === OLD_BUILT_IN_FRENCH;
+    return builtIn ? cleanCourseEntries(list) : list;
   }, [frenchDataset]);
   const japaneseEntries = useMemo(() => {
     const list = japaneseDataset?.entries ?? [];

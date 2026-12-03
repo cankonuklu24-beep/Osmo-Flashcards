@@ -51,7 +51,7 @@ language,canonical_word,part_of_speech,gender,article,cefr_level,semantic_domain
   ```bash
   npm run split:spanish -- path/to/spanish-15k.csv
   ```
-  Generates `public/data/spanish/manifest.json`, `a1.json`–`c2.json`, and `spanish_all.json`. Legacy `A0`/`C3` rows are folded into `A1`/`C2`.
+  Generates `public/data/spanish/manifest.json` and `a1.json`–`c2.json` (then run `scripts/fill_frequency_ranks.py` so every word has a frequency rank). Legacy `A0`/`C3` rows are folded into `A1`/`C2`.
 
 ---
 

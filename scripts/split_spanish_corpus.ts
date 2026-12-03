@@ -41,29 +41,13 @@ function main() {
           count: result.byLevel[lvl].length,
           entries: result.byLevel[lvl],
         },
-        null,
-        2,
+        // compact on purpose: the app downloads and reads these files on every first visit
       ),
       'utf-8',
     );
   }
-
-  fs.writeFileSync(
-    path.join(outDir, 'spanish_all.json'),
-    JSON.stringify(
-      {
-        source: {
-          name: sourceName,
-          license: 'Open / User-Provided Corpus',
-          attribution: 'Split into CEFR A1–C2 by Osmo scripts/split_spanish_corpus.ts',
-        },
-        entries: result.entries,
-      },
-      null,
-      2,
-    ),
-    'utf-8',
-  );
+  // (The all-in-one spanish_all.json is no longer written: nothing reads it and it doubled the download.)
+  // After splitting, run scripts/fill_frequency_ranks.py so every word has a frequency rank.
 
   console.log(`Split ${result.entries.length} canonical Spanish lemmas into A1–C2 (${result.duplicatesSkipped} duplicates skipped):`);
   for (const lvl of LEVELS) {
