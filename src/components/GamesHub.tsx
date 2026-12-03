@@ -94,7 +94,10 @@ export function GamesHub({ uiLang, entries, decks, srsMap, onPlay }: GamesHubPro
       <h1 className="text-3xl text-slate-900 dark:text-slate-100">{t(uiLang, 'Games', 'Oyunlar')}</h1>
 
       {/* what to play with */}
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0" role="radiogroup" aria-label={t(uiLang, 'Words from', 'Kelimeler')}>
+      <p className="-mb-3 text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+        {t(uiLang, 'Play with words from', 'Hangi kelimelerle oynayalım')}
+      </p>
+      <div className="flex flex-wrap gap-1.5 sm:gap-2" role="radiogroup" aria-label={t(uiLang, 'Words from', 'Kelimeler')}>
         {sources.map((s) => {
           const on = s.id === source?.id;
           return (
@@ -104,14 +107,14 @@ export function GamesHub({ uiLang, entries, decks, srsMap, onPlay }: GamesHubPro
               role="radio"
               aria-checked={on}
               onClick={() => setSourceId(s.id)}
-              className={`inline-flex shrink-0 items-center gap-2 rounded-full border-2 py-1.5 pl-1.5 pr-4 text-sm font-extrabold transition-transform active:scale-95 cursor-pointer ${
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border-2 py-1 pl-1 pr-3 text-xs font-extrabold transition-transform active:scale-95 sm:gap-2 sm:py-1.5 sm:pl-1.5 sm:pr-4 sm:text-sm cursor-pointer ${
                 on
                   ? 'border-[var(--va-accent)] bg-white text-slate-900 shadow-md dark:bg-slate-800 dark:text-slate-100'
                   : 'border-transparent bg-white/60 text-slate-600 dark:bg-slate-800/60 dark:text-slate-300'
               }`}
             >
               <span
-                className="flex h-8 w-8 items-center justify-center rounded-full text-base"
+                className="flex h-7 w-7 items-center justify-center rounded-full text-sm sm:h-8 sm:w-8 sm:text-base"
                 style={
                   s.bg
                     ? { backgroundColor: s.bg, color: s.ink, fontFamily: COURSE_GLYPH_FONT, fontWeight: 900 }

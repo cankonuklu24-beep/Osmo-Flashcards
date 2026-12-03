@@ -39,7 +39,7 @@ import { DIRECTION_LABELS, t } from '../lib/i18n';
 import { buildStudyCardsForDirection } from '../lib/vocabLoader';
 import { levelSystemFor } from '../lib/levels';
 import { resizeImageToDataUrl } from '../lib/images';
-import type { GameKind } from './GamesView';
+import { GAME_META, type GameKind } from './games/shared';
 import { cloudEnabled, fetchCommunityDecks, reportDeck, type CommunityDeck } from '../lib/cloud';
 import type { CustomCardInput } from '../lib/customCards';
 import { COURSES } from './HomeView';
@@ -943,11 +943,9 @@ export function DecksView({
           </div>
 
           {playDeckId === deck.id && (
-            <div className="va-inset mt-3 grid gap-1.5 p-2 sm:grid-cols-3">
-              {[
-                { id: 'match' as const, icon: Link2, label: t(uiLang, 'Link Up', 'Bağla'), hint: t(uiLang, 'Match pairs', 'Eşleri bul') },
-                { id: 'meteor' as const, icon: Shield, label: t(uiLang, 'Meteor Defense', 'Meteor Savunması'), hint: t(uiLang, 'Type fast', 'Hızlı cevapla') },
-              ].map((g) => (
+            <div className="va-inset mt-3 grid grid-cols-2 gap-1 p-2">
+              {(Object.keys(GAME_META) as GameKind[]).map((id) => ({ id, icon: GAME_META[id].icon, label: GAME_META[id].name[uiLang], color: GAME_META[id].color, hint: GAME_HINTS[id][uiLang] }))
+.map((g) => (
                 <button
                   key={g.id}
                   type="button"
@@ -957,7 +955,7 @@ export function DecksView({
                   }}
                   className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-semibold text-slate-800 hover:bg-white/70 dark:text-slate-100 dark:hover:bg-slate-800 cursor-pointer"
                 >
-                  <g.icon className="h-4 w-4 shrink-0 va-accent-text" aria-hidden="true" />
+                  <g.icon className="h-4 w-4 shrink-0" style={{ color: g.color }} aria-hidden="true" />
                   <span className="min-w-0">
                     <span className="block">{g.label}</span>
                     <span className="block text-[11px] font-normal text-slate-500">{g.hint}</span>
@@ -1040,6 +1038,14 @@ function DeckSection({ title, icon, children }: { title: string; icon?: string; 
     </section>
   );
 }
+
+const GAME_HINTS: Record<GameKind, { en: string; tr: string }> = {
+  match: { en: 'Match the pairs', tr: 'Eşleri bul' },
+  meteor: { en: 'Stop the falling words', tr: 'Düşen kelimeleri durdur' },
+  rush: { en: 'Right or wrong, fast', tr: 'Doğru mu yanlış mı, hızlı' },
+  blocks: { en: 'Block puzzle + quiz', tr: 'Blok bulmaca + quiz' },
+  pop: { en: 'Pop the right balloon', tr: 'Doğru balonu patlat' },
+};
 
 type DeckGroup = 'es' | 'fr' | 'ja' | 'kanji' | 'de' | 'it' | 'pt' | 'en' | 'mine';
 
