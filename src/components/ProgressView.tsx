@@ -5,6 +5,8 @@ import type {
   DailyGoalOption,
   DailyStat,
   SrsStateRecord,
+  StudyCard,
+  StudyDirection,
   UiLanguage,
   UserProfile,
 } from '../types/vocab';
@@ -12,11 +14,15 @@ import { LEAGUE_LABELS, t } from '../lib/i18n';
 import { getStreakRequirement, xpBoundsForLevel } from '../lib/xp';
 import { dateKey } from '../services/vocabStore';
 import { LeagueEmblem } from './LeagueEmblem';
+import { MasteryProgress } from './MasteryProgress';
 
 interface ProgressViewProps {
   profile: UserProfile;
   uiLang: UiLanguage;
   srsMap: Record<string, SrsStateRecord>;
+  /** Cards of the current course, for level → chapter → set mastery. */
+  courseCards?: StudyCard[];
+  direction?: StudyDirection;
   dailyStats: Record<string, DailyStat>;
   achievements: AchievementDef[];
   unlockedAchievementCodes: string[];
@@ -40,6 +46,8 @@ export function ProgressView({
   profile,
   uiLang,
   srsMap,
+  courseCards,
+  direction,
   dailyStats,
   achievements,
   unlockedAchievementCodes,
@@ -160,6 +168,10 @@ export function ProgressView({
           </div>
         </div>
       </div>
+
+      {courseCards && direction && courseCards.length > 0 && (
+        <MasteryProgress uiLang={uiLang} cards={courseCards} direction={direction} srsMap={srsMap} />
+      )}
 
       {/* Daily Goal Selector & 7-Day Activity Chart */}
       <div className="grid gap-6 lg:grid-cols-12">

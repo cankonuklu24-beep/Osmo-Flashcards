@@ -200,7 +200,30 @@ export interface SrsStateRecord {
   last_review: string | null;
   due: string;
   first_correct_awarded: boolean;
+  // --- Learning history (all optional so older saved progress still loads) ---
+  /** When the learner first met this card. */
+  first_seen?: string;
+  /** Correct answers typed from memory (exact, not near misses). */
+  typed_correct?: number;
+  /** Correct multiple-choice answers (and typed near misses). */
+  choice_correct?: number;
+  /** All wrong answers, retries included. */
+  wrong_count?: number;
+  /** Right answers in a row (first tries only). */
+  streak?: number;
+  /** Last ≤12 answers, oldest first: T = typed right, C = choice right, x = wrong. */
+  recent?: string;
+  /** Distinct days (YYYY-MM-DD) with a correct first-try answer — last 8 kept. */
+  success_days?: string[];
+  /** Longest gap (days) the learner bridged with a correct answer. */
+  best_gap_days?: number;
 }
+
+/** How the question was asked. */
+export type QuestionMode = 'choice' | 'typed';
+
+/** Mastery stages, weakest → strongest. */
+export type MasteryStage = 'new' | 'introduced' | 'developing' | 'familiar' | 'secure' | 'mastered';
 
 export interface MultipleChoiceOption {
   senseId: string;
