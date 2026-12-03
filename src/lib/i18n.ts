@@ -20,6 +20,12 @@ export const DIRECTION_LABELS: Record<StudyDirection, { en: string; tr: string; 
   'en-ja': { en: 'English → Japanese', tr: 'İngilizce → Japonca', short: 'EN → JA' },
   'ja-tr': { en: 'Japanese → Turkish', tr: 'Japonca → Türkçe', short: 'JA → TR' },
   'tr-ja': { en: 'Turkish → Japanese', tr: 'Türkçe → Japonca', short: 'TR → JA' },
+  'de-en': { en: 'German → English', tr: 'Almanca → İngilizce', short: 'DE → EN' },
+  'en-de': { en: 'English → German', tr: 'İngilizce → Almanca', short: 'EN → DE' },
+  'it-en': { en: 'Italian → English', tr: 'İtalyanca → İngilizce', short: 'IT → EN' },
+  'en-it': { en: 'English → Italian', tr: 'İngilizce → İtalyanca', short: 'EN → IT' },
+  'pt-en': { en: 'Portuguese → English', tr: 'Portekizce → İngilizce', short: 'PT → EN' },
+  'en-pt': { en: 'English → Portuguese', tr: 'İngilizce → Portekizce', short: 'EN → PT' },
   'tr-tr': { en: 'Turkish (term → meaning)', tr: 'Türkçe (terim → anlam)', short: 'TR · TR' },
   'en-en': { en: 'English (term → meaning)', tr: 'İngilizce (terim → anlam)', short: 'EN · EN' },
 };

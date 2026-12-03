@@ -64,6 +64,7 @@ import {
 } from './lib/cloud';
 import { fetchAiQuota, type AiQuota } from './lib/aiDecks';
 import { preloadCoursesInBackground } from './lib/coursePreload';
+import { EXTRA_LANGUAGES, buildExtraLevelDecks, loadExtraLanguage } from './lib/extraLanguages';
 import { FeedbackModal } from './components/FeedbackModal';
 import { useThemeCustomization } from './context/ThemeContext';
 import {
@@ -136,7 +137,28 @@ export default function App() {
   const [spanishCorpusSourceName, setSpanishCorpusSourceName] = useState<string | null>(null);
   const [frenchDataset, setFrenchDataset] = useState<StoredLanguageDataset | null>(null);
   const [japaneseDataset, setJapaneseDataset] = useState<StoredLanguageDataset | null>(null);
-  const [loadingCourses, setLoadingCourses] = useState<CourseId[]>(['fr', 'ja', 'kanji', 'radicals']);
+  const [extraLangEntries, setExtraLangEntries] = useState<RawVocabEntry[]>([]);
+
+  // German, Italian and Portuguese: small word lists fetched once the app has settled
+  useEffect(() => {
+    let cancelled = false;
+    const start = () => {
+      void Promise.all(EXTRA_LANGUAGES.map((l) => loadExtraLanguage(l).catch(() => [] as RawVocabEntry[]))).then((lists) => {
+        if (cancelled) return;
+        startTransition(() => {
+          setExtraLangEntries(lists.flat());
+          setLoadingCourses((prev) => prev.filter((c) => c !== 'de' && c !== 'it' && c !== 'pt'));
+        });
+      });
+    };
+    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
+    const id = w.requestIdleCallback ? w.requestIdleCallback(start, { timeout: 2500 }) : window.setTimeout(start, 1200);
+    return () => {
+      cancelled = true;
+      if (!w.requestIdleCallback) window.clearTimeout(id);
+    };
+  }, []);
+  const [loadingCourses, setLoadingCourses] = useState<CourseId[]>(['fr', 'ja', 'kanji', 'radicals', 'de', 'it', 'pt']);
   const [browseTrack, setBrowseTrack] = useState<CourseId | null>(null);
   const [donateOpen, setDonateOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
@@ -296,7 +318,7 @@ export default function App() {
         if (frLoaded) setFrenchDataset(frLoaded);
         if (jaLoaded) setJapaneseDataset(jaLoaded);
       });
-      setLoadingCourses([]);
+      setLoadingCourses((prev) => prev.filter((c) => c === 'de' || c === 'it' || c === 'pt'));
     })();
     return () => {
       cancelled = true;
@@ -368,8 +390,8 @@ export default function App() {
       seen.add(key);
       extras.push(e);
     }
-    return [...activeEntries, ...extras, ...frenchEntries, ...japaneseEntries];
-  }, [activeEntries, spanishCorpusEntries, frenchEntries, japaneseEntries]);
+    return [...activeEntries, ...extras, ...frenchEntries, ...japaneseEntries, ...extraLangEntries];
+  }, [activeEntries, spanishCorpusEntries, frenchEntries, japaneseEntries, extraLangEntries]);
 
   const spanishEntries = useMemo(
     () =>
@@ -397,17 +419,19 @@ export default function App() {
     const generatedEs = buildSpanishLevelDecks(spanishEntries, activeProfile.id);
     const generatedFr = buildFrenchLevelDecks(frenchEntries, activeProfile.id);
     const generatedJa = buildJapaneseLevelDecks(japaneseEntries, activeProfile.id);
+    const generatedExtra = buildExtraLevelDecks(extraLangEntries, activeProfile.id);
     const nonGeneratedOfficial = baseDecks.filter(
       (d) =>
         !(
           d.is_official &&
           (d.id.startsWith('deck-official-es-') ||
             d.id.startsWith('deck-official-fr-') ||
-            d.id.startsWith('deck-official-ja-'))
+            d.id.startsWith('deck-official-ja-') ||
+            /^deck-official-(de|it|pt)-/.test(d.id))
         ),
     );
-    return [...generatedEs, ...generatedFr, ...generatedJa, ...nonGeneratedOfficial];
-  }, [baseDecks, spanishEntries, frenchEntries, japaneseEntries, activeProfile.id]);
+    return [...generatedEs, ...generatedFr, ...generatedJa, ...generatedExtra, ...nonGeneratedOfficial];
+  }, [baseDecks, spanishEntries, frenchEntries, japaneseEntries, extraLangEntries, activeProfile.id]);
 
   const activeFriendships = useMemo(
     () => buildLocalFriendships(workspace),

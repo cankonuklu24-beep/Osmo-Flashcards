@@ -76,7 +76,7 @@ const HUD_DIRECTIONS: StudyDirection[] = [
   'tr-ja',
 ];
 
-const FOREIGN_LANGS: VocabLanguage[] = ['es', 'fr', 'ja'];
+const FOREIGN_LANGS: VocabLanguage[] = ['es', 'fr', 'ja', 'de', 'it', 'pt'];
 
 /** What happened to one word during this session (for the summary screen). */
 interface SessionWordLog {

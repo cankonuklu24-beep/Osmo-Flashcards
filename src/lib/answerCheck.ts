@@ -20,7 +20,7 @@ export interface TypedGrade {
 }
 
 const LEADING_ARTICLES =
-  /^(?:el|la|los|las|un|una|unos|unas|le|les|une|des|du|the|a|an|to|der|die|das|ein|eine)\s+/;
+  /^(?:el|la|los|las|un|una|unos|unas|le|les|une|des|du|the|a|an|to|der|die|das|ein|eine|il|lo|gli|uno|o|os|as|um|uma)\s+/;
 
 /** Lower-case, strip punctuation, collapse spaces. Keeps accents. */
 export function cleanAnswer(text: string): string {

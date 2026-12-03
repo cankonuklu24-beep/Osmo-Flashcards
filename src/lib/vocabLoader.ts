@@ -12,7 +12,7 @@ import type {
 } from '../types/vocab';
 
 const VALID_LEVELS: CefrLevel[] = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
-const VALID_LANGS: VocabLanguage[] = ['es', 'en', 'tr', 'fr', 'ja'];
+const VALID_LANGS: VocabLanguage[] = ['es', 'en', 'tr', 'fr', 'ja', 'de', 'it', 'pt'];
 const VALID_POS: PartOfSpeech[] = [
   'noun',
   'verb',

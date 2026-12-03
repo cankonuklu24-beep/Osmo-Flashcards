@@ -1,4 +1,4 @@
-export type VocabLanguage = 'es' | 'en' | 'tr' | 'fr' | 'ja';
+export type VocabLanguage = 'es' | 'en' | 'tr' | 'fr' | 'ja' | 'de' | 'it' | 'pt';
 export type MainHudDirection = 'es-en' | 'en-es' | 'en-tr' | 'tr-en';
 export type StudyDirection =
   | 'es-en'
@@ -13,6 +13,12 @@ export type StudyDirection =
   | 'en-ja'
   | 'ja-tr'
   | 'tr-ja'
+  | 'de-en'
+  | 'en-de'
+  | 'it-en'
+  | 'en-it'
+  | 'pt-en'
+  | 'en-pt'
   // Same-language decks: exam prep (TYT/AYT → tr-tr, SAT → en-en), definitions, facts
   | 'tr-tr'
   | 'en-en';

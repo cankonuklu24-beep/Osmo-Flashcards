@@ -647,6 +647,10 @@ export function SettingsView({
           <a href={`${import.meta.env.BASE_URL}terms.html`} className="text-slate-700 hover:underline dark:text-slate-200">
             {t(uiLang, 'Terms', 'Koşullar')}
           </a>
+          <span className="text-slate-300" aria-hidden="true">·</span>
+          <a href={`${import.meta.env.BASE_URL}credits.html`} className="text-slate-700 hover:underline dark:text-slate-200">
+            {t(uiLang, 'Credits', 'Emeği geçenler')}
+          </a>
         </div>
       </section>
 

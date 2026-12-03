@@ -7,6 +7,9 @@
  *  - English  → classic paperbacks: two coloured bands framing a cream title panel
  *  - Kanji    → a calligraphy practice sheet: indigo paper, practice squares, a red seal
  *  - Radicals → a "how it's built" diagram: one kanji pulled apart into its pieces
+ *  - German   → 1920s geometric school prints: primary circle, square and bar on off-white
+ *  - Italian  → mid-century travel-poster colour: terracotta sun over green stripes
+ *  - Portuguese → blue-and-white tiles (azulejos) as a simple repeating pattern
  */
 import type { CourseId } from './HomeView';
 
@@ -172,7 +175,77 @@ function radicals(): Poster {
   };
 }
 
+function german(): Poster {
+  return {
+    textColor: '#151515',
+    art: (
+      <svg viewBox="0 0 400 250" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full" aria-hidden="true">
+        <rect width="400" height="250" fill="#F2EEE3" />
+        <circle cx="300" cy="96" r="70" fill="#E3B505" />
+        <rect x="214" y="132" width="96" height="96" fill="#C62E1F" />
+        <rect x="0" y="206" width="400" height="10" fill="#151515" />
+        <text x="30" y="132" fontSize="132" fontWeight="900" fill="#151515" fontFamily={HEAVY}>
+          ß
+        </text>
+        <text x="324" y="196" fontSize="12" fontWeight="800" letterSpacing="4" fill="#151515" fontFamily={HEAVY}>
+          A1—C1
+        </text>
+      </svg>
+    ),
+  };
+}
+
+function italian(): Poster {
+  return {
+    textColor: '#1F2A1C',
+    art: (
+      <svg viewBox="0 0 400 250" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full" aria-hidden="true">
+        <rect width="400" height="250" fill="#F6E7C8" />
+        <circle cx="300" cy="92" r="64" fill="#D9643A" />
+        {[0, 1, 2, 3].map((i) => (
+          <rect key={i} x="0" y={150 + i * 26} width="400" height="13" fill="#3F8A4F" fillOpacity={0.9 - i * 0.18} />
+        ))}
+        <text x="34" y="128" fontSize="124" fontWeight="900" fill="#1F2A1C" fontFamily={SERIF}>
+          è
+        </text>
+      </svg>
+    ),
+  };
+}
+
+function portuguese(): Poster {
+  const tiles = [];
+  for (let r = 0; r < 4; r++) {
+    for (let c = 0; c < 4; c++) {
+      const x = 216 + c * 46;
+      const y = 22 + r * 46;
+      tiles.push(
+        <g key={`${r}-${c}`}>
+          <rect x={x} y={y} width="44" height="44" fill="#F4F7FB" stroke="#1F4E9C" strokeWidth="1.5" />
+          <circle cx={x + 22} cy={y + 22} r="9" fill="none" stroke="#1F4E9C" strokeWidth="3" />
+          <path d={`M${x} ${y + 22} L${x + 22} ${y} L${x + 44} ${y + 22} L${x + 22} ${y + 44} Z`} fill="none" stroke="#1F4E9C" strokeWidth="1.5" />
+        </g>,
+      );
+    }
+  }
+  return {
+    textColor: '#12306A',
+    art: (
+      <svg viewBox="0 0 400 250" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full" aria-hidden="true">
+        <rect width="400" height="250" fill="#E8EEF8" />
+        {tiles}
+        <text x="30" y="132" fontSize="128" fontWeight="900" fill="#12306A" fontFamily={HEAVY}>
+          ã
+        </text>
+      </svg>
+    ),
+  };
+}
+
 export const COURSE_POSTERS: Record<CourseId, () => Poster> = {
+  de: german,
+  it: italian,
+  pt: portuguese,
   es: spanish,
   ja: japanese,
   kanji,

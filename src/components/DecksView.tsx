@@ -72,7 +72,7 @@ interface DecksViewProps {
   onStartCourse: (direction: StudyDirection, deckId?: string) => void;
 }
 
-const DIRECTIONS: StudyDirection[] = ['es-en', 'en-es', 'fr-en', 'en-fr', 'ja-en', 'en-ja', 'en-tr', 'tr-en', 'tr-tr', 'en-en'];
+const DIRECTIONS: StudyDirection[] = ['es-en', 'en-es', 'fr-en', 'en-fr', 'de-en', 'en-de', 'it-en', 'en-it', 'pt-en', 'en-pt', 'ja-en', 'en-ja', 'en-tr', 'tr-en', 'tr-tr', 'en-en'];
 
 interface CardRow {
   key: number;
@@ -112,7 +112,8 @@ export function DecksView({
   onStartCourse,
 }: DecksViewProps) {
   const pins = usePins();
-  const [filterDir, setFilterDir] = useState<StudyDirection | 'ALL'>('ALL');
+  const [filterLang, setFilterLang] = useState<DeckGroup | 'all'>('all');
+  const [playDeckId, setPlayDeckId] = useState<string | null>(null);
   const [showBuilder, setShowBuilder] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [challengeDeckId, setChallengeDeckId] = useState<string | null>(null);
@@ -231,9 +232,17 @@ export function DecksView({
   }, [builderRequest]);
 
   const filteredDecks = useMemo(() => {
-    if (filterDir === 'ALL') return decks;
-    return decks.filter((d) => d.direction === filterDir);
-  }, [decks, filterDir]);
+    if (filterLang === 'all') return decks;
+    if (filterLang === 'mine') return decks.filter((d) => !d.is_official);
+    return decks.filter((d) => deckGroupOf(d) === filterLang);
+  }, [decks, filterLang]);
+
+  // Only show the language buttons that have something in them
+  const groupsPresent = useMemo(() => {
+    const present = new Set<DeckGroup>(decks.map(deckGroupOf));
+    if (decks.some((d) => !d.is_official)) present.add('mine');
+    return DECK_GROUPS.filter((g) => present.has(g.id));
+  }, [decks]);
 
   const handleCopyShareLink = (deck: VocabularyDeck) => {
     const url = `${window.location.origin}${import.meta.env.BASE_URL}?deck=${deck.share_code}`;
@@ -722,30 +731,30 @@ export function DecksView({
         </form>
       )}
 
-      {/* Direction filter */}
-      <div className="va-inset flex w-fit flex-wrap items-center gap-1 p-1">
-        {(['ALL', ...Array.from(new Set<StudyDirection>([...DIRECTIONS, ...decks.map((d) => d.direction)]))] as Array<
-          StudyDirection | 'ALL'
-        >).map((dir) => (
+      {/* Language filter */}
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label={t(uiLang, 'Show decks for', 'Desteleri göster')}>
+        {[{ id: 'all' as const, icon: null, label: { en: 'All', tr: 'Tümü' } }, ...groupsPresent].map((g) => (
           <button
-            key={dir}
+            key={g.id}
             type="button"
-            onClick={() => setFilterDir(dir)}
-            className={`px-3 py-1.5 text-xs font-semibold transition-colors va-radius-xs cursor-pointer ${
-              filterDir === dir
-                ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-800 dark:text-slate-100'
-                : 'text-slate-600 dark:text-slate-300'
+            onClick={() => setFilterLang(g.id)}
+            aria-pressed={filterLang === g.id}
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+              filterLang === g.id
+                ? 'border-transparent va-accent-bg'
+                : 'border-slate-200 bg-white/70 text-slate-700 hover:border-[var(--va-accent)] dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-200'
             }`}
           >
-            {dir === 'ALL' ? t(uiLang, 'All', 'Tümü') : DIRECTION_LABELS[dir].short}
+            {g.icon && <img src={iconUrl(g.icon)} alt="" className="h-4 w-4" />}
+            {g.label[uiLang]}
           </button>
         ))}
       </div>
 
       {/* Courses that come with Osmo: pin any of them to Home */}
-      {filterDir === 'ALL' && (
+      {(filterLang === 'all' || COURSES.some((c) => c.id === filterLang)) && filterLang !== 'mine' && (
         <DeckSection title={t(uiLang, 'Courses', 'Kurslar')}>
-          {COURSES.map((c) => {
+          {COURSES.filter((c) => filterLang === 'all' || c.id === filterLang || (filterLang === 'kanji' && c.id === 'radicals')).map((c) => {
             const key = pinKey('course', c.id);
             const pinned = pins.includes(key);
             return (
@@ -800,13 +809,20 @@ export function DecksView({
         />
       )}
 
-      <DeckSection title={t(uiLang, 'Osmo decks', 'Osmo desteleri')}>
-        {curatedDecks.length === 0 ? (
-          <p className="text-sm text-slate-500">{t(uiLang, 'Nothing here for this language yet.', 'Bu dil için henüz bir şey yok.')}</p>
-        ) : (
-          curatedDecks.map((deck) => renderDeck(deck))
-        )}
-      </DeckSection>
+      {filterLang !== 'mine' &&
+        DECK_GROUPS.filter((g) => g.id !== 'mine').map((g) => {
+          const list = curatedDecks.filter((d) => deckGroupOf(d) === g.id);
+          if (list.length === 0) return null;
+          return (
+            <DeckSection
+              key={g.id}
+              title={`${g.label[uiLang]} ${t(uiLang, 'decks', 'desteleri')}`}
+              icon={g.icon ? iconUrl(g.icon) : undefined}
+            >
+              {list.map((deck) => renderDeck(deck))}
+            </DeckSection>
+          );
+        })}
 
     </div>
   );
@@ -815,13 +831,23 @@ export function DecksView({
     return (
       <article key={deck.id} className="va-card flex flex-col overflow-hidden">
         {deck.cover_image && <img src={deck.cover_image} alt="" className="h-36 w-full object-cover" />}
-        <div className="flex flex-1 flex-col justify-between p-5">
+        <div className="flex flex-1 flex-col justify-between p-4">
           <div>
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
-              <span>{DIRECTION_LABELS[deck.direction][uiLang]}</span>
-              <span aria-hidden="true">·</span>
-              <span>{deck.cefr_level}</span>
-              <span aria-hidden="true">·</span>
+              {!deck.is_official && (
+                <>
+                  <span>{DIRECTION_LABELS[deck.direction][uiLang]}</span>
+                  <span aria-hidden="true">·</span>
+                </>
+              )}
+              {deck.cefr_level !== 'Unassigned' && !/^deck-official-ja-(kanji|radicals)$/.test(deck.id) && (
+                <>
+                  <span className="rounded-full bg-slate-100 px-1.5 py-0.5 font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                    {deck.cefr_level.replace('JLPT ', '')}
+                  </span>
+                  <span aria-hidden="true">·</span>
+                </>
+              )}
               <span className="tabular-nums">
                 {deck.sense_ids.length.toLocaleString()} {t(uiLang, 'words', 'kelime')}
               </span>
@@ -837,13 +863,13 @@ export function DecksView({
               )}
             </div>
 
-            <h3 className="font-display mt-2 text-lg text-slate-900 dark:text-slate-100">{deck.title}</h3>
+            <h3 className="font-display mt-1.5 text-lg leading-snug text-slate-900 dark:text-slate-100">{deck.title}</h3>
             {deck.description && !deck.is_official && (
               <p className="mt-1 line-clamp-1 text-sm text-slate-600 dark:text-slate-400">{deck.description}</p>
             )}
           </div>
 
-          <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-200/60 pt-4 dark:border-slate-700/60">
+          <div className="mt-3 flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => onStartDeck(deck)}
@@ -877,32 +903,12 @@ export function DecksView({
 
             <button
               type="button"
-              onClick={() => onPlayGame(deck, 'match')}
-              aria-label={t(uiLang, 'Link Up', 'Bağla')}
-              title={t(uiLang, 'Link Up', 'Bağla')}
-              className="va-btn-secondary inline-flex h-9 w-9 items-center justify-center rounded-full cursor-pointer"
+              onClick={() => setPlayDeckId((prev) => (prev === deck.id ? null : deck.id))}
+              aria-expanded={playDeckId === deck.id}
+              className="va-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold whitespace-nowrap cursor-pointer"
             >
-              <Link2 className="h-4 w-4" aria-hidden="true" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onPlayGame(deck, 'meteor')}
-              aria-label={t(uiLang, 'Meteor Defense', 'Meteor Savunması')}
-              title={t(uiLang, 'Meteor Defense', 'Meteor Savunması')}
-              className="va-btn-secondary inline-flex h-9 w-9 items-center justify-center rounded-full cursor-pointer"
-            >
-              <Shield className="h-4 w-4" aria-hidden="true" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setChallengeDeckId((prev) => (prev === deck.id ? null : deck.id))}
-              aria-label={t(uiLang, 'Challenge a friend', 'Arkadaşına meydan oku')}
-              title={t(uiLang, 'Challenge a friend', 'Arkadaşına meydan oku')}
-              className="va-btn-secondary inline-flex h-9 w-9 items-center justify-center rounded-full cursor-pointer"
-            >
-              <Swords className="h-4 w-4" aria-hidden="true" />
+              <Gamepad2 className="h-3.5 w-3.5" aria-hidden="true" />
+              {t(uiLang, 'Play', 'Oyna')}
             </button>
 
             {deck.id.startsWith('community-') && !deck.id.startsWith('community-featured-') && cloudEnabled && (
@@ -935,6 +941,45 @@ export function DecksView({
               </button>
             )}
           </div>
+
+          {playDeckId === deck.id && (
+            <div className="va-inset mt-3 grid gap-1.5 p-2 sm:grid-cols-3">
+              {[
+                { id: 'match' as const, icon: Link2, label: t(uiLang, 'Link Up', 'Bağla'), hint: t(uiLang, 'Match pairs', 'Eşleri bul') },
+                { id: 'meteor' as const, icon: Shield, label: t(uiLang, 'Meteor Defense', 'Meteor Savunması'), hint: t(uiLang, 'Type fast', 'Hızlı cevapla') },
+              ].map((g) => (
+                <button
+                  key={g.id}
+                  type="button"
+                  onClick={() => {
+                    setPlayDeckId(null);
+                    onPlayGame(deck, g.id);
+                  }}
+                  className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-semibold text-slate-800 hover:bg-white/70 dark:text-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                >
+                  <g.icon className="h-4 w-4 shrink-0 va-accent-text" aria-hidden="true" />
+                  <span className="min-w-0">
+                    <span className="block">{g.label}</span>
+                    <span className="block text-[11px] font-normal text-slate-500">{g.hint}</span>
+                  </span>
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => {
+                  setPlayDeckId(null);
+                  setChallengeDeckId((prev) => (prev === deck.id ? null : deck.id));
+                }}
+                className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-semibold text-slate-800 hover:bg-white/70 dark:text-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+              >
+                <Swords className="h-4 w-4 shrink-0 va-accent-text" aria-hidden="true" />
+                <span className="min-w-0">
+                  <span className="block">{t(uiLang, 'Challenge a friend', 'Arkadaşına meydan oku')}</span>
+                  <span className="block text-[11px] font-normal text-slate-500">{t(uiLang, 'Beat their score', 'Skorunu geç')}</span>
+                </span>
+              </button>
+            </div>
+          )}
 
           {challengeDeckId === deck.id && (
             <div className="va-inset mt-3 p-3">
@@ -984,13 +1029,40 @@ export function DecksView({
   }
 }
 
-function DeckSection({ title, children }: { title: string; children: React.ReactNode }) {
+function DeckSection({ title, icon, children }: { title: string; icon?: string; children: React.ReactNode }) {
   return (
     <section>
-      <h2 className="font-display mb-3 text-xl text-slate-900 dark:text-slate-100">{title}</h2>
-      <div className="grid gap-4 md:grid-cols-2">{children}</div>
+      <h2 className="font-display mb-3 flex items-center gap-2 text-xl text-slate-900 dark:text-slate-100">
+        {icon && <img src={icon} alt="" className="h-6 w-6" />}
+        {title}
+      </h2>
+      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{children}</div>
     </section>
   );
+}
+
+type DeckGroup = 'es' | 'fr' | 'ja' | 'kanji' | 'de' | 'it' | 'pt' | 'en' | 'mine';
+
+const DECK_GROUPS: Array<{ id: DeckGroup; icon: string | null; label: { en: string; tr: string } }> = [
+  { id: 'es', icon: COURSE_ICON.es, label: { en: 'Spanish', tr: 'İspanyolca' } },
+  { id: 'fr', icon: COURSE_ICON.fr, label: { en: 'French', tr: 'Fransızca' } },
+  { id: 'de', icon: COURSE_ICON.de, label: { en: 'German', tr: 'Almanca' } },
+  { id: 'it', icon: COURSE_ICON.it, label: { en: 'Italian', tr: 'İtalyanca' } },
+  { id: 'pt', icon: COURSE_ICON.pt, label: { en: 'Portuguese', tr: 'Portekizce' } },
+  { id: 'ja', icon: COURSE_ICON.ja, label: { en: 'Japanese', tr: 'Japonca' } },
+  { id: 'kanji', icon: COURSE_ICON.kanji, label: { en: 'Kanji', tr: 'Kanji' } },
+  { id: 'en', icon: COURSE_ICON.en, label: { en: 'English', tr: 'İngilizce' } },
+  { id: 'mine', icon: null, label: { en: 'My decks', tr: 'Destelerim' } },
+];
+
+/** Which language button a deck sits under. */
+function deckGroupOf(deck: VocabularyDeck): DeckGroup {
+  if (/^deck-official-ja-(kanji|radicals)/.test(deck.id)) return 'kanji';
+  const [a, b] = deck.direction.split('-');
+  for (const lang of [a, b]) {
+    if (lang === 'es' || lang === 'fr' || lang === 'ja' || lang === 'de' || lang === 'it' || lang === 'pt') return lang;
+  }
+  return 'en';
 }
 
 /** Put a course or deck on Home (or take it off). */

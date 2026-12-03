@@ -34,7 +34,7 @@ import { usePrefs } from '../lib/prefs';
 import { COURSE_POSTERS } from './CoursePosters';
 import { COURSE_ICON, deckIconUrl, iconUrl, pin, pinKey, unpin, usePins } from '../lib/pins';
 
-export type CourseId = 'es' | 'ja' | 'kanji' | 'radicals' | 'fr' | 'en';
+export type CourseId = 'es' | 'ja' | 'kanji' | 'radicals' | 'fr' | 'de' | 'it' | 'pt' | 'en';
 
 export interface CourseDef {
   id: CourseId;
@@ -158,6 +158,39 @@ export const COURSES: CourseDef[] = [
     art: letterArt(['ç', 'è', 'œ', 'à', 'ê', 'ô', 'ï']),
   },
   {
+    id: 'de',
+    title: { en: 'German', tr: 'Almanca' },
+    tagline: { en: 'Beginner to advanced', tr: 'Başlangıçtan ileriye' },
+    glyph: 'ß',
+    bg: '#FFD66B',
+    ink: '#5A3B00',
+    shape: '#F2BF3F',
+    direction: 'de-en',
+    art: letterArt(['ä', 'ö', 'ü', 'ß', 'sch', 'ei', 'ch']),
+  },
+  {
+    id: 'it',
+    title: { en: 'Italian', tr: 'İtalyanca' },
+    tagline: { en: 'Beginner to advanced', tr: 'Başlangıçtan ileriye' },
+    glyph: 'è',
+    bg: '#9EE0A8',
+    ink: '#14532D',
+    shape: '#7CCB88',
+    direction: 'it-en',
+    art: letterArt(['à', 'gli', 'ò', 'ù', 'ì', 'gn', 'zz']),
+  },
+  {
+    id: 'pt',
+    title: { en: 'Portuguese', tr: 'Portekizce' },
+    tagline: { en: 'Beginner to advanced', tr: 'Başlangıçtan ileriye' },
+    glyph: 'ã',
+    bg: '#FFB3A1',
+    ink: '#7A2412',
+    shape: '#F5957F',
+    direction: 'pt-en',
+    art: letterArt(['ç', 'õ', 'ê', 'lh', 'nh', 'á', 'ô']),
+  },
+  {
     id: 'en',
     title: { en: 'English', tr: 'İngilizce' },
     tagline: { en: 'Vocabulary', tr: 'Kelime' },
@@ -173,7 +206,7 @@ export const COURSES: CourseDef[] = [
 export function courseIdForDirection(direction: StudyDirection): CourseId {
   const [a, b] = direction.split('-');
   for (const lang of [a, b]) {
-    if (lang === 'es' || lang === 'ja' || lang === 'fr') return lang;
+    if (lang === 'es' || lang === 'ja' || lang === 'fr' || lang === 'de' || lang === 'it' || lang === 'pt') return lang;
   }
   return 'en';
 }
@@ -305,6 +338,9 @@ export function HomeView({
         else result.ja++;
       }
       else if (a === 'fr' || b === 'fr') result.fr++;
+      else if (a === 'de' || b === 'de') result.de++;
+      else if (a === 'it' || b === 'it') result.it++;
+      else if (a === 'pt' || b === 'pt') result.pt++;
       else if ((a === 'en' && b === 'tr') || (a === 'tr' && b === 'en')) result.en++;
     }
     return result;
