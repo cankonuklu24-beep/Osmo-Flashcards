@@ -23,6 +23,7 @@ import {
   type Curriculum,
   type StageCounts,
 } from './mastery';
+import { isScriptLevel } from './scriptCourses';
 
 export interface PlanOptions {
   sessionLimit: number;
@@ -62,7 +63,28 @@ export function pickNewCards(
   const byId = new Map(candidates.map((c) => [c.senseId, c]));
   const picked: StudyCard[] = [];
 
+  // Reading courses go strictly step by step: no words to sound out before the letters are
+  // familiar. (Ordinary levels each keep their first set open, so any level can be started.)
+  let stageOpen = true;
   for (const level of curriculum.levels) {
+    const staged = isScriptLevel(level.level);
+    if (staged) {
+      if (!stageOpen) continue;
+      let total = 0;
+      let familiar = 0;
+      for (const chapter of level.chapters) {
+        for (const set of chapter.sets) {
+          for (const id of set.senseIds) {
+            const card = byId.get(id);
+            if (!card) continue;
+            total++;
+            const stage = masteryStage(srsMap[`${direction}:${id}`], cardTypable(card));
+            if (stage !== 'new' && stage !== 'introduced') familiar++;
+          }
+        }
+      }
+      stageOpen = total === 0 || familiar / total >= UNLOCK_THRESHOLD;
+    }
     let prevShare = 1;
     levelLoop: for (const chapter of level.chapters) {
       for (const set of chapter.sets) {

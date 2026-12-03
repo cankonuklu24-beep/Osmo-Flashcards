@@ -28,15 +28,16 @@ function loadKanji(char: string): Promise<KanjiStrokes | null> {
   return bundles.get(b)!.then((m) => m?.[hex] ?? null);
 }
 
-/** Kanji characters found in a piece of text (kana and Latin letters are skipped). */
-export function kanjiIn(text: string): string[] {
-  return Array.from(new Set(Array.from(text).filter((c) => /[一-鿿々]/.test(c)))).slice(0, 6);
+/** Kanji characters found in a piece of text (kana and Latin letters are skipped, unless `kana` is set). */
+export function kanjiIn(text: string, kana = false): string[] {
+  const wanted = kana ? /[一-鿿々ぁ-ゖァ-ヺ]/ : /[一-鿿々]/;
+  return Array.from(new Set(Array.from(text).filter((c) => wanted.test(c)))).slice(0, 6);
 }
 
 const STROKE_MS = 550;
 
-export function StrokeOrder({ text, uiLang }: { text: string; uiLang: UiLanguage }) {
-  const chars = useMemo(() => kanjiIn(text), [text]);
+export function StrokeOrder({ text, uiLang, kana = false }: { text: string; uiLang: UiLanguage; kana?: boolean }) {
+  const chars = useMemo(() => kanjiIn(text, kana), [text, kana]);
   const [active, setActive] = useState(0);
   const char = chars[Math.min(active, chars.length - 1)];
   const [data, setData] = useState<KanjiStrokes | null>(null);

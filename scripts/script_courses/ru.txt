@@ -1,0 +1,193 @@
+# Russian: Cyrillic alphabet, sound-it-out words, first words.
+# Written for Osmo. Line formats are explained in scripts/build_script_courses.py.
+@lang ru | Russian
+@deck alphabet | Russian alphabet | All 33 Cyrillic letters and the sound each one makes. Friendly look-alikes first, new shapes last.
+L | А а | a | like a in "father" | атом | atom
+L | К к | k | like k in "kit" | кот | cat
+L | М м | m | like m in "map" | мама | mum
+L | О о | o | like o in "more" when stressed; unstressed it relaxes towards a | окно | window
+L | Т т | t | like t in "top" | там | there
+L | В в | v | looks like B, sounds like v in "van" | вода | water | | T
+L | Н н | n | looks like H, sounds like n in "no" | нос | nose | | T
+L | Р р | r | looks like P, but it is a rolled r | рис | rice | | T
+L | С с | s | looks like C, always s as in "sun" | суп | soup | | T
+L | У у | u | looks like y, sounds like oo in "moon" | утро | morning | | T
+L | Х х | kh | looks like X; a rough h, like ch in Scottish "loch" | хлеб | bread | h | T
+L | Е е | ye | like ye in "yes"; after a consonant closer to e in "met" | Европа | Europe | e, je | T
+L | Ё ё | yo | like yo in "yonder"; always stressed | ёлка | Christmas tree | jo, io | T
+L | Б б | b | like b in "book" | банк | bank
+L | Г г | g | like g in "go" | город | city | | T
+L | Д д | d | like d in "dog" | дом | house
+L | З з | z | looks like the number 3, sounds like z in "zoo" | зима | winter | | T
+L | И и | i | looks like a backwards N, sounds like ee in "see" | игра | game | ee | T
+L | Й й | y (as in boy) | a short y, like y in "boy" | май | May | j, i
+L | Л л | l | like l in "lamp" | лимон | lemon
+L | П п | p | like p in "pen"; same shape as Greek pi | парк | park | | T
+L | Ф ф | f | like f in "fun" | фото | photo
+L | Э э | e | like e in "met" | это | this
+L | Ю ю | yu | like the word "you" | юг | south | ju, iu
+L | Я я | ya | looks like a backwards R, sounds like ya in "yard" | яблоко | apple | ja, ia | T
+L | Ж ж | zh | like s in "measure" | журнал | magazine
+L | Ц ц | ts | like ts in "cats" | цирк | circus | c, tz
+L | Ч ч | ch | looks like the number 4, sounds like ch in "chair" | чай | tea | | T
+L | Ш ш | sh | like sh in "shop" | школа | school | | T
+L | Щ щ | shch | a longer, softer sh, as in "fresh cheese" | борщ | borscht | sch, shh | T
+L | Ы ы | y (hard i) | no English match: say i in "bit" with the tongue pulled back | сыр | cheese | i | T
+L | Ь ь | soft sign | no sound of its own; it softens the consonant before it | день | day | soft | T
+L | Ъ ъ | hard sign | no sound of its own; a tiny break between a consonant and the vowel after it | объект | object | hard | T
+
+@deck read | Read Russian: words you already know | Sound out each word. You will recognise most of them the moment you read them.
+R | такси | taksi | taxi
+R | банк | bank | bank
+R | парк | park | park
+R | кафе | kafe | café
+R | метро | metro | metro, underground
+R | суп | sup | soup
+R | салат | salat | salad
+R | лимон | limon | lemon (TR: limon)
+R | банан | banan | banana
+R | кофе | kofe | coffee
+R | чай | chay | tea (TR: çay) | chai
+R | пицца | pitstsa | pizza | pizza, pitsa
+R | шоколад | shokolad | chocolate
+R | водка | vodka | vodka
+R | ресторан | restoran | restaurant (TR: restoran)
+R | аэропорт | aeroport | airport
+R | телефон | telefon | telephone (TR: telefon)
+R | компьютер | kompyuter | computer | kompiuter, komputer
+R | интернет | internet | internet
+R | телевизор | televizor | television
+R | радио | radio | radio
+R | камера | kamera | camera (TR: kamera)
+R | музыка | muzyka | music | muzika
+R | гитара | gitara | guitar (TR: gitar)
+R | театр | teatr | theatre
+R | фильм | film | film
+R | актёр | aktyor | actor (TR: aktör) | aktor
+R | режиссёр | rezhissyor | film director (TR: rejisör) | rezhisser, rezhissior
+R | доктор | doktor | doctor (TR: doktor)
+R | студент | student | student
+R | журналист | zhurnalist | journalist
+R | турист | turist | tourist (TR: turist)
+R | президент | prezident | president
+R | университет | universitet | university
+R | футбол | futbol | football (TR: futbol)
+R | спорт | sport | sport
+R | паспорт | pasport | passport (TR: pasaport)
+R | виза | viza | visa (TR: vize)
+R | билет | bilet | ticket (TR: bilet)
+R | автобус | avtobus | bus (TR: otobüs)
+R | офис | ofis | office (TR: ofis)
+R | бизнес | biznes | business
+R | проблема | problema | problem (TR: problem)
+R | космос | kosmos | space, the cosmos
+R | спутник | sputnik | satellite; the first one was called Sputnik
+R | робот | robot | robot
+R | йогурт | yogurt | yoghurt (TR: yoğurt) | iogurt, jogurt
+R | диван | divan | sofa (TR: divan)
+R | Москва | Moskva | Moscow
+R | Россия | Rossiya | Russia | Rossia, Rosiya
+R | Америка | Amerika | America
+R | Лондон | London | London
+R | Турция | Turtsiya | Turkey | Turtsia, Turciya
+R | Стамбул | Stambul | Istanbul
+
+@deck words | Russian first words | The words you will meet first: greetings, people, everyday things, numbers.
+W | привет | hi | privet
+W | здравствуйте | hello (polite) | zdravstvuyte | The first в is silent: "zdrastvuyte".
+W | пока | bye | poka
+W | до свидания | goodbye | do svidaniya
+W | спасибо | thank you | spasibo
+W | пожалуйста | please; you're welcome | pozhaluysta | Usually said "pazhalsta".
+W | да | yes | da
+W | нет | no | net
+W | извините | excuse me; sorry | izvinite
+W | хорошо | good; okay | khorosho
+W | плохо | badly; bad | plokho
+W | я | I | ya
+W | ты | you (to a friend) | ty
+W | он | he | on
+W | она | she | ona
+W | мы | we | my
+W | вы | you (polite or plural) | vy
+W | они | they | oni
+W | это | this; it is | eto
+W | что | what | chto | Said "shto".
+W | кто | who | kto
+W | где | where | gde
+W | когда | when | kogda
+W | почему | why | pochemu
+W | как | how | kak
+W | сколько | how much; how many | skolko
+W | друг | friend | drug
+W | мама | mum | mama
+W | папа | dad | papa
+W | брат | brother | brat
+W | сестра | sister | sestra
+W | человек | person | chelovek
+W | мужчина | man | muzhchina
+W | женщина | woman | zhenshchina
+W | ребёнок | child | rebyonok
+W | семья | family | semya
+W | дом | house; home | dom
+W | вода | water | voda
+W | хлеб | bread | khleb
+W | молоко | milk | moloko
+W | еда | food | yeda
+W | книга | book | kniga
+W | город | city | gorod
+W | улица | street | ulitsa
+W | машина | car | mashina
+W | работа | work; job | rabota
+W | школа | school | shkola
+W | деньги | money | dengi
+W | время | time | vremya
+W | день | day | den
+W | ночь | night | noch
+W | утро | morning | utro
+W | вечер | evening | vecher
+W | год | year | god
+W | имя | first name | imya
+W | язык | language; tongue | yazyk
+W | слово | word | slovo
+W | быть | to be | byt
+W | есть | to eat; there is | yest
+W | пить | to drink | pit
+W | идти | to go (on foot) | idti
+W | знать | to know | znat
+W | хотеть | to want | khotet
+W | говорить | to speak; to say | govorit
+W | любить | to love | lyubit
+W | понимать | to understand | ponimat
+W | делать | to do; to make | delat
+W | жить | to live | zhit
+W | работать | to work | rabotat
+W | читать | to read | chitat
+W | смотреть | to watch; to look | smotret
+W | большой | big | bolshoy
+W | маленький | small | malenkiy
+W | новый | new | novyy
+W | старый | old | staryy
+W | красивый | beautiful | krasivyy
+W | хороший | good | khoroshiy
+W | сегодня | today | segodnya | The г is said like v: "sevodnya".
+W | завтра | tomorrow | zavtra
+W | вчера | yesterday | vchera
+W | сейчас | now | seychas
+W | здесь | here | zdes
+W | там | there | tam
+W | очень | very | ochen
+W | много | a lot; many | mnogo
+W | и | and | i
+W | или | or | ili
+W | но | but | no
+W | один | one | odin
+W | два | two | dva
+W | три | three | tri
+W | четыре | four | chetyre
+W | пять | five | pyat
+W | шесть | six | shest
+W | семь | seven | sem
+W | восемь | eight | vosem
+W | девять | nine | devyat
+W | десять | ten | desyat

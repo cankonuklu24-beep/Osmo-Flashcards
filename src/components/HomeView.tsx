@@ -32,9 +32,10 @@ import { getStreakRequirement } from '../lib/xp';
 import { dateKey } from '../services/vocabStore';
 import { usePrefs } from '../lib/prefs';
 import { COURSE_POSTERS } from './CoursePosters';
+import { KANA_DECK_ID, isReadingKind, isScriptLanguage } from '../lib/scriptCourses';
 import { COURSE_ICON, deckIconUrl, iconUrl, pin, pinKey, unpin, usePins } from '../lib/pins';
 
-export type CourseId = 'es' | 'ja' | 'kanji' | 'radicals' | 'fr' | 'de' | 'it' | 'pt' | 'en';
+export type CourseId = 'es' | 'ja' | 'kana' | 'kanji' | 'radicals' | 'fr' | 'de' | 'it' | 'pt' | 'ru' | 'el' | 'ar' | 'hi' | 'ko' | 'zh' | 'en';
 
 export interface CourseDef {
   id: CourseId;
@@ -121,6 +122,19 @@ export const COURSES: CourseDef[] = [
     art: letterArt(['あ', '語', 'カ', '本', 'ん', '字', 'ツ']),
   },
   {
+    id: 'kana',
+    title: { en: 'Kana', tr: 'Kana' },
+    tagline: { en: 'Read hiragana & katakana', tr: 'Hiragana ve katakana oku' },
+    glyph: 'あ',
+    bg: '#FFD1DC',
+    ink: '#7A1638',
+    shape: '#F7B3C4',
+    direction: 'ja-en',
+    art: letterArt(['あ', 'ア', 'か', 'ツ', 'ね', 'シ', 'ん']),
+    deckId: KANA_DECK_ID,
+    unit: { en: 'cards', tr: 'kart' },
+  },
+  {
     id: 'kanji',
     title: { en: 'Kanji', tr: 'Kanji' },
     tagline: { en: 'Japanese characters', tr: 'Japonca karakterler' },
@@ -191,6 +205,78 @@ export const COURSES: CourseDef[] = [
     art: letterArt(['ç', 'õ', 'ê', 'lh', 'nh', 'á', 'ô']),
   },
   {
+    id: 'ru',
+    title: { en: 'Russian', tr: 'Rusça' },
+    tagline: { en: 'Alphabet & first words', tr: 'Alfabe ve ilk kelimeler' },
+    glyph: 'Я',
+    bg: '#B9D4FF',
+    ink: '#14336E',
+    shape: '#9BBFF7',
+    direction: 'ru-en',
+    art: letterArt(['Я', 'Ж', 'Д', 'Ш', 'Ю', 'Ф', 'Ы']),
+    unit: { en: 'cards', tr: 'kart' },
+  },
+  {
+    id: 'el',
+    title: { en: 'Greek', tr: 'Yunanca' },
+    tagline: { en: 'Alphabet, modern & ancient', tr: 'Alfabe, modern ve antik' },
+    glyph: 'Ω',
+    bg: '#A9E4F2',
+    ink: '#0B4A5E',
+    shape: '#8AD3E6',
+    direction: 'el-en',
+    art: letterArt(['Ω', 'λ', 'Σ', 'φ', 'π', 'Δ', 'ψ']),
+    unit: { en: 'cards', tr: 'kart' },
+  },
+  {
+    id: 'ar',
+    title: { en: 'Arabic', tr: 'Arapça' },
+    tagline: { en: 'Alphabet & first words', tr: 'Alfabe ve ilk kelimeler' },
+    glyph: 'ع',
+    bg: '#BFE8C6',
+    ink: '#14532D',
+    shape: '#A2D9AB',
+    direction: 'ar-en',
+    art: letterArt(['ع', 'ب', 'ش', 'ق', 'ك', 'م', 'ي']),
+    unit: { en: 'cards', tr: 'kart' },
+  },
+  {
+    id: 'hi',
+    title: { en: 'Hindi', tr: 'Hintçe' },
+    tagline: { en: 'Devanagari & first words', tr: 'Devanagari ve ilk kelimeler' },
+    glyph: 'अ',
+    bg: '#FFD9A8',
+    ink: '#7A3D0A',
+    shape: '#F7C488',
+    direction: 'hi-en',
+    art: letterArt(['अ', 'क', 'ह', 'म', 'ज', 'न', 'स']),
+    unit: { en: 'cards', tr: 'kart' },
+  },
+  {
+    id: 'ko',
+    title: { en: 'Korean', tr: 'Korece' },
+    tagline: { en: 'Hangul & first words', tr: 'Hangul ve ilk kelimeler' },
+    glyph: '한',
+    bg: '#D9C8FF',
+    ink: '#3B1D7A',
+    shape: '#C4AEF7',
+    direction: 'ko-en',
+    art: letterArt(['한', 'ㄱ', 'ㅏ', '글', 'ㅎ', 'ㅂ', '요']),
+    unit: { en: 'cards', tr: 'kart' },
+  },
+  {
+    id: 'zh',
+    title: { en: 'Chinese', tr: 'Çince' },
+    tagline: { en: 'Pinyin, characters & first words', tr: 'Pinyin, karakterler ve ilk kelimeler' },
+    glyph: '中',
+    bg: '#FFB8B0',
+    ink: '#7A1410',
+    shape: '#F79C92',
+    direction: 'zh-en',
+    art: letterArt(['中', '好', '人', '水', '大', '学', '字']),
+    unit: { en: 'cards', tr: 'kart' },
+  },
+  {
     id: 'en',
     title: { en: 'English', tr: 'İngilizce' },
     tagline: { en: 'Vocabulary', tr: 'Kelime' },
@@ -207,6 +293,7 @@ export function courseIdForDirection(direction: StudyDirection): CourseId {
   const [a, b] = direction.split('-');
   for (const lang of [a, b]) {
     if (lang === 'es' || lang === 'ja' || lang === 'fr' || lang === 'de' || lang === 'it' || lang === 'pt') return lang;
+    if (isScriptLanguage(lang)) return lang as CourseId;
   }
   return 'en';
 }
@@ -246,9 +333,10 @@ export function courseMatchesEntry(id: CourseId, e: RawVocabEntry): boolean {
   if (id === 'en') {
     return (e.language === 'en' && e.target_language === 'tr') || (e.language === 'tr' && e.target_language === 'en');
   }
-  if (id === 'ja' || id === 'kanji' || id === 'radicals') {
+  if (id === 'ja' || id === 'kana' || id === 'kanji' || id === 'radicals') {
     if (e.language !== 'ja') return false;
     const kind = e.entry_kind ?? 'vocab';
+    if (id === 'kana') return isReadingKind(kind);
     return id === 'ja' ? kind === 'vocab' : id === 'kanji' ? kind === 'kanji' : kind === 'radical';
   }
   return e.language === id;
@@ -315,13 +403,13 @@ export function HomeView({
       let id: CourseId | null = null;
       if (e.language === 'ja') {
         const kind = e.entry_kind ?? 'vocab';
-        id = kind === 'kanji' ? 'kanji' : kind === 'radical' ? 'radicals' : 'ja';
+        id = kind === 'kanji' ? 'kanji' : kind === 'radical' ? 'radicals' : isReadingKind(kind) ? 'kana' : 'ja';
       } else if ((e.language === 'en' && e.target_language === 'tr') || (e.language === 'tr' && e.target_language === 'en')) {
         id = 'en';
       } else if (e.language in counts) {
         id = e.language as CourseId;
       }
-      if (id && counts[id]) counts[id].add(`${e.canonical_word.trim().toLowerCase()}|${e.hiragana ?? ''}`);
+      if (id && counts[id]) counts[id].add(`${e.entry_kind ?? ''}|${e.canonical_word.trim().toLowerCase()}|${e.hiragana ?? ''}`);
     }
     return Object.fromEntries(COURSES.map((c) => [c.id, counts[c.id].size])) as Record<CourseId, number>;
   }, [entries]);
@@ -335,12 +423,15 @@ export function HomeView({
       else if (a === 'ja' || b === 'ja') {
         if (key.includes('ja-kanji-')) result.kanji++;
         else if (key.includes('ja-radical-')) result.radicals++;
+        else if (/:ja-[lr]-/.test(key)) result.kana++;
         else result.ja++;
       }
       else if (a === 'fr' || b === 'fr') result.fr++;
       else if (a === 'de' || b === 'de') result.de++;
       else if (a === 'it' || b === 'it') result.it++;
       else if (a === 'pt' || b === 'pt') result.pt++;
+      else if (isScriptLanguage(a) && a in result) result[a as CourseId]++;
+      else if (isScriptLanguage(b) && b in result) result[b as CourseId]++;
       else if ((a === 'en' && b === 'tr') || (a === 'tr' && b === 'en')) result.en++;
     }
     return result;

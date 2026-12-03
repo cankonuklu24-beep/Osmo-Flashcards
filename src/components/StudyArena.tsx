@@ -39,7 +39,8 @@ import type {
 import { isSpeechSupported, loadAutoSpeak, saveAutoSpeak, speak } from '../lib/speech';
 import { buildMultipleChoiceOptions, requeueMissedCard } from '../lib/distractors';
 import { formatIntervalLabel } from '../lib/fsrs';
-import { gradeTypedAnswer, type TypedGrade } from '../lib/answerCheck';
+import { gradeReadingAnswer, gradeTypedAnswer, type TypedGrade } from '../lib/answerCheck';
+import { isReadingKind, isScriptLanguage } from '../lib/scriptCourses';
 import {
   buildCurriculum,
   cardTypable,
@@ -76,7 +77,7 @@ const HUD_DIRECTIONS: StudyDirection[] = [
   'tr-ja',
 ];
 
-const FOREIGN_LANGS: VocabLanguage[] = ['es', 'fr', 'ja', 'de', 'it', 'pt'];
+const FOREIGN_LANGS: VocabLanguage[] = ['es', 'fr', 'ja', 'de', 'it', 'pt', 'ru', 'el', 'ar', 'hi', 'ko', 'zh'];
 
 /** What happened to one word during this session (for the summary screen). */
 interface SessionWordLog {
@@ -106,8 +107,44 @@ function learningLanguageOf(card: StudyCard): VocabLanguage {
   return card.promptLanguage === 'en' ? 'en' : card.targetLanguage;
 }
 
+/** Reading courses: is there something worth showing next to the answer (how it's read, what it means)? */
+function hasReadingFacts(card: StudyCard): boolean {
+  if (isReadingKind(card.entryKind)) return Boolean(card.definitionNote || card.exampleSentence);
+  const scriptCard = isScriptLanguage(card.promptLanguage) || isScriptLanguage(card.targetLanguage);
+  return scriptCard && Boolean(card.pronunciation || card.definitionNote);
+}
+
+/** The lines shown with a reading-course card: its sound hint, its reading, or what the word means. */
+function readingFacts(card: StudyCard, uiLang: UiLanguage) {
+  if (!hasReadingFacts(card)) return null;
+  const note = card.definitionNote;
+  if (card.entryKind === 'reading') {
+    return note ? (
+      <p className="mt-2 text-sm font-semibold text-slate-700 dark:text-slate-200">
+        <span className="font-normal text-slate-500 dark:text-slate-400">{t(uiLang, 'It means', 'Anlamı')}: </span>
+        {note}
+      </p>
+    ) : null;
+  }
+  if (card.entryKind === 'letter') {
+    return note ? <p className="mt-2 text-sm text-slate-700 dark:text-slate-200">{note}</p> : null;
+  }
+  return (
+    <>
+      {card.pronunciation && (
+        <p className="mt-2 text-base font-bold text-slate-700 dark:text-slate-200">
+          <span className="text-sm font-normal text-slate-500 dark:text-slate-400">{t(uiLang, 'Read', 'Okunuşu')}: </span>
+          {card.pronunciation}
+        </p>
+      )}
+      {note && <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{note}</p>}
+    </>
+  );
+}
+
 /** Text to pronounce for a card's word in the learning language. */
 function spokenWordFor(card: StudyCard): string {
+  if (card.spokenText) return card.spokenText;
   const lang = learningLanguageOf(card);
   const promptIsLearning = card.promptLanguage === lang;
   if (lang === 'ja' && card.entryKind === 'radical' && card.hiragana) {
@@ -272,7 +309,10 @@ export function StudyArena({
 
   const speakPrompt = useCallback(() => {
     if (!currentCard) return;
-    speak(promptSpokenText, currentCard.promptLanguage);
+    // Letters say an example word, pinyin says its characters: always in the language being learned
+    if (currentCard.spokenText && currentCard.promptLanguage === learningLanguageOf(currentCard)) {
+      speak(currentCard.spokenText, currentCard.promptLanguage);
+    } else speak(promptSpokenText, currentCard.promptLanguage);
   }, [currentCard, promptSpokenText]);
 
   const speakLearningWord = useCallback(() => {
@@ -371,10 +411,19 @@ export function StudyArena({
       setErrorMsg(null);
       const responseMs = Math.max(150, Date.now() - cardStartRef.current);
 
-      let grade: TypedGrade & { otherSense?: boolean } = gradeTypedAnswer(raw, currentCard.correctTranslation, {
-        otherAnswers: options.filter((o) => !o.isCorrect).map((o) => o.translationText),
-      });
-      if (grade.verdict === 'wrong' && raw.trim()) {
+      // Readings ("restoran", "shi") are compared loosely; single letters only forgive missing accents
+      let grade: TypedGrade & { otherSense?: boolean } = isReadingKind(currentCard.entryKind)
+        ? gradeReadingAnswer(
+            raw,
+            currentCard.correctTranslation,
+            currentCard.entryKind === 'letter' ? null : learningLanguageOf(currentCard),
+            currentCard.altAnswers,
+          )
+        : gradeTypedAnswer(raw, currentCard.correctTranslation, {
+            otherAnswers: options.filter((o) => !o.isCorrect).map((o) => o.translationText),
+            extraAccepted: currentCard.altAnswers,
+          });
+      if (grade.verdict === 'wrong' && raw.trim() && !isReadingKind(currentCard.entryKind)) {
         for (const sib of siblingAnswers) {
           if (gradeTypedAnswer(raw, sib).verdict !== 'wrong') {
             grade = { verdict: 'near', expected: grade.expected, otherSense: true };
@@ -780,7 +829,7 @@ export function StudyArena({
               </button>
             )}
 
-            {!activeDeck && !profile.preferred_direction.includes('ja') && (
+            {!activeDeck && !profile.preferred_direction.includes('ja') && !profile.preferred_direction.split('-').some(isScriptLanguage) && (
               <HudDropdown<CefrLevel | 'ALL'>
                 ariaLabel={t(uiLang, 'Level Filter', 'Seviye Filtresi')}
                 triggerPrefix={t(uiLang, 'Level', 'Düzey')}
@@ -1102,7 +1151,16 @@ export function StudyArena({
                       {currentCard.hiragana}
                     </span>
                   )}
-                <span className="block font-display text-4xl font-black tracking-tight text-slate-900 sm:text-5xl dark:text-slate-50">
+                <span
+                  lang={currentCard.promptLanguage}
+                  className={`block font-display font-black tracking-tight text-slate-900 [overflow-wrap:anywhere] dark:text-slate-50 ${
+                    currentCard.entryKind === 'letter' && currentCard.promptWord.length <= 5
+                      ? 'text-6xl leading-tight sm:text-7xl'
+                      : currentCard.promptWord.length > 14
+                        ? 'text-3xl sm:text-4xl'
+                        : 'text-4xl sm:text-5xl'
+                  }`}
+                >
                   {currentCard.spanishSide === 'prompt'
                     ? formatSpanishWithArticle(
                         currentCard.promptWord,
@@ -1134,16 +1192,17 @@ export function StudyArena({
               <div className="va-inset mx-auto max-w-xl p-5 text-center">
                 <div className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-xs font-extrabold uppercase tracking-wide text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
                   <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                  {t(uiLang, 'New word', 'Yeni kelime')}
+                  {currentCard.entryKind === 'letter' ? t(uiLang, 'New letter', 'Yeni harf') : t(uiLang, 'New word', 'Yeni kelime')}
                 </div>
                 <div className="text-2xl font-black text-slate-900 sm:text-3xl dark:text-slate-50">
                   {currentCard.spanishSide === 'target'
                     ? formatSpanishWithArticle(currentCard.correctTranslation, currentCard.spanishArticle, true)
                     : currentCard.correctTranslation}
                 </div>
+                {readingFacts(currentCard, uiLang)}
                 {currentCard.exampleSentence && (
                   <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">
-                    {currentCard.exampleSentence}
+                    <span lang={learningLanguageOf(currentCard)}>{currentCard.exampleSentence}</span>
                     {currentCard.exampleTranslation && (
                       <span className="mt-1 block text-slate-500 dark:text-slate-400">{currentCard.exampleTranslation}</span>
                     )}
@@ -1169,7 +1228,11 @@ export function StudyArena({
               >
                 <label htmlFor="osmo-typed-answer" className="mb-2 flex items-center justify-center gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                   <Keyboard className="h-4 w-4" aria-hidden="true" />
-                  {t(uiLang, 'Type the answer', 'Cevabı yaz')}
+                  {currentCard.entryKind === 'letter'
+                    ? t(uiLang, 'Type the sound', 'Sesini yaz')
+                    : currentCard.entryKind === 'reading'
+                      ? t(uiLang, 'Type how you read it', 'Nasıl okunduğunu yaz')
+                      : t(uiLang, 'Type the answer', 'Cevabı yaz')}
                 </label>
                 <input
                   id="osmo-typed-answer"
@@ -1299,6 +1362,17 @@ export function StudyArena({
               <div className="mt-4 sm:mt-6">
                 {createPortal(<div className="lg:hidden">{renderResultBar(true)}</div>, document.body)}
                 <div className="mb-4 hidden lg:block">{renderResultBar(false)}</div>
+                {hasReadingFacts(currentCard) && (
+                  <div className="va-inset mb-3 p-4 text-center lg:mt-4">
+                    {readingFacts(currentCard, uiLang)}
+                    {currentCard.entryKind === 'letter' && currentCard.exampleSentence && (
+                      <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
+                        <span lang={learningLanguageOf(currentCard)}>{currentCard.exampleSentence}</span>
+                        {currentCard.exampleTranslation ? ` · ${currentCard.exampleTranslation}` : ''}
+                      </p>
+                    )}
+                  </div>
+                )}
 
                 {questionMode === 'typed' ? (
                   <div className="va-inset p-4 lg:mt-4 text-center">
@@ -1481,13 +1555,16 @@ export function StudyArena({
                             ? t(uiLang, 'Kanji', 'Kanji')
                             : currentCard.entryKind === 'radical'
                               ? t(uiLang, 'Radical (kanji building block)', 'Radikal (kanji parçası)')
-                              : t(uiLang, 'Word', 'Kelime')}
+                              : currentCard.entryKind === 'letter'
+                                ? t(uiLang, 'Kana (sound letter)', 'Kana (ses harfi)')
+                                : t(uiLang, 'Word', 'Kelime')}
                           {currentCard.strokeCount ? ` · ${currentCard.strokeCount} ${t(uiLang, 'strokes', 'çizgi')}` : ''}
                         </span>
                       </div>
 
                       <StrokeOrder
                         uiLang={uiLang}
+                        kana={isReadingKind(currentCard.entryKind)}
                         text={
                           currentCard.kanji ||
                           (currentCard.promptLanguage === 'ja' ? currentCard.promptWord : currentCard.correctTranslation)

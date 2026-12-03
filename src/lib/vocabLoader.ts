@@ -12,7 +12,7 @@ import type {
 } from '../types/vocab';
 
 const VALID_LEVELS: CefrLevel[] = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
-const VALID_LANGS: VocabLanguage[] = ['es', 'en', 'tr', 'fr', 'ja', 'de', 'it', 'pt'];
+const VALID_LANGS: VocabLanguage[] = ['es', 'en', 'tr', 'fr', 'ja', 'de', 'it', 'pt', 'ru', 'el', 'ar', 'hi', 'ko', 'zh'];
 const VALID_POS: PartOfSpeech[] = [
   'noun',
   'verb',
@@ -111,6 +111,8 @@ function buildCardBase(
     imageRef: e.image_ref,
     // Written wrong answers only fit the card's own direction (front → back)
     choices: correctTranslation === e.translation_text && e.choices?.length ? e.choices : undefined,
+    altAnswers: correctTranslation === e.translation_text ? e.alt_answers : undefined,
+    spokenText: e.spoken_text,
   };
 }
 

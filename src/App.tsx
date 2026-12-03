@@ -65,6 +65,7 @@ import {
 import { fetchAiQuota, type AiQuota } from './lib/aiDecks';
 import { preloadCoursesInBackground } from './lib/coursePreload';
 import { EXTRA_LANGUAGES, buildExtraLevelDecks, loadExtraLanguage } from './lib/extraLanguages';
+import { SCRIPT_COURSES, isScriptLanguage, loadScriptCourse, type ScriptCourseData } from './lib/scriptCourses';
 import { FeedbackModal } from './components/FeedbackModal';
 import { useThemeCustomization } from './context/ThemeContext';
 import {
@@ -138,6 +139,7 @@ export default function App() {
   const [frenchDataset, setFrenchDataset] = useState<StoredLanguageDataset | null>(null);
   const [japaneseDataset, setJapaneseDataset] = useState<StoredLanguageDataset | null>(null);
   const [extraLangEntries, setExtraLangEntries] = useState<RawVocabEntry[]>([]);
+  const [scriptCourses, setScriptCourses] = useState<ScriptCourseData[]>([]);
 
   // German, Italian and Portuguese: small word lists fetched once the app has settled
   useEffect(() => {
@@ -150,6 +152,14 @@ export default function App() {
           setLoadingCourses((prev) => prev.filter((c) => c !== 'de' && c !== 'it' && c !== 'pt'));
         });
       });
+      // The "learn to read" courses (kana, Russian, Greek, Arabic, Hindi, Korean, Chinese)
+      void Promise.all(SCRIPT_COURSES.map((c) => loadScriptCourse(c).catch(() => null))).then((loaded) => {
+        if (cancelled) return;
+        startTransition(() => {
+          setScriptCourses(loaded.filter((x): x is ScriptCourseData => Boolean(x)));
+          setLoadingCourses((prev) => prev.filter((c) => !(SCRIPT_COURSES as string[]).includes(c)));
+        });
+      });
     };
     const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
     const id = w.requestIdleCallback ? w.requestIdleCallback(start, { timeout: 2500 }) : window.setTimeout(start, 1200);
@@ -158,7 +168,7 @@ export default function App() {
       if (!w.requestIdleCallback) window.clearTimeout(id);
     };
   }, []);
-  const [loadingCourses, setLoadingCourses] = useState<CourseId[]>(['fr', 'ja', 'kanji', 'radicals', 'de', 'it', 'pt']);
+  const [loadingCourses, setLoadingCourses] = useState<CourseId[]>(['fr', 'ja', 'kanji', 'radicals', 'de', 'it', 'pt', ...SCRIPT_COURSES]);
   const [browseTrack, setBrowseTrack] = useState<CourseId | null>(null);
   const [donateOpen, setDonateOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
@@ -318,7 +328,7 @@ export default function App() {
         if (frLoaded) setFrenchDataset(frLoaded);
         if (jaLoaded) setJapaneseDataset(jaLoaded);
       });
-      setLoadingCourses((prev) => prev.filter((c) => c === 'de' || c === 'it' || c === 'pt'));
+      setLoadingCourses((prev) => prev.filter((c) => c !== 'fr' && c !== 'ja' && c !== 'kanji' && c !== 'radicals'));
     })();
     return () => {
       cancelled = true;
@@ -377,6 +387,9 @@ export default function App() {
   const frenchEntries = useMemo(() => frenchDataset?.entries ?? [], [frenchDataset]);
   const japaneseEntries = useMemo(() => japaneseDataset?.entries ?? [], [japaneseDataset]);
 
+  const scriptEntries = useMemo(() => scriptCourses.flatMap((c) => c.entries), [scriptCourses]);
+  const scriptDecks = useMemo(() => scriptCourses.flatMap((c) => c.decks), [scriptCourses]);
+
   const mergedEntries = useMemo(() => {
     const seen = new Set(
       activeEntries.map(
@@ -390,8 +403,8 @@ export default function App() {
       seen.add(key);
       extras.push(e);
     }
-    return [...activeEntries, ...extras, ...frenchEntries, ...japaneseEntries, ...extraLangEntries];
-  }, [activeEntries, spanishCorpusEntries, frenchEntries, japaneseEntries, extraLangEntries]);
+    return [...activeEntries, ...extras, ...frenchEntries, ...japaneseEntries, ...extraLangEntries, ...scriptEntries];
+  }, [activeEntries, spanishCorpusEntries, frenchEntries, japaneseEntries, extraLangEntries, scriptEntries]);
 
   const spanishEntries = useMemo(
     () =>
@@ -428,10 +441,10 @@ export default function App() {
             d.id.startsWith('deck-official-fr-') ||
             d.id.startsWith('deck-official-ja-') ||
             /^deck-official-(de|it|pt)-/.test(d.id))
-        ),
+        ) && !d.id.startsWith('deck-script-'),
     );
-    return [...generatedEs, ...generatedFr, ...generatedJa, ...generatedExtra, ...nonGeneratedOfficial];
-  }, [baseDecks, spanishEntries, frenchEntries, japaneseEntries, extraLangEntries, activeProfile.id]);
+    return [...generatedEs, ...generatedFr, ...generatedJa, ...generatedExtra, ...scriptDecks, ...nonGeneratedOfficial];
+  }, [baseDecks, spanishEntries, frenchEntries, japaneseEntries, extraLangEntries, scriptDecks, activeProfile.id]);
 
   const activeFriendships = useMemo(
     () => buildLocalFriendships(workspace),
@@ -476,7 +489,7 @@ export default function App() {
     setActiveDeck(null);
     setActiveChallengeId(null);
     // Japanese uses JLPT levels, not CEFR, so a CEFR filter would hide every card
-    if (dir.includes('ja')) setLevelFilter('ALL');
+    if (dir.includes('ja') || dir.split('-').some(isScriptLanguage)) setLevelFilter('ALL');
     setWorkspace((prev) => ({
       ...prev,
       profiles: {

@@ -1,4 +1,4 @@
-export type VocabLanguage = 'es' | 'en' | 'tr' | 'fr' | 'ja' | 'de' | 'it' | 'pt';
+export type VocabLanguage = 'es' | 'en' | 'tr' | 'fr' | 'ja' | 'de' | 'it' | 'pt' | 'ru' | 'el' | 'ar' | 'hi' | 'ko' | 'zh';
 export type MainHudDirection = 'es-en' | 'en-es' | 'en-tr' | 'tr-en';
 export type StudyDirection =
   | 'es-en'
@@ -19,6 +19,18 @@ export type StudyDirection =
   | 'en-it'
   | 'pt-en'
   | 'en-pt'
+  | 'ru-en'
+  | 'en-ru'
+  | 'el-en'
+  | 'en-el'
+  | 'ar-en'
+  | 'en-ar'
+  | 'hi-en'
+  | 'en-hi'
+  | 'ko-en'
+  | 'en-ko'
+  | 'zh-en'
+  | 'en-zh'
   // Same-language decks: exam prep (TYT/AYT → tr-tr, SAT → en-en), definitions, facts
   | 'tr-tr'
   | 'en-en';
@@ -30,8 +42,14 @@ export type JapaneseLevel =
   | 'JLPT N3'
   | 'JLPT N2'
   | 'JLPT N1';
-export type VocabLevel = CefrLevel | JapaneseLevel | 'Unassigned';
-export type JapaneseEntryKind = 'vocab' | 'kanji' | 'radical';
+/** Stages of the "learn to read" courses (alphabets and other writing systems). */
+export type ScriptLevel = 'Hiragana' | 'Katakana' | 'Letters' | 'Sounds' | 'Reading' | 'First words' | 'Ancient Greek';
+export type VocabLevel = CefrLevel | JapaneseLevel | ScriptLevel | 'Unassigned';
+/**
+ * What a card teaches. `letter` = one letter or sign → its sound; `reading` = a whole word →
+ * how it is read (the meaning is shown afterwards). Both come from the reading courses.
+ */
+export type JapaneseEntryKind = 'vocab' | 'kanji' | 'radical' | 'letter' | 'reading';
 export type PartOfSpeech =
   | 'noun'
   | 'verb'
@@ -129,6 +147,10 @@ export interface RawVocabEntry {
   school_grade?: string;
   jlpt_level?: JapaneseLevel | null;
   jlpt_raw_level?: string;
+  /** Other spellings accepted when the answer is typed (e.g. "chai" for "chay"). */
+  alt_answers?: string[];
+  /** What the speaker button should say when it isn't the card's own word (e.g. an example word for a letter). */
+  spoken_text?: string;
 }
 
 export interface StudyCard {
@@ -170,6 +192,8 @@ export interface StudyCard {
   imageRef?: string;
   /** Wrong answers written for this card (multiple choice). */
   choices?: string[];
+  altAnswers?: string[];
+  spokenText?: string;
 }
 
 export interface SpanishLevelSummary {

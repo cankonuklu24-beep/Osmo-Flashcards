@@ -226,6 +226,8 @@ export function pickQuestionMode(
 // ---------------------------------------------------------------------------
 
 export const LEVEL_SEQUENCE = [
+  // reading courses: letters, then words to sound out, then a first vocabulary
+  'Hiragana', 'Katakana', 'Letters', 'Sounds', 'Reading', 'First words', 'Ancient Greek',
   'A1', 'A2', 'B1', 'B2', 'C1', 'C2',
   'JLPT N5', 'JLPT N4', 'JLPT N3', 'JLPT N2', 'JLPT N1',
   'TOPIK 1', 'TOPIK 2', 'TOPIK 3', 'TOPIK 4', 'TOPIK 5', 'TOPIK 6',

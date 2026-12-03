@@ -72,7 +72,7 @@ interface DecksViewProps {
   onStartCourse: (direction: StudyDirection, deckId?: string) => void;
 }
 
-const DIRECTIONS: StudyDirection[] = ['es-en', 'en-es', 'fr-en', 'en-fr', 'de-en', 'en-de', 'it-en', 'en-it', 'pt-en', 'en-pt', 'ja-en', 'en-ja', 'en-tr', 'tr-en', 'tr-tr', 'en-en'];
+const DIRECTIONS: StudyDirection[] = ['es-en', 'en-es', 'fr-en', 'en-fr', 'de-en', 'en-de', 'it-en', 'en-it', 'pt-en', 'en-pt', 'ja-en', 'en-ja', 'ru-en', 'en-ru', 'el-en', 'en-el', 'ar-en', 'en-ar', 'hi-en', 'en-hi', 'ko-en', 'en-ko', 'zh-en', 'en-zh', 'en-tr', 'tr-en', 'tr-tr', 'en-en'];
 
 interface CardRow {
   key: number;
@@ -1047,7 +1047,7 @@ const GAME_HINTS: Record<GameKind, { en: string; tr: string }> = {
   pop: { en: 'Pop the right balloon', tr: 'Doğru balonu patlat' },
 };
 
-type DeckGroup = 'es' | 'fr' | 'ja' | 'kanji' | 'de' | 'it' | 'pt' | 'en' | 'mine';
+type DeckGroup = 'es' | 'fr' | 'ja' | 'kanji' | 'de' | 'it' | 'pt' | 'ru' | 'el' | 'ar' | 'hi' | 'ko' | 'zh' | 'en' | 'mine';
 
 const DECK_GROUPS: Array<{ id: DeckGroup; icon: string | null; label: { en: string; tr: string } }> = [
   { id: 'es', icon: COURSE_ICON.es, label: { en: 'Spanish', tr: 'İspanyolca' } },
@@ -1057,6 +1057,12 @@ const DECK_GROUPS: Array<{ id: DeckGroup; icon: string | null; label: { en: stri
   { id: 'pt', icon: COURSE_ICON.pt, label: { en: 'Portuguese', tr: 'Portekizce' } },
   { id: 'ja', icon: COURSE_ICON.ja, label: { en: 'Japanese', tr: 'Japonca' } },
   { id: 'kanji', icon: COURSE_ICON.kanji, label: { en: 'Kanji', tr: 'Kanji' } },
+  { id: 'ru', icon: COURSE_ICON.ru, label: { en: 'Russian', tr: 'Rusça' } },
+  { id: 'el', icon: COURSE_ICON.el, label: { en: 'Greek', tr: 'Yunanca' } },
+  { id: 'ar', icon: COURSE_ICON.ar, label: { en: 'Arabic', tr: 'Arapça' } },
+  { id: 'hi', icon: COURSE_ICON.hi, label: { en: 'Hindi', tr: 'Hintçe' } },
+  { id: 'ko', icon: COURSE_ICON.ko, label: { en: 'Korean', tr: 'Korece' } },
+  { id: 'zh', icon: COURSE_ICON.zh, label: { en: 'Chinese', tr: 'Çince' } },
   { id: 'en', icon: COURSE_ICON.en, label: { en: 'English', tr: 'İngilizce' } },
   { id: 'mine', icon: null, label: { en: 'My decks', tr: 'Destelerim' } },
 ];
@@ -1067,6 +1073,7 @@ function deckGroupOf(deck: VocabularyDeck): DeckGroup {
   const [a, b] = deck.direction.split('-');
   for (const lang of [a, b]) {
     if (lang === 'es' || lang === 'fr' || lang === 'ja' || lang === 'de' || lang === 'it' || lang === 'pt') return lang;
+    if (lang === 'ru' || lang === 'el' || lang === 'ar' || lang === 'hi' || lang === 'ko' || lang === 'zh') return lang;
   }
   return 'en';
 }

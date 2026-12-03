@@ -242,7 +242,33 @@ function portuguese(): Poster {
   };
 }
 
+/** Reading courses share one simple layout: the script's own letters, big, on a flat colour. */
+function scriptPoster(glyph: string, small: string, bg: string, block: string, ink: string): () => Poster {
+  return () => ({
+    textColor: ink,
+    art: (
+      <svg viewBox="0 0 400 250" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full" aria-hidden="true">
+        <rect width="400" height="250" fill={bg} />
+        <rect x="236" y="0" width="164" height="250" fill={block} />
+        <text x="318" y="150" fontSize="120" fontWeight="900" textAnchor="middle" fill={bg} fontFamily={HEAVY}>
+          {glyph}
+        </text>
+        <text x="30" y="60" fontSize="30" fontWeight="800" letterSpacing="6" fill={ink} fontFamily={HEAVY} opacity="0.55">
+          {small}
+        </text>
+      </svg>
+    ),
+  });
+}
+
 export const COURSE_POSTERS: Record<CourseId, () => Poster> = {
+  kana: scriptPoster('あ', 'アイウエオ', '#FBE3E8', '#B3263F', '#3A0E18'),
+  ru: scriptPoster('Я', 'АБВГД', '#E6EEFB', '#1F4EA3', '#0E1F3F'),
+  el: scriptPoster('Ω', 'αβγδε', '#E3F4F8', '#0E6E8C', '#062B36'),
+  ar: scriptPoster('ع', 'ا ب ت ث', '#E6F4E8', '#1F7A3D', '#0C2E17'),
+  hi: scriptPoster('अ', 'कखगघ', '#FBEBD6', '#C2610F', '#3F2006'),
+  ko: scriptPoster('한', 'ㄱㄴㄷㄹ', '#ECE4FB', '#5B32B3', '#1F1140'),
+  zh: scriptPoster('中', '一二三四', '#FBE2DF', '#B32A1F', '#3F0E0A'),
   de: german,
   it: italian,
   pt: portuguese,

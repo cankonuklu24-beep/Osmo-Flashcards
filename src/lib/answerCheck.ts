@@ -164,3 +164,53 @@ export function isTypable(answer: string): boolean {
   // Latin letters (incl. accents), Turkish letters, apostrophes, spaces, hyphens only
   return /^[\p{Script=Latin}\s'’\-.]+$/u.test(main);
 }
+
+// ---------------------------------------------------------------------------
+// Readings (reading courses): "ресторан" → "restoran", "し" → "shi"
+// ---------------------------------------------------------------------------
+
+/**
+ * Romanisation has no single standard (chay / chai, shi / si, keopi / kopi), so readings of
+ * whole words are compared loosely: accents, spaces and doubled letters are ignored and each
+ * language's usual spelling variants count as the same thing.
+ */
+const READING_FOLDS: Record<string, Array<[string, string]>> = {
+  ru: [['x', 'ks'], ['shch', 'sch'], ['kh', 'h'], ['ts', 'c'], ['tz', 'c'], ['j', 'y'], ['y', 'i'], ['ie', 'e']],
+  el: [
+    ['dh', 'd'], ['gh', 'g'], ['kh', 'h'], ['ch', 'h'], ['ph', 'f'], ['ks', 'x'], ['ou', 'u'], ['y', 'i'],
+    ['ei', 'i'], ['oi', 'i'], ['ai', 'e'], ['nd', 'd'], ['nt', 'd'], ['mb', 'b'], ['mp', 'b'], ['ng', 'g'], ['gk', 'g'],
+  ],
+  ar: [['x', 'ks'], ['aa', 'a'], ['ee', 'i'], ['ii', 'i'], ['oo', 'u'], ['uu', 'u'], ['ou', 'u'], ['ei', 'ay'], ['ai', 'ay'], ['e', 'a'], ['o', 'u']],
+  hi: [['x', 'ks'], ['aa', 'a'], ['ee', 'i'], ['ii', 'i'], ['oo', 'u'], ['uu', 'u'], ['chh', 'ch'], ['w', 'v']],
+  ko: [
+    ['eo', 'o'], ['eu', 'u'], ['ae', 'e'], ['oe', 'we'], ['ee', 'i'], ['oo', 'u'], ['sh', 's'], ['ch', 'j'],
+    ['k', 'g'], ['t', 'd'], ['p', 'b'], ['l', 'r'],
+  ],
+  ja: [['sh', 's'], ['ch', 't'], ['ts', 't'], ['j', 'z'], ['f', 'h'], ['ou', 'o'], ['mb', 'nb'], ['mp', 'np']],
+  zh: [['v', 'u']],
+};
+
+export function foldReading(text: string, lang: string | null): string {
+  let t = foldAccents(text.normalize('NFC').toLowerCase()).replace(/[^a-z]/g, '');
+  if (lang === null) return t;
+  for (const [from, to] of READING_FOLDS[lang] ?? []) t = t.split(from).join(to);
+  return t.replace(/(.)\1+/g, '$1');
+}
+
+/**
+ * Grades a typed reading. `lang` is the language being read; pass null for single letters,
+ * which are held to their exact romanisation (only accents and dots may be left out).
+ */
+export function gradeReadingAnswer(typed: string, answer: string, lang: string | null, extraAccepted: string[] = []): TypedGrade {
+  const accepted = acceptedAnswers(answer, extraAccepted);
+  const firstDisplay = answer.replace(/\([^)]*\)/g, '').split(/[,;/|]/)[0]?.trim() || answer;
+  const input = foldReading(typed, lang);
+  if (!input || accepted.length === 0) return { verdict: 'wrong', expected: firstDisplay };
+  const folded = accepted.map((a) => foldReading(a, lang)).filter(Boolean);
+  if (folded.includes(input)) return { verdict: 'correct', expected: firstDisplay };
+  for (const f of folded) {
+    const allow = typoAllowance(f.length);
+    if (allow > 0 && levenshtein(input, f, allow) <= allow) return { verdict: 'near', expected: firstDisplay, reason: 'typo' };
+  }
+  return { verdict: 'wrong', expected: firstDisplay };
+}
