@@ -203,7 +203,19 @@ Deno.serve(async (req) => {
   if (!geminiRes.ok) {
     const detail = await geminiRes.text();
     console.error('Gemini error', geminiRes.status, detail.slice(0, 500));
-    return json({ error: 'The AI could not read that. Try a clearer file or fewer pages.' }, 502);
+    // Say what actually went wrong: most failures here are about the key or the limit, not the file
+    const st = geminiRes.status;
+    const message =
+      st === 429
+        ? 'The AI service has hit its usage limit for now. Try again in a little while.'
+        : st === 401 || st === 403 || /API key|API_KEY|permission/i.test(detail)
+          ? 'The AI key is not working (setup problem, not your file). Tell the Osmo team.'
+          : st === 404
+            ? 'The AI model name is wrong (setup problem, not your file). Tell the Osmo team.'
+            : st >= 500
+              ? 'The AI service is busy right now. Try again in a minute.'
+              : 'The AI could not read that. Try a clearer file or fewer pages.';
+    return json({ error: message }, 502);
   }
   const result = await geminiRes.json();
   const textOut: string = result?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text ?? '').join('') ?? '';
