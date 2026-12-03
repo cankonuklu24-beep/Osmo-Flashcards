@@ -279,6 +279,16 @@ export function StudyArena({
       !introduced.has(currentCard.senseId),
   );
 
+  // The direction menu always includes the course being studied (and its reverse), so the
+  // button never shows a different language than the one on screen
+  const hudDirections = useMemo(() => {
+    const current = activeDeck ? activeDeck.direction : profile.preferred_direction;
+    if (HUD_DIRECTIONS.includes(current)) return HUD_DIRECTIONS;
+    const [a, b] = current.split('-');
+    const reverse = `${b}-${a}` as StudyDirection;
+    return [current, ...(reverse in DIRECTION_LABELS && reverse !== current ? [reverse] : []), ...HUD_DIRECTIONS];
+  }, [activeDeck, profile.preferred_direction]);
+
   // Mostly multiple choice; words already answered right are sometimes asked as typed recall
   const questionMode: QuestionMode = useMemo(() => {
     if (!currentCard || activeChallengeId) return 'choice';
@@ -796,7 +806,7 @@ export function StudyArena({
               ariaLabel={t(uiLang, 'Language Direction', 'Dil Yönü')}
               triggerPrefix={t(uiLang, 'Direction', 'Yön')}
               value={activeDeck ? activeDeck.direction : profile.preferred_direction}
-              options={HUD_DIRECTIONS.map<HudDropdownOption<StudyDirection>>((dir) => ({
+              options={hudDirections.map<HudDropdownOption<StudyDirection>>((dir) => ({
                 value: dir,
                 label: DIRECTION_LABELS[dir].short,
                 subtitle: DIRECTION_LABELS[dir][uiLang],

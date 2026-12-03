@@ -122,8 +122,8 @@ export const VISUAL_THEMES: ThemeMeta[] = [
   },
   {
     id: 'liquid-glass',
-    nameEn: 'Liquid Glass',
-    nameTr: 'Sıvı Cam (Liquid Glass)',
+    nameEn: 'Glass',
+    nameTr: 'Cam',
     taglineEn: 'Real glass · Everything see-through',
     taglineTr: 'Gerçek cam · Her şey saydam',
     descriptionEn:
@@ -139,10 +139,10 @@ export const VISUAL_THEMES: ThemeMeta[] = [
   },
   {
     id: 'frutiger-aero',
-    nameEn: 'Frutiger Aero',
-    nameTr: 'Frutiger Aero',
-    taglineEn: 'Glossy Aqua · Organic · Early-2000s',
-    taglineTr: 'Parlak Aqua · Organik · 2000’ler',
+    nameEn: 'Glossy',
+    nameTr: 'Parlak',
+    taglineEn: 'Sky and water · Bubbly · Early-2000s',
+    taglineTr: 'Gök ve su · Baloncuklu · 2000’ler',
     descriptionEn:
       'Glossy aqua, cyan, and meadow gel surfaces with flowing horizon waves, specular shine, and floating water bubbles.',
     descriptionTr:
@@ -205,8 +205,8 @@ export const VISUAL_THEMES: ThemeMeta[] = [
   },
   {
     id: 'risograph',
-    nameEn: 'Risograph',
-    nameTr: 'Risograf',
+    nameEn: 'Zine Print',
+    nameTr: 'Fanzin Baskı',
     taglineEn: 'Zine print · Pink & blue ink · Grainy',
     taglineTr: 'Fanzin baskı · Pembe & mavi mürekkep · Grenli',
     descriptionEn: 'Two-colour print on rough paper, with the slightly off-register look of a hand-run printer.',
@@ -309,7 +309,7 @@ export const ACCENT_SWATCHES: AccentSwatch[] = [
   { nameEn: 'Grape', nameTr: 'Üzüm', hex: '#8E5CF7' },
   { nameEn: 'Lime', nameTr: 'Misket', hex: '#4CB71A' },
   { nameEn: 'Emerald', nameTr: 'Zümrüt', hex: '#059669' },
-  { nameEn: 'Aero Sky', nameTr: 'Aero Gök', hex: '#0284c7' },
+  { nameEn: 'Sky Blue', nameTr: 'Gök Mavisi', hex: '#0284c7' },
   { nameEn: 'Cyber Violet', nameTr: 'Siber Mor', hex: '#7c3aed' },
   { nameEn: 'Electric Cyan', nameTr: 'Elektrik Camgöbeği', hex: '#06b6d4' },
   { nameEn: 'Neon Pink', nameTr: 'Neon Pembe', hex: '#db2777' },
@@ -339,8 +339,8 @@ export const BACKGROUND_PRESETS: BackgroundPresetMeta[] = [
   },
   {
     id: 'aero-horizon',
-    nameEn: 'Aero Horizon',
-    nameTr: 'Aero Ufuk',
+    nameEn: 'Sky Horizon',
+    nameTr: 'Gök Ufku',
     descriptionEn: 'Cerulean sky blending into bright sunlit aqua.',
     descriptionTr: 'Parlak gökyüzü mavisinden güneşli aqua tonuna geçiş.',
     previewCss:

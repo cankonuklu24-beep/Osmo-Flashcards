@@ -849,7 +849,10 @@ export function DecksView({
                 </>
               )}
               <span className="tabular-nums">
-                {deck.sense_ids.length.toLocaleString()} {t(uiLang, 'words', 'kelime')}
+                {deck.sense_ids.length.toLocaleString()}{' '}
+                {deck.cefr_level === 'Letters' || deck.cefr_level === 'Sounds' || deck.cefr_level === 'Hiragana' || deck.cefr_level === 'Katakana'
+                  ? t(uiLang, 'cards', 'kart')
+                  : t(uiLang, 'words', 'kelime')}
               </span>
               {deck.publish_status === 'pending' && (
                 <span className="rounded-full bg-amber-100 px-2 py-0.5 font-semibold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">

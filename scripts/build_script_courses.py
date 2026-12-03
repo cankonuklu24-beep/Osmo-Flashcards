@@ -327,6 +327,7 @@ def parse(lang_file: Path):
             note = f[3]
             if lang == 'ar' and arabic_shapes(f[1]):
                 note = note.rstrip('.') + '.' + arabic_shapes(f[1])
+            note = note[:1].upper() + note[1:]
             e.update(k='l', w=f[1], t=f[2], n=note, x=xw, xr=xr, xm=f[5], v=level)
             alts = [a.strip() for a in f[6].split(',') if a.strip()]
             if alts:
@@ -435,6 +436,9 @@ def load_wikt(lang: str, wdir: Path):
 
 
 def check(lang, entries, wdir: Path):
+    if lang == 'zh':
+        print('  (zh: simplified characters are not headwords in the list; pinyin was checked separately)')
+        return
     heads = load_wikt(lang, wdir)
     grc = load_wikt('grc', wdir) if lang == 'el' else None
     if heads is None:
