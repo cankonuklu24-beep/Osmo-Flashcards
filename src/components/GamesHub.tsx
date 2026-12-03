@@ -94,7 +94,8 @@ export function GamesHub({ uiLang, entries, decks, srsMap, onPlay }: GamesHubPro
       <h1 className="text-3xl text-slate-900 dark:text-slate-100">{t(uiLang, 'Games', 'Oyunlar')}</h1>
 
       {/* what to play with */}
-      <p className="-mb-3 text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+      <div className="space-y-2">
+      <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
         {t(uiLang, 'Play with words from', 'Hangi kelimelerle oynayalım')}
       </p>
       <div className="flex flex-wrap gap-1.5 sm:gap-2" role="radiogroup" aria-label={t(uiLang, 'Words from', 'Kelimeler')}>
@@ -128,6 +129,7 @@ export function GamesHub({ uiLang, entries, decks, srsMap, onPlay }: GamesHubPro
             </button>
           );
         })}
+      </div>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
