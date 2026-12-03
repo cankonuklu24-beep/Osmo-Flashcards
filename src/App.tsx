@@ -864,7 +864,9 @@ export default function App() {
       ? 'kanji'
       : activeDeck?.id === JA_RADICALS_DECK_ID
         ? 'radicals'
-        : courseIdForDirection(activeDirection);
+        : activeDeck?.id.startsWith('deck-script-ja-')
+          ? 'kana'
+          : courseIdForDirection(activeDirection);
 
   // First visit: short setup (course, level check, daily goal). People who already studied skip it.
   useEffect(() => {
