@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
   Copy,
@@ -49,6 +49,16 @@ import { ImportPanel } from './ImportPanel';
 import { PublishConfirmModal, RateDeckModal } from './CommunityModals';
 
 export type { CustomCardInput };
+
+const LetterChart = lazy(() => import('./LetterChart'));
+
+/** Letter decks of the reading courses (they get a "Chart" button and count cards, not words). */
+function isLetterDeck(deck: VocabularyDeck): boolean {
+  return (
+    deck.id.startsWith('deck-script-') &&
+    (deck.cefr_level === 'Letters' || deck.cefr_level === 'Sounds' || deck.cefr_level === 'Hiragana' || deck.cefr_level === 'Katakana')
+  );
+}
 
 interface DecksViewProps {
   profile: UserProfile;
@@ -116,6 +126,12 @@ export function DecksView({
   const [playDeckId, setPlayDeckId] = useState<string | null>(null);
   const [showBuilder, setShowBuilder] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [chartDeck, setChartDeck] = useState<VocabularyDeck | null>(null);
+  const chartEntries = useMemo(() => {
+    if (!chartDeck) return [];
+    const ids = new Set(chartDeck.sense_ids);
+    return entries.filter((e) => e.id && ids.has(e.id));
+  }, [chartDeck, entries]);
   const [challengeDeckId, setChallengeDeckId] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -809,6 +825,22 @@ export function DecksView({
         />
       )}
 
+      {chartDeck && (
+        <Suspense fallback={null}>
+          <LetterChart
+            uiLang={uiLang}
+            deck={chartDeck}
+            entries={chartEntries}
+            onClose={() => setChartDeck(null)}
+            onStudy={() => {
+              const deck = chartDeck;
+              setChartDeck(null);
+              onStartDeck(deck);
+            }}
+          />
+        </Suspense>
+      )}
+
       {filterLang !== 'mine' &&
         DECK_GROUPS.filter((g) => g.id !== 'mine').map((g) => {
           const list = curatedDecks.filter((d) => deckGroupOf(d) === g.id);
@@ -850,9 +882,7 @@ export function DecksView({
               )}
               <span className="tabular-nums">
                 {deck.sense_ids.length.toLocaleString()}{' '}
-                {deck.cefr_level === 'Letters' || deck.cefr_level === 'Sounds' || deck.cefr_level === 'Hiragana' || deck.cefr_level === 'Katakana'
-                  ? t(uiLang, 'cards', 'kart')
-                  : t(uiLang, 'words', 'kelime')}
+                {isLetterDeck(deck) ? t(uiLang, 'cards', 'kart') : t(uiLang, 'words', 'kelime')}
               </span>
               {deck.publish_status === 'pending' && (
                 <span className="rounded-full bg-amber-100 px-2 py-0.5 font-semibold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
@@ -867,8 +897,8 @@ export function DecksView({
             </div>
 
             <h3 className="font-display mt-1.5 text-lg leading-snug text-slate-900 dark:text-slate-100">{deck.title}</h3>
-            {deck.description && !deck.is_official && (
-              <p className="mt-1 line-clamp-1 text-sm text-slate-600 dark:text-slate-400">{deck.description}</p>
+            {deck.description && (!deck.is_official || deck.id.startsWith('deck-script-')) && (
+              <p className={`mt-1 text-sm text-slate-600 dark:text-slate-400 ${deck.is_official ? 'line-clamp-2' : 'line-clamp-1'}`}>{deck.description}</p>
             )}
           </div>
 
@@ -881,6 +911,17 @@ export function DecksView({
               <Play className="h-3.5 w-3.5" aria-hidden="true" />
               {t(uiLang, 'Study', 'Çalış')}
             </button>
+
+            {isLetterDeck(deck) && (
+              <button
+                type="button"
+                onClick={() => setChartDeck(deck)}
+                className="va-btn-secondary inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold whitespace-nowrap cursor-pointer"
+              >
+                <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
+                {t(uiLang, 'Chart', 'Tablo')}
+              </button>
+            )}
 
             {!deck.is_official && (
               <PinButton

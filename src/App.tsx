@@ -66,6 +66,7 @@ import { fetchAiQuota, type AiQuota } from './lib/aiDecks';
 import { preloadCoursesInBackground } from './lib/coursePreload';
 import { EXTRA_LANGUAGES, buildExtraLevelDecks, loadExtraLanguage } from './lib/extraLanguages';
 import { SCRIPT_COURSES, isScriptLanguage, loadScriptCourse, type ScriptCourseData } from './lib/scriptCourses';
+import { cleanCourseEntries } from './lib/cleanWords';
 import { FeedbackModal } from './components/FeedbackModal';
 import { useThemeCustomization } from './context/ThemeContext';
 import {
@@ -148,7 +149,7 @@ export default function App() {
       void Promise.all(EXTRA_LANGUAGES.map((l) => loadExtraLanguage(l).catch(() => [] as RawVocabEntry[]))).then((lists) => {
         if (cancelled) return;
         startTransition(() => {
-          setExtraLangEntries(lists.flat());
+          setExtraLangEntries(cleanCourseEntries(lists.flat()));
           setLoadingCourses((prev) => prev.filter((c) => c !== 'de' && c !== 'it' && c !== 'pt'));
         });
       });
@@ -291,7 +292,8 @@ export default function App() {
         const shards = await Promise.all(CEFR_LEVELS.map((lvl) => fetchStaticSpanishLevel(lvl)));
         if (!cancelled) {
           startTransition(() => {
-            setSpanishCorpusEntries(shards.flat());
+            // the built-in list is cleaned of swear words; a list someone uploads is left as it is
+            setSpanishCorpusEntries(cleanCourseEntries(shards.flat()));
             setSpanishCorpusSourceName(staticManifest.sourceName);
           });
         }
@@ -384,8 +386,16 @@ export default function App() {
   const activeEntries = workspace.entries;
   const activeSources = workspace.sources;
 
-  const frenchEntries = useMemo(() => frenchDataset?.entries ?? [], [frenchDataset]);
-  const japaneseEntries = useMemo(() => japaneseDataset?.entries ?? [], [japaneseDataset]);
+  // Built-in lists come from film subtitles, so swear words are filtered out (see cleanWords.ts).
+  // A file someone imported themselves is shown exactly as they made it.
+  const frenchEntries = useMemo(() => {
+    const list = frenchDataset?.entries ?? [];
+    return frenchDataset?.fileName === 'french-15k.csv' ? cleanCourseEntries(list) : list;
+  }, [frenchDataset]);
+  const japaneseEntries = useMemo(() => {
+    const list = japaneseDataset?.entries ?? [];
+    return japaneseDataset?.fileName === 'osmo-japanese-v2' ? cleanCourseEntries(list) : list;
+  }, [japaneseDataset]);
 
   const scriptEntries = useMemo(() => scriptCourses.flatMap((c) => c.entries), [scriptCourses]);
   const scriptDecks = useMemo(() => scriptCourses.flatMap((c) => c.decks), [scriptCourses]);

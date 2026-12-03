@@ -245,6 +245,12 @@ for w, (pos, meaning, at) in ADD.items():
 entries = entries[:TOTAL]
 for rank, e in enumerate(entries):
     e['l'] = next(lvl for lvl, cap in BANDS if rank < cap)
+# "hide": words taken out after the list went live. They keep their place (and so every
+# other word keeps its id and the learner's progress) but the app skips them.
+HIDE = set(overrides.get('hide', []))
+for e in entries:
+    if e['w'] in HIDE:
+        e['x'] = 1
 
 with open(OUT_PATH, 'w', encoding='utf8') as f:
     json.dump({'language': CODE, 'source': 'FrequencyWords (CC BY-SA 4.0) + English Wiktionary (CC BY-SA 3.0)',

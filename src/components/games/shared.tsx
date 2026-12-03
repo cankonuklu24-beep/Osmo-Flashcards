@@ -48,7 +48,8 @@ export function saveBest(key: string, value: number) {
 }
 
 /** Swear words and slurs stay out of games: they flash up big, often in front of other people. */
-const NOT_FOR_GAMES = /\b(fuck\w*|shit\w*|bitch\w*|whore|slut|cunt|cock|dick|pussy|bastard|asshole|arse|wank\w*|damn(ed)?|crap|piss\w*|tits?|boobs?|horny|sex\w*|nigg\w*|fag\w*|retard\w*)\b/i;
+const NOT_FOR_GAMES =
+  /(?<![\p{L}\p{N}])(?:fuck\p{L}*|shit\p{L}*|bitch\p{L}*|whore|slut|cunt|cock|dick|pussy|bastard|asshole|arse|wank\p{L}*|damn(?:ed)?|crap|piss\p{L}*|tits?|boobs?|horny|sex\p{L}*|nigg\p{L}*|fag\p{L}*|retard\p{L}*)(?![\p{L}\p{N}])/iu;
 
 /** Cards whose prompt and meaning are both unique, so a game never has two right answers. */
 export function distinctCards(cards: StudyCard[]): StudyCard[] {

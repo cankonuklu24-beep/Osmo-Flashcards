@@ -35,6 +35,7 @@ interface CompactEntry {
   t: string; // English meaning
   l: CefrLevel;
   a?: string; // German article (der / die / das)
+  x?: 1; // hidden: taken out of the course, but keeps its place so other words keep their ids
 }
 
 export function isExtraLanguage(lang: string): lang is ExtraLanguage {
@@ -45,7 +46,8 @@ export async function loadExtraLanguage(lang: ExtraLanguage): Promise<RawVocabEn
   const res = await fetch(`${import.meta.env.BASE_URL}data/lang/${lang}.json`);
   if (!res.ok) return [];
   const data = (await res.json()) as { entries: CompactEntry[] };
-  return data.entries.map((e, i) => ({
+  const all = data.entries.map((e, i) => ({
+    hidden: e.x === 1,
     id: `${lang}-${i + 1}`,
     language: lang as VocabLanguage,
     canonical_word: e.a ? `${e.a} ${e.w}` : e.w,
@@ -61,6 +63,7 @@ export async function loadExtraLanguage(lang: ExtraLanguage): Promise<RawVocabEn
     frequency_rank: i + 1,
     corpus_source: 'wiktionary',
   }));
+  return all.filter((e) => !e.hidden).map(({ hidden: _hidden, ...entry }) => entry as RawVocabEntry);
 }
 
 export function buildExtraLevelDecks(entries: RawVocabEntry[], ownerId: string | null = 'local-owner'): VocabularyDeck[] {
