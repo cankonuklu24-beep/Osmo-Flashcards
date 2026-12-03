@@ -352,7 +352,7 @@ export function StudyArena({
         setErrorMsg(
           err instanceof Error
             ? err.message
-            : t(uiLang, 'Unable to record answer. Please retry.', 'Yanıt kaydedilemedi. Tekrar deneyin.'),
+            : t(uiLang, "Couldn't save that answer. Try again.", 'Bu cevap kaydedilemedi. Tekrar dene.'),
         );
       } finally {
         setIsSubmitting(false);
@@ -416,7 +416,7 @@ export function StudyArena({
         setErrorMsg(
           err instanceof Error
             ? err.message
-            : t(uiLang, 'Unable to record answer. Please retry.', 'Yanıt kaydedilemedi. Tekrar deneyin.'),
+            : t(uiLang, "Couldn't save that answer. Try again.", 'Bu cevap kaydedilemedi. Tekrar dene.'),
         );
       } finally {
         setIsSubmitting(false);
@@ -603,7 +603,7 @@ export function StudyArena({
                             ? t(uiLang, `Almost — it's spelled “${typedGrade.expected}”`, `Neredeyse — doğrusu “${typedGrade.expected}”`)
                             : answerResult.isCorrect
                               ? t(uiLang, 'Correct', 'Doğru')
-                              : t(uiLang, 'Incorrect — Returning shortly', 'Yanlış — Kısa süre sonra tekrar sorulacak')}
+                              : t(uiLang, "Not quite — it'll come back soon", 'Yanlış — Kısa süre sonra tekrar sorulacak')}
                       </div>
                       <div className="text-xs text-slate-600 dark:text-slate-400 tabular-nums">
                         {t(uiLang, 'Next review', 'Sonraki tekrar')}:{' '}
@@ -835,7 +835,7 @@ export function StudyArena({
                 <>
                   <span className="mx-2" aria-hidden="true">·</span>
                   <span className="font-semibold text-emerald-700 dark:text-emerald-400">
-                    {t(uiLang, 'Friend Deck Challenge Active', 'Arkadaş Deste Düellosu Aktif')}
+                    {t(uiLang, 'Friend challenge on', 'Arkadaş Deste Düellosu Aktif')}
                   </span>
                 </>
               )}
@@ -858,7 +858,7 @@ export function StudyArena({
             <Trophy className="h-7 w-7" aria-hidden="true" />
           </div>
           <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100 text-balance">
-            {t(uiLang, 'Session Complete', 'Oturum Tamamlandı')}
+            {t(uiLang, 'Lesson done!', 'Oturum Tamamlandı')}
           </h2>
           {summary && (
             <>
@@ -967,7 +967,7 @@ export function StudyArena({
               {summary.weakWords.length > 0 && (
                 <div className="mx-auto mt-4 max-w-xl text-left">
                   <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                    {t(uiLang, 'Coming back soon for more practice', 'Yakında tekrar sorulacak')}
+                    {t(uiLang, 'You’ll see this again soon', 'Yakında tekrar sorulacak')}
                   </div>
                   <div className="mt-1.5 flex flex-wrap gap-1.5">
                     {summary.weakWords.slice(0, 10).map((c) => (
@@ -991,14 +991,14 @@ export function StudyArena({
               className="va-btn-primary inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold cursor-pointer"
             >
               <RotateCcw className="h-4 w-4" aria-hidden="true" />
-              {t(uiLang, 'Start Another Session', 'Yeni Oturum Başlat')}
+              {t(uiLang, 'Do another lesson', 'Yeni Oturum Başlat')}
             </button>
           </div>
         </section>
       ) : !currentCard ? (
         <section className="va-card p-8 text-center">
           <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
-            {t(uiLang, 'No vocabulary cards match this filter', 'Bu filtreye uygun kelime kartı bulunamadı')}
+            {t(uiLang, 'No words match this filter', 'Bu filtreye uygun kelime kartı bulunamadı')}
           </h2>
           <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
             {t(
@@ -1031,7 +1031,7 @@ export function StudyArena({
                   <>
                     <span aria-hidden="true">·</span>
                     <span className="font-semibold text-amber-600 dark:text-amber-400">
-                      {t(uiLang, 'Retry in session (0 XP)', 'Oturum tekrarı (0 XP)')}
+                      {t(uiLang, 'Practice again (no XP)', 'Oturum tekrarı (0 XP)')}
                     </span>
                   </>
                 )}
@@ -1474,7 +1474,7 @@ export function StudyArena({
                     <div className="space-y-2 border-b border-slate-100 pb-3 dark:border-slate-800">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="text-xs text-slate-500 dark:text-slate-400">
-                          {t(uiLang, 'Entry Type', 'Kayıt Türü')}
+                          {t(uiLang, 'Type', 'Kayıt Türü')}
                         </span>
                         <span className="font-semibold text-slate-900 dark:text-slate-100">
                           {currentCard.entryKind === 'kanji'
@@ -1552,7 +1552,7 @@ export function StudyArena({
                   {(currentCard.frequencyRank || currentCard.corpusSource) && (
                     <div className="border-b border-slate-100 pb-3 dark:border-slate-800">
                       <div className="text-xs text-slate-500 dark:text-slate-400">
-                        {t(uiLang, 'Corpus Metadata', 'Veri Kümesi Bilgisi')}
+                        {t(uiLang, 'Word details', 'Veri Kümesi Bilgisi')}
                       </div>
                       <div className="font-semibold text-slate-900 dark:text-slate-100 tabular-nums">
                         {currentCard.corpusSource ? currentCard.corpusSource : 'lexicon'}

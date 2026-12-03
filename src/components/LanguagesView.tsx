@@ -858,8 +858,8 @@ export function LanguagesView({
             <div>
               <div className="font-display text-lg font-bold text-slate-900 dark:text-slate-50">
                 {activeTrack === 'spanish'
-                  ? t(uiLang, 'Spanish A1–C2 Lexicon', 'İspanyolca A1–C2 Sözlüğü')
-                  : t(uiLang, 'English–Turkish A1–C2 Lexicon', 'İngilizce–Türkçe A1–C2 Sözlüğü')}
+                  ? t(uiLang, 'Spanish words, A1–C2', 'İspanyolca kelimeler, A1–C2')
+                  : t(uiLang, 'English–Turkish words, A1–C2', 'İngilizce–Türkçe kelimeler, A1–C2')}
               </div>
               <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400 tabular-nums">
                 {activeLanguageEntries.length.toLocaleString()}{' '}

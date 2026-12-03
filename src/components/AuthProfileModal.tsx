@@ -421,7 +421,7 @@ export function AuthProfileModal({
 
             <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
               <div className="flex flex-wrap items-center gap-2">
-                {profile.role === 'owner' && onOpenAdmin && (
+                {import.meta.env.DEV && profile.role === 'owner' && onOpenAdmin && (
                   <button
                     type="button"
                     onClick={() => {

@@ -140,7 +140,7 @@ export function ProgressView({
         <div className="va-card p-5">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-              {t(uiLang, 'SRS Memory Bank', 'FSRS Hafıza Bankası')}
+              {t(uiLang, 'Words in your memory', 'FSRS Hafıza Bankası')}
             </span>
             <TrendingUp className="h-4 w-4 va-accent-text" aria-hidden="true" />
           </div>
@@ -218,7 +218,7 @@ export function ProgressView({
 
         <section className="lg:col-span-7 va-card p-6">
           <h2 className="font-display text-lg font-bold text-slate-900 dark:text-slate-100">
-            {t(uiLang, '7-Day Vocabulary Activity', '7 Günlük Kelime Aktivitesi')}
+            {t(uiLang, 'Your last 7 days', '7 Günlük Kelime Aktivitesi')}
           </h2>
           <div className="mt-5 grid grid-cols-7 gap-3 items-end h-44 pt-4">
             {last7Days.map((day) => {
@@ -312,7 +312,7 @@ export function ProgressView({
 
         <section className="lg:col-span-6 va-card p-6">
           <h2 className="font-display text-lg font-bold text-slate-900 dark:text-slate-100">
-            {t(uiLang, 'Achievement Badges', 'Başarı Rozetleri')}
+            {t(uiLang, 'Badges', 'Başarı Rozetleri')}
           </h2>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             {achievements.map((ach) => {

@@ -489,7 +489,7 @@ export function HomeView({
       return deck ? { key, kind: 'deck' as const, deck } : null;
     })
     .filter((x): x is NonNullable<typeof x> => Boolean(x));
-  const slotCount = Math.max(6, pinnedItems.length + 1 + ((pinnedItems.length + 1) % 2));
+  const slotCount = pinnedItems.length + 1 + ((pinnedItems.length + 1) % 2);
   const unpinnedCourses = COURSES.filter((c) => !pins.includes(pinKey('course', c.id)));
   const unpinnedDecks = decks.filter((d) => !pins.includes(pinKey('deck', d.id)));
 
@@ -509,7 +509,27 @@ export function HomeView({
             {t(uiLang, 'Add', 'Ekle')}
           </button>
         </div>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+        {pinnedItems.length === 0 && (
+          <div className="va-card space-y-3 p-4">
+            <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
+              {t(uiLang, 'Keep your favourite courses here. Tap one to add it:', 'Sık kullandığın kursları burada tut. Eklemek için birine dokun:')}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {COURSES.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => pin(pinKey('course', c.id))}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white/70 py-1 pl-1 pr-3 text-xs font-bold text-slate-700 hover:border-[var(--va-accent)] dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-200 cursor-pointer"
+                >
+                  <img src={iconUrl(COURSE_ICON[c.id])} alt="" className="h-6 w-6" />
+                  {c.title[uiLang]}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        <div className={`grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 ${pinnedItems.length === 0 ? 'hidden' : ''}`}>
           {Array.from({ length: slotCount }, (_, i) => {
             const item = pinnedItems[i];
             if (!item) {

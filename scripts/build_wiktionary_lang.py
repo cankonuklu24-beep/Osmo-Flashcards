@@ -42,6 +42,7 @@ FORM_OF = re.compile(
 BAD_LABELS = re.compile(r'\b(obsolete|archaic|dated|rare|vulgar|offensive|slur|derogatory|dialectal|regional|'
                         r'historical|nonstandard|misspelling|euphemistic|slang)\b', re.I)
 TAG = re.compile(r'<[^>]+>')
+VULGAR = re.compile(r'\b(fuck\w*|shit\w*|whore|slut|cunt|cock|dick|pussy|wank\w*|tits?|nigg\w*|fag\w*|prostitute)\b', re.I)
 
 
 def clean_gloss(g: str) -> str:
@@ -199,6 +200,8 @@ for h in ordered:
     if h.isupper() and len(h) > 1:
         continue
     if h in DROP:
+        continue
+    if VULGAR.search(' '.join(g for x in lemmas[h] for g in x[1][:2])):
         continue
     senses = lemmas[h]
     pick = next((x for x in senses if x[2] == 'article'), None)
