@@ -1483,10 +1483,16 @@ export function StudyArena({
                   <div className="grid grid-cols-2 gap-3 border-b border-slate-100 pb-3 dark:border-slate-800">
                     <div>
                       <div className="text-xs text-slate-500 dark:text-slate-400">
-                        {t(uiLang, 'Part of Speech', 'Sözcük Türü')}
+                        {currentCard.corpusSource === 'osmo' ? t(uiLang, 'Card', 'Kart') : t(uiLang, 'Part of Speech', 'Sözcük Türü')}
                       </div>
                       <div className="font-semibold capitalize text-slate-900 dark:text-slate-100">
-                        {currentCard.partOfSpeech}
+                        {currentCard.corpusSource === 'osmo'
+                          ? currentCard.entryKind === 'letter'
+                            ? t(uiLang, 'Letter', 'Harf')
+                            : currentCard.entryKind === 'reading'
+                              ? t(uiLang, 'Sound it out', 'Sesli oku')
+                              : t(uiLang, 'Word', 'Kelime')
+                          : currentCard.partOfSpeech}
                       </div>
                     </div>
                     <div>
@@ -1636,7 +1642,7 @@ export function StudyArena({
                     </div>
                   )}
 
-                  {(currentCard.frequencyRank || currentCard.corpusSource) && (
+                  {(currentCard.frequencyRank || currentCard.corpusSource) && currentCard.corpusSource !== 'osmo' && (
                     <div className="border-b border-slate-100 pb-3 dark:border-slate-800">
                       <div className="text-xs text-slate-500 dark:text-slate-400">
                         {t(uiLang, 'Word details', 'Veri Kümesi Bilgisi')}

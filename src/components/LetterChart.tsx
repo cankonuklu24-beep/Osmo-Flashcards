@@ -77,10 +77,17 @@ export default function LetterChart({
   onClose: () => void;
   onStudy: () => void;
 }) {
-  const letters = useMemo(
-    () => entries.filter((e) => e.entry_kind === 'letter').sort((a, b) => (a.frequency_rank ?? 0) - (b.frequency_rank ?? 0)),
-    [entries],
-  );
+  const letters = useMemo(() => {
+    const list = entries.filter((e) => e.entry_kind === 'letter');
+    const language = list[0]?.language;
+    // Lessons teach the easy letters first; a chart is for looking things up, so Greek,
+    // Russian and Korean go back to alphabetical order here. (Ё belongs right after Е.)
+    if (language === 'el' || language === 'ru' || language === 'ko') {
+      const key = (e: RawVocabEntry) => (e.canonical_word.startsWith('Ё') ? 0x415 + 0.5 : (e.canonical_word.codePointAt(0) ?? 0));
+      return list.sort((a, b) => key(a) - key(b) || (a.frequency_rank ?? 0) - (b.frequency_rank ?? 0));
+    }
+    return list.sort((a, b) => (a.frequency_rank ?? 0) - (b.frequency_rank ?? 0));
+  }, [entries]);
   const sections = useMemo(() => buildSections(letters, uiLang), [letters, uiLang]);
   const [selected, setSelected] = useState<RawVocabEntry | null>(null);
   const speechOk = isSpeechSupported();
