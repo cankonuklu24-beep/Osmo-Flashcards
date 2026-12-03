@@ -339,15 +339,6 @@ export default function App() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const inviteCode = params.get('invite');
-    const deckCode = params.get('deck');
-
-    if (deckCode) {
-      const found = workspace.decks.find((d) => d.share_code === deckCode);
-      if (found) {
-        setActiveDeck(found);
-        navigateTab('study');
-      }
-    }
 
     if (inviteCode) {
       const target = Object.values(workspace.profiles).find(
@@ -453,6 +444,30 @@ export default function App() {
     );
     return [...generatedEs, ...generatedFr, ...generatedJa, ...generatedExtra, ...scriptDecks, ...nonGeneratedOfficial];
   }, [baseDecks, spanishEntries, frenchEntries, japaneseEntries, extraLangEntries, scriptDecks, activeProfile.id]);
+
+  // A shared deck link (?deck=CODE) opens that deck. Built-in decks arrive a moment after the
+  // page does, so the link waits for them instead of giving up at start-up.
+  const [sharedDeckCode, setSharedDeckCode] = useState<string | null>(() => {
+    try {
+      return new URLSearchParams(window.location.search).get('deck');
+    } catch {
+      return null;
+    }
+  });
+  useEffect(() => {
+    if (!sharedDeckCode) return;
+    const found = activeDecks.find((d) => d.share_code === sharedDeckCode);
+    if (!found) return;
+    setSharedDeckCode(null);
+    // someone who followed a link wants that deck, not the welcome questions
+    markOnboarded();
+    setShowOnboarding(false);
+    setActiveDeck(found);
+    setActiveChallengeId(null);
+    navigateTab('study');
+    setSessionSeed((n) => n + 1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sharedDeckCode, activeDecks]);
 
   const activeFriendships = useMemo(
     () => buildLocalFriendships(workspace),
@@ -826,6 +841,7 @@ export default function App() {
   // First visit: short setup (course, level check, daily goal). People who already studied skip it.
   useEffect(() => {
     if (!needsOnboarding()) return;
+    if (sharedDeckCode) return; // arrived through a shared deck link: go straight to the deck
     if (Object.keys(activeSrsMap).length > 0) {
       markOnboarded();
       return;

@@ -65,7 +65,6 @@ P | mǎlāsōng | marathon | 马拉松
 P | gāo'ěrfū | golf | 高尔夫
 P | bǎolíngqiú | bowling | 保龄球
 P | bǐjīní | bikini | 比基尼
-P | jiákè | jacket | 夹克
 P | nílóng | nylon | 尼龙
 P | wéitāmìng | vitamin | 维他命
 P | jīyīn | gene | 基因

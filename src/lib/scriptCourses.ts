@@ -67,6 +67,7 @@ interface CompactCard {
   s?: string; // what the speaker button says
   a?: string[]; // other accepted typed answers
   y?: 1; // look-alike letter
+  g?: string; // kana group: basic · voiced · combined
 }
 
 interface CourseFile {
@@ -102,7 +103,8 @@ function toEntry(c: CompactCard, lang: VocabLanguage): RawVocabEntry {
     canonical_word: c.w,
     part_of_speech: 'noun',
     level_label: c.v,
-    semantic_domain: c.d,
+    // wrong answers are drawn from the same group, so basic kana are tested against basic kana
+    semantic_domain: c.g ? `${c.d}-${c.g}` : c.d,
     sense_index: 1,
     definition_note: c.n || undefined,
     example_sentence: example,
