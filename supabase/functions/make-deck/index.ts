@@ -187,19 +187,35 @@ Deno.serve(async (req) => {
   if (text) parts.push({ text: `Material:\n${text}` });
   parts.push({ text: buildPrompt(body, count) });
 
-  const model = Deno.env.get('GEMINI_MODEL') || 'gemini-flash-latest';
-  const geminiRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': geminiKey },
-    body: JSON.stringify({
-      contents: [{ role: 'user', parts }],
-      generationConfig: {
-        temperature: 0.4,
-        responseMimeType: 'application/json',
-        responseSchema: RESPONSE_SCHEMA,
-      },
-    }),
+  // Google's models are sometimes overloaded for a minute (error 503) or briefly rate-limited.
+  // So: try the main model twice, then fall back to the backup models, before giving up.
+  const main = Deno.env.get('GEMINI_MODEL') || 'gemini-flash-latest';
+  const backups = (Deno.env.get('GEMINI_FALLBACK_MODELS') || 'gemini-3.6-flash,gemini-3.5-flash-lite')
+    .split(',')
+    .map((m) => m.trim())
+    .filter((m) => m && m !== main);
+  const requestBody = JSON.stringify({
+    contents: [{ role: 'user', parts }],
+    generationConfig: {
+      temperature: 0.4,
+      responseMimeType: 'application/json',
+      responseSchema: RESPONSE_SCHEMA,
+    },
   });
+  const ask = (model: string) =>
+    fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': geminiKey },
+      body: requestBody,
+    });
+  let geminiRes = await ask(main);
+  for (const model of [main, ...backups]) {
+    if (geminiRes.ok || ![429, 500, 503, 404].includes(geminiRes.status)) break;
+    console.error('Gemini busy', geminiRes.status, '- trying', model);
+    await geminiRes.body?.cancel();
+    await new Promise((r) => setTimeout(r, 1200));
+    geminiRes = await ask(model);
+  }
   if (!geminiRes.ok) {
     const detail = await geminiRes.text();
     console.error('Gemini error', geminiRes.status, detail.slice(0, 500));
